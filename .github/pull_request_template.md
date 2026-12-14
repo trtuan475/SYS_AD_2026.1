@@ -4,11 +4,10 @@
 
 ## Module
 
-- [ ] TV1 – Auth & User
-- [ ] TV2 – Catalog & Inventory
-- [ ] TV3 – Cart, Order, Payment
-- [ ] TV4 – Promotion, Review, Report
-- [ ] TV5 – Try-On, Recommendation, QA
+- [ ] Trần Quốc Tuấn – Auth & User, Try-On, Recommendation, QA
+- [ ] Trần Ngọc Tuấn – Catalog & Inventory
+- [ ] Nguyễn Thế Châu – Cart, Order, Payment
+- [ ] Lê Hoàng Việt – Promotion, Review, Report
 
 ## Checklist
 

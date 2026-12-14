@@ -24,13 +24,13 @@
 
 ## Cấu trúc code theo module
 
-| Module (TV) | Backend | Frontend |
+| Module (người phụ trách) | Backend | Frontend |
 |---|---|---|
-| Auth & User (TV1) | `routes/auth.routes.js`, `controllers/auth.controller.js`, `models/user.model.js`, `models/userSession.model.js` | `pages/LoginPage.jsx`, `RegisterPage.jsx`, `ProfilePage.jsx` |
-| Catalog & Inventory (TV2) | `product.*`, `category.*`, `inventory.*` | `pages/ProductCatalogPage.jsx`, `ProductPage.jsx`, `manage/ProductManagementPage.jsx`, `manage/InventoryManagementPage.jsx` |
-| Cart & Order (TV3) | `cart.*`, `order.*`, `payment.*`, `shipment.*` | `pages/ShoppingCartPage.jsx`, `CheckoutPage.jsx`, `OrderTrackingPage.jsx`, `manage/OrderManagementPage.jsx` |
-| Promotion, Review, Report (TV4) | `promotion.*`, `review.*`, `report.*` | `pages/ProductReviewPage.jsx`, `manage/PromotionManagementPage.jsx`, `manage/SalesReportPage.jsx` |
-| Try-On & Recommendation (TV5) | `tryOn.*`, `recommendation.*`, `customerActivity.*` | `components/VisualTryOn.jsx`, `components/RecommendationSection.jsx` |
+| Auth & User (Trần Quốc Tuấn) | `routes/auth.routes.js`, `controllers/auth.controller.js`, `models/user.model.js`, `models/userSession.model.js` | `pages/LoginPage.jsx`, `RegisterPage.jsx`, `ProfilePage.jsx` |
+| Catalog & Inventory (Trần Ngọc Tuấn) | `product.*`, `category.*`, `inventory.*` | `pages/ProductCatalogPage.jsx`, `ProductPage.jsx`, `manage/ProductManagementPage.jsx`, `manage/InventoryManagementPage.jsx` |
+| Cart & Order (Nguyễn Thế Châu) | `cart.*`, `order.*`, `payment.*`, `shipment.*` | `pages/ShoppingCartPage.jsx`, `CheckoutPage.jsx`, `OrderTrackingPage.jsx`, `manage/OrderManagementPage.jsx` |
+| Promotion, Review, Report (Lê Hoàng Việt) | `promotion.*`, `review.*`, `report.*` | `pages/ProductReviewPage.jsx`, `manage/PromotionManagementPage.jsx`, `manage/SalesReportPage.jsx` |
+| Try-On & Recommendation (Trần Quốc Tuấn) | `tryOn.*`, `recommendation.*`, `customerActivity.*` | `components/VisualTryOn.jsx`, `components/RecommendationSection.jsx` |
 
 - Controller chỉ đọc request, gọi service/model và trả response. Logic nghiệp vụ đặt ở `services/`, câu SQL đặt ở `models/`.
 - Migration: `backend/db/migrations/NNN_<module>_<mô-tả>.sql`.

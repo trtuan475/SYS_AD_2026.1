@@ -1,7 +1,7 @@
 # Kế hoạch thiết kế & hiện thực hệ thống — Online Clothing Shop Management System
 
 > Căn cứ: *SYSAD_Report_Part 1-4 (Introduction, Planning, Analysis and Design)*.
-> Ngày lập: 14/12/2026 · Nhóm 5 thành viên (xem [team.md](team.md)).
+> Ngày lập: 14/12/2026 · Nhóm 4 thành viên (xem [team.md](team.md)). Cập nhật 14/12: thành viên số 5 rời nhóm, toàn bộ phần việc của thành viên này chuyển sang Trần Quốc Tuấn.
 
 ## 0. Hiện trạng và mục tiêu
 
@@ -24,36 +24,35 @@ Báo cáo Part 1–4 đã có:
 
 ## 1. Phân công module
 
-| TV | Module | Use case | Model | Controller | View / Màn hình | Bảng DB |
+| Thành viên | Module | Use case | Model | Controller | View / Màn hình | Bảng DB |
 |:--:|---|---|---|---|---|---|
-| **1. Trần Quốc Tuấn** (Leader, Architect) | Kiến trúc, Auth & User, tích hợp | U1, U2, U3, U4 | M_User, M_Customer, M_Staff, M_Admin, M_UserSession | C_Registration, C_Authentication, C_Session, C_Profile | V_RegistrationForm, V_LoginForm, V_LogoutConfirmationDialog, V_ProfileForm; RegisterPage, LoginPage, ProfilePage, Logout modal, **HomePage layout** | user, user_session |
-| **2.** | Catalog & Inventory | U5, A1, A2 | M_Category, M_Product, M_ProductVariant, M_Inventory | C_Product, C_Inventory | V_ProductCatalogView, V_ProductDetailView, V_ProductManagementForm, V_InventoryManagementView; ProductCatalogPage, ProductPage, ProductManagementPage, InventoryManagementPage | category, product, product_variant, inventory |
-| **3.** | Cart, Order, Payment, Shipping | U6, U7, U8, A3 | M_ShoppingCart, M_CartItem, M_Order, M_OrderItem, M_Payment, M_Shipment | C_Cart, C_Order | V_ShoppingCartView, V_CheckoutForm, V_OrderTrackingView, V_OrderManagementView; ShoppingCartPage, CheckoutPage, OrderTrackingPage, OrderManagementPage | shopping_cart, cart_item, orders, order_item, payment, shipment |
-| **4.** | Promotion, Review, Report | U9, A4, A5 | M_Promotion, M_Review | C_Review, C_Promotion, C_Report | V_ProductReviewForm, V_PromotionManagementForm, V_SalesReportView; ProductReviewPage, PromotionManagementPage, SalesReportPage | promotion, promotion_product, review |
-| **5.** | Advanced features & QA | U10, U11 | M_TryOnSession, M_CustomerActivity | C_TryOn, C_Recommendation | V_VisualTryOnView, V_RecommendationSection (nhúng vào ProductPage, HomePage) | try_on_session, customer_activity |
+| **Trần Quốc Tuấn** (Leader, Architect) | Kiến trúc, Auth & User, tích hợp; **Advanced features & QA** | U1, U2, U3, U4, **U10, U11** | M_User, M_Customer, M_Staff, M_Admin, M_UserSession, **M_TryOnSession, M_CustomerActivity** | C_Registration, C_Authentication, C_Session, C_Profile, **C_TryOn, C_Recommendation** | V_RegistrationForm, V_LoginForm, V_LogoutConfirmationDialog, V_ProfileForm, **V_VisualTryOnView, V_RecommendationSection**; RegisterPage, LoginPage, ProfilePage, Logout modal, **HomePage layout** | user, user_session, **try_on_session, customer_activity** |
+| **Trần Ngọc Tuấn** | Catalog & Inventory | U5, A1, A2 | M_Category, M_Product, M_ProductVariant, M_Inventory | C_Product, C_Inventory | V_ProductCatalogView, V_ProductDetailView, V_ProductManagementForm, V_InventoryManagementView; ProductCatalogPage, ProductPage, ProductManagementPage, InventoryManagementPage | category, product, product_variant, inventory |
+| **Nguyễn Thế Châu** | Cart, Order, Payment, Shipping | U6, U7, U8, A3 | M_ShoppingCart, M_CartItem, M_Order, M_OrderItem, M_Payment, M_Shipment | C_Cart, C_Order | V_ShoppingCartView, V_CheckoutForm, V_OrderTrackingView, V_OrderManagementView; ShoppingCartPage, CheckoutPage, OrderTrackingPage, OrderManagementPage | shopping_cart, cart_item, orders, order_item, payment, shipment |
+| **Lê Hoàng Việt** | Promotion, Review, Report | U9, A4, A5 | M_Promotion, M_Review | C_Review, C_Promotion, C_Report | V_ProductReviewForm, V_PromotionManagementForm, V_SalesReportView; ProductReviewPage, PromotionManagementPage, SalesReportPage | promotion, promotion_product, review |
 
 ### Vai trò ngang (cross-cutting)
 
 | Vai trò | Người phụ trách | Nội dung |
 |---|---|---|
-| Kiến trúc, repo, Docker, CI | TV1 | Khung dự án, docker-compose, lint, CI chạy test, merge PR |
-| RBAC & route guard | TV1 | Middleware phân quyền Customer/Staff/Admin, guard theo mục 4.4.3 |
-| Design system UI | TV2 | Bộ component dùng chung (Button, Form, Table, ProductCard), responsive, i18n VI/EN, format VND |
-| Tích hợp bên thứ ba | TV3 | Cổng thanh toán (VNPay/MoMo sandbox), email/notification |
-| Test plan & NFR | TV5 | Kế hoạch kiểm thử, test E2E, kiểm tra hiệu năng (2s search, 5s order), bảo mật (XSS, SQLi) |
-| Báo cáo & tài liệu | TV4 | Gộp tài liệu, cập nhật report, viết Part 5 (có đóng góp của cả nhóm) |
+| Kiến trúc, repo, Docker, CI | Trần Quốc Tuấn | Khung dự án, docker-compose, lint, CI chạy test, merge PR |
+| RBAC & route guard | Trần Quốc Tuấn | Middleware phân quyền Customer/Staff/Admin, guard theo mục 4.4.3 |
+| Design system UI | Trần Ngọc Tuấn | Bộ component dùng chung (Button, Form, Table, ProductCard), responsive, i18n VI/EN, format VND |
+| Tích hợp bên thứ ba | Nguyễn Thế Châu | Cổng thanh toán (VNPay/MoMo sandbox), email/notification |
+| Test plan & NFR | Trần Quốc Tuấn | Kế hoạch kiểm thử, test E2E, kiểm tra hiệu năng (2s search, 5s order), bảo mật (XSS, SQLi) |
+| Báo cáo & tài liệu | Lê Hoàng Việt | Gộp tài liệu, cập nhật report, viết Part 5 (có đóng góp của cả nhóm) |
 
 ### Điểm phụ thuộc giữa module (cần chốt interface sớm)
 
 | Giao điểm | Bên cung cấp → Bên dùng | Nội dung cần chốt |
 |---|---|---|
-| Xác thực | TV1 → tất cả | Định dạng token/session, cách lấy `currentUser`, role |
-| Giữ hàng (reserve stock) | TV2 → TV3 | Hàm `reserveStock` / `releaseStock` / `commitStock` chạy trong **một transaction** khi tạo đơn (NFR chống oversell) |
-| Áp mã giảm giá | TV4 → TV3 | `validatePromotion(code, cart)` trả về số tiền giảm |
-| Quyền đánh giá | TV3 → TV4 | Chỉ review khi đơn `DELIVERED` có chứa sản phẩm đó |
-| Dữ liệu báo cáo | TV3 → TV4 | Truy vấn đơn và thanh toán `PAID` để tổng hợp doanh thu |
-| Hoạt động khách hàng | TV2, TV3 → TV5 | Ghi `customer_activity` khi view, add-to-cart, purchase |
-| Dữ liệu sản phẩm | TV2 → TV4, TV5 | API lấy sản phẩm/biến thể dùng cho promotion, recommendation, try-on |
+| Xác thực | Trần Quốc Tuấn → tất cả | Định dạng token/session, cách lấy `currentUser`, role |
+| Giữ hàng (reserve stock) | Trần Ngọc Tuấn → Nguyễn Thế Châu | Hàm `reserveStock` / `releaseStock` / `commitStock` chạy trong **một transaction** khi tạo đơn (NFR chống oversell) |
+| Áp mã giảm giá | Lê Hoàng Việt → Nguyễn Thế Châu | `validatePromotion(code, cart)` trả về số tiền giảm |
+| Quyền đánh giá | Nguyễn Thế Châu → Lê Hoàng Việt | Chỉ review khi đơn `DELIVERED` có chứa sản phẩm đó |
+| Dữ liệu báo cáo | Nguyễn Thế Châu → Lê Hoàng Việt | Truy vấn đơn và thanh toán `PAID` để tổng hợp doanh thu |
+| Hoạt động khách hàng | Trần Ngọc Tuấn, Nguyễn Thế Châu → Trần Quốc Tuấn | Ghi `customer_activity` khi view, add-to-cart, purchase |
+| Dữ liệu sản phẩm | Trần Ngọc Tuấn → Lê Hoàng Việt, Trần Quốc Tuấn | API lấy sản phẩm/biến thể dùng cho promotion, recommendation, try-on |
 
 ---
 
@@ -81,21 +80,20 @@ Báo cáo Part 1–4 đã có:
 - [ ] Chốt quy ước: đặt tên API (`/api/v1/...`), format lỗi chung, quy tắc branch (`feature/<module>-<mô tả>`), PR cần 1 người review.
 - [ ] Tạo board Trello/Jira theo bảng phân công ở mục 1.
 
-| TV | Việc riêng | Deliverable |
+| Thành viên | Việc riêng | Deliverable |
 |:--:|---|---|
-| 1 | Dựng repo monorepo `frontend/`, `backend/`, `docs/`; docker-compose (app, db); CI chạy lint + test | `docker compose up` chạy được trang Hello trên máy mọi người |
-| 2 | Khảo sát thư viện UI; nháp design token (màu, font, spacing) dựa trên prototype 4.4.1 | `docs/ui-guidelines.md` |
-| 3 | Khảo sát VNPay/MoMo sandbox: luồng redirect, IPN callback, chữ ký | `docs/payment-integration.md` |
-| 4 | Chuyển báo cáo Part 1–4 vào `docs/`; lập template tài liệu thiết kế chi tiết | `docs/report/` + template |
-| 5 | Khảo sát giải pháp Try-On (thư viện/API overlay ảnh) và thuật toán recommendation (content-based theo category/tag + lịch sử) | `docs/advanced-features-research.md` có kết luận lựa chọn |
+| Trần Quốc Tuấn | Dựng repo monorepo `frontend/`, `backend/`, `docs/`; docker-compose (app, db); CI chạy lint + test. Khảo sát giải pháp Try-On (thư viện/API overlay ảnh) và thuật toán recommendation (content-based theo category/tag + lịch sử) | `docker compose up` chạy được trang Hello trên máy mọi người; `docs/advanced-features-research.md` có kết luận lựa chọn |
+| Trần Ngọc Tuấn | Khảo sát thư viện UI; nháp design token (màu, font, spacing) dựa trên prototype 4.4.1 | `docs/ui-guidelines.md` |
+| Nguyễn Thế Châu | Khảo sát VNPay/MoMo sandbox: luồng redirect, IPN callback, chữ ký | `docs/payment-integration.md` |
+| Lê Hoàng Việt | Chuyển báo cáo Part 1–4 vào `docs/`; lập template tài liệu thiết kế chi tiết | `docs/report/` + template |
 
-**Tiêu chí đạt CP0:** ADR đã được chốt · repo chạy được trên cả 5 máy · board đã có task · 3 tài liệu khảo sát đã merge.
+**Tiêu chí đạt CP0:** ADR đã được chốt · repo chạy được trên cả 4 máy · board đã có task · 3 tài liệu khảo sát đã merge.
 
 ---
 
 ### CP1: Thiết kế chi tiết, design freeze (16/12)
 
-Đây là checkpoint quan trọng nhất của phần **thiết kế hệ thống**. Mỗi TV làm 5 sản phẩm cho module của mình:
+Đây là checkpoint quan trọng nhất của phần **thiết kế hệ thống**. Mỗi thành viên làm 5 sản phẩm cho module của mình:
 
 1. **DDL / migration**: bảng của module (PK, FK, index, ràng buộc, enum status) bám theo mục 4.3.2.
 2. **API spec (OpenAPI/Swagger)**: mỗi phương thức public của Controller ứng với một endpoint, gồm request/response, mã lỗi và role được phép.
@@ -103,23 +101,21 @@ Báo cáo Part 1–4 đã có:
 4. **Component tree FE**: mỗi màn hình được tách thành component, state, API gọi tới, route (khớp 4.4.3).
 5. **Danh sách test case**: luồng chính và luồng lỗi của từng use case (lấy từ activity diagram 3.3).
 
-| TV | Trọng tâm riêng |
+| Thành viên | Trọng tâm riêng |
 |:--:|---|
-| 1 | Thiết kế auth: hash bcrypt, session hết hạn khi inactive, invalidate khi logout; ma trận RBAC route × role; **gộp ERD tổng** của 17 bảng và kiểm tra FK xuyên module |
-| 2 | Chiến lược search/filter (index theo category, price, size, color để đạt NFR ≤ 2s); mô hình `available` / `reserved` trong inventory; API upload ảnh sản phẩm |
-| 3 | State machine đơn hàng `PENDING → CONFIRMED → SHIPPING → DELIVERED / CANCELLED` (hành động hợp lệ ở mỗi trạng thái, ai được làm); sequence thanh toán có callback và timeout; thiết kế transaction giữ hàng (cùng TV2) |
-| 4 | Quy tắc promotion (loại %, số tiền cố định, thời hạn, sản phẩm áp dụng, giới hạn lượt dùng); các truy vấn báo cáo (doanh thu theo ngày/tháng, top sản phẩm, tồn kho thấp); quy trình duyệt review |
-| 5 | Luồng Try-On **không lưu ảnh** (NFR privacy) và giới hạn 10s; công thức recommendation và fallback khi chưa có lịch sử (best-seller); **viết Test Plan tổng** (phạm vi, môi trường, tiêu chí pass) |
+| Trần Quốc Tuấn | Thiết kế auth: hash bcrypt, session hết hạn khi inactive, invalidate khi logout; ma trận RBAC route × role; **gộp ERD tổng** của 17 bảng và kiểm tra FK xuyên module. Luồng Try-On **không lưu ảnh** (NFR privacy) và giới hạn 10s; công thức recommendation và fallback khi chưa có lịch sử (best-seller); **viết Test Plan tổng** (phạm vi, môi trường, tiêu chí pass) |
+| Trần Ngọc Tuấn | Chiến lược search/filter (index theo category, price, size, color để đạt NFR ≤ 2s); mô hình `available` / `reserved` trong inventory; API upload ảnh sản phẩm |
+| Nguyễn Thế Châu | State machine đơn hàng `PENDING → CONFIRMED → SHIPPING → DELIVERED / CANCELLED` (hành động hợp lệ ở mỗi trạng thái, ai được làm); sequence thanh toán có callback và timeout; thiết kế transaction giữ hàng (cùng Trần Ngọc Tuấn) |
+| Lê Hoàng Việt | Quy tắc promotion (loại %, số tiền cố định, thời hạn, sản phẩm áp dụng, giới hạn lượt dùng); các truy vấn báo cáo (doanh thu theo ngày/tháng, top sản phẩm, tồn kho thấp); quy trình duyệt review |
 
 **Review chéo (bắt buộc trước buổi họp CP1):**
 
 | Người viết | Người review | Lý do ghép cặp |
 |:--:|:--:|---|
-| TV1 | TV5 | Bảo mật ↔ test bảo mật |
-| TV2 | TV3 | Inventory ↔ Order (transaction giữ hàng) |
-| TV3 | TV4 | Order ↔ Promotion, Report |
-| TV4 | TV2 | Promotion ↔ Product |
-| TV5 | TV1 | Activity tracking ↔ auth/session của guest |
+| Trần Quốc Tuấn | Trần Ngọc Tuấn | Try-On, Recommendation dùng dữ liệu sản phẩm; activity ghi từ trang sản phẩm |
+| Trần Ngọc Tuấn | Nguyễn Thế Châu | Inventory ↔ Order (transaction giữ hàng) |
+| Nguyễn Thế Châu | Lê Hoàng Việt | Order ↔ Promotion, Report |
+| Lê Hoàng Việt | Trần Quốc Tuấn | Review, Report ↔ phân quyền (RBAC) |
 
 **Tiêu chí đạt CP1:**
 - [ ] `docs/api/openapi.yaml` đầy đủ endpoint cho 13 Controller, mỗi endpoint ghi role.
@@ -130,19 +126,18 @@ Báo cáo Part 1–4 đã có:
 - [ ] Mọi điểm phụ thuộc ở mục 1 đã có chữ ký hàm/API được 2 bên đồng ý.
 - [ ] Mọi thay đổi so với Part 4 đã ghi vào `docs/design-changelog.md`.
 
-> Sau CP1, **thay đổi API/DB phải qua PR và được TV1 cùng module liên quan duyệt.**
+> Sau CP1, **thay đổi API/DB phải qua PR và được Trần Quốc Tuấn cùng module liên quan duyệt.**
 
 ---
 
 ### CP2: Backend lõi (17/12 → 18/12)
 
-| TV | Deliverable |
+| Thành viên | Deliverable |
 |:--:|---|
-| 1 | API đăng ký, đăng nhập, đăng xuất, profile; middleware auth và RBAC; seed tài khoản 3 role; validate input phía server dùng chung |
-| 2 | CRUD category, product, variant; API search/filter có phân trang; API inventory (điều chỉnh, giữ hàng, nhả hàng) |
-| 3 | API cart; tạo đơn có transaction giữ hàng; tích hợp sandbox thanh toán (callback cập nhật payment và order); API cập nhật trạng thái đơn cho Staff |
-| 4 | CRUD promotion, hàm validate mã; API gửi review có kiểm tra điều kiện; API báo cáo (truy vấn tổng hợp) |
-| 5 | API ghi activity; API recommendation bản đầu (rule-based); khung C_TryOn; dựng bộ test API (Postman/Jest) chạy được trong CI |
+| Trần Quốc Tuấn | API đăng ký, đăng nhập, đăng xuất, profile; middleware auth và RBAC; seed tài khoản 3 role; validate input phía server dùng chung. API ghi activity; API recommendation bản đầu (rule-based); khung C_TryOn; dựng bộ test API chạy được trong CI |
+| Trần Ngọc Tuấn | CRUD category, product, variant; API search/filter có phân trang; API inventory (điều chỉnh, giữ hàng, nhả hàng) |
+| Nguyễn Thế Châu | API cart; tạo đơn có transaction giữ hàng; tích hợp sandbox thanh toán (callback cập nhật payment và order); API cập nhật trạng thái đơn cho Staff |
+| Lê Hoàng Việt | CRUD promotion, hàm validate mã; API gửi review có kiểm tra điều kiện; API báo cáo (truy vấn tổng hợp) |
 
 **Tiêu chí đạt CP2:** toàn bộ endpoint trong OpenAPI trả về đúng schema · unit test cho Model/Controller đạt **≥ 60% coverage** module lõi · CI xanh · seed data đủ demo (≥ 30 sản phẩm, 3 role, vài đơn mẫu).
 
@@ -150,13 +145,12 @@ Báo cáo Part 1–4 đã có:
 
 ### CP3: Frontend & tích hợp (19/12 → 20/12)
 
-| TV | Deliverable |
+| Thành viên | Deliverable |
 |:--:|---|
-| 1 | Layout chung, HomePage, Register/Login/Profile/Logout; route guard; tích hợp nhánh hằng ngày và xử lý conflict |
-| 2 | Design system hoàn chỉnh; Catalog, ProductPage; trang quản lý Product và Inventory |
-| 3 | Cart, Checkout (redirect sang cổng thanh toán và quay về), OrderTracking, OrderManagement |
-| 4 | ProductReviewPage; khung PromotionManagementPage và SalesReportPage |
-| 5 | Nhúng RecommendationSection vào HomePage và ProductPage; viết **E2E test** cho luồng: đăng ký → tìm → thêm giỏ → thanh toán → theo dõi đơn → review |
+| Trần Quốc Tuấn | Layout chung, HomePage, Register/Login/Profile/Logout; route guard; tích hợp nhánh hằng ngày và xử lý conflict. Nhúng RecommendationSection vào HomePage và ProductPage; viết **E2E test** cho luồng: đăng ký → tìm → thêm giỏ → thanh toán → theo dõi đơn → review |
+| Trần Ngọc Tuấn | Design system hoàn chỉnh; Catalog, ProductPage; trang quản lý Product và Inventory |
+| Nguyễn Thế Châu | Cart, Checkout (redirect sang cổng thanh toán và quay về), OrderTracking, OrderManagement |
+| Lê Hoàng Việt | ProductReviewPage; khung PromotionManagementPage và SalesReportPage |
 
 **Tiêu chí đạt CP3:** demo trực tiếp luồng mua hàng hoàn chỉnh với tài khoản Customer, và luồng xử lý đơn với Staff · guard chặn đúng (Customer không vào được `/manage/*`, Staff không vào được promotions/reports) · giao diện hiển thị đúng trên mobile (375px) và desktop.
 
@@ -164,13 +158,12 @@ Báo cáo Part 1–4 đã có:
 
 ### CP4: Tính năng nâng cao (21/12)
 
-| TV | Deliverable |
+| Thành viên | Deliverable |
 |:--:|---|
-| 1 | Hardening bảo mật: HTTPS ở môi trường deploy, cookie flags, rate-limit login; review code toàn bộ |
-| 2 | Hoàn thiện i18n VI/EN, bảng size, cảnh báo tồn kho thấp |
-| 3 | Notification (email/in-app) khi đổi trạng thái đơn; huỷ hoặc sửa đơn theo trạng thái; xử lý thanh toán thất bại hoặc timeout |
-| 4 | Promotion áp vào checkout chạy đầy đủ; dashboard báo cáo có biểu đồ; duyệt review |
-| 5 | **Visual Try-On** hoạt động (≤ 10s, không lưu ảnh); recommendation dùng lịch sử thật (≤ 2s) |
+| Trần Quốc Tuấn | Hardening bảo mật: HTTPS ở môi trường deploy, cookie flags, rate-limit login; review code toàn bộ. **Visual Try-On** hoạt động (≤ 10s, không lưu ảnh); recommendation dùng lịch sử thật (≤ 2s) |
+| Trần Ngọc Tuấn | Hoàn thiện i18n VI/EN, bảng size, cảnh báo tồn kho thấp |
+| Nguyễn Thế Châu | Notification (email/in-app) khi đổi trạng thái đơn; huỷ hoặc sửa đơn theo trạng thái; xử lý thanh toán thất bại hoặc timeout |
+| Lê Hoàng Việt | Promotion áp vào checkout chạy đầy đủ; dashboard báo cáo có biểu đồ; duyệt review |
 
 **Tiêu chí đạt CP4:** 16/16 use case demo được · không còn bug mức Critical/High trên board.
 
@@ -178,13 +171,12 @@ Báo cáo Part 1–4 đã có:
 
 ### CP5: Kiểm thử, triển khai, báo cáo (22/12)
 
-| TV | Deliverable |
+| Thành viên | Deliverable |
 |:--:|---|
-| 1 | Deploy (cloud hoặc VPS bằng Docker); script backup DB hằng ngày; README cài đặt |
-| 2 | Kiểm tra hiệu năng search/filter (đạt 95% request ≤ 2s); kiểm tra accessibility cơ bản (WCAG) |
-| 3 | Kiểm thử luồng thanh toán: thành công, thất bại, huỷ, tranh chấp tồn kho (2 người mua món cuối cùng) |
-| 4 | Viết **Part 5 Conclusion & Future Work**, gộp báo cáo cuối, references; slide thuyết trình |
-| 5 | Chạy toàn bộ test plan; báo cáo kết quả test và kiểm tra NFR (bảng NFR ↔ cách đo ↔ kết quả) |
+| Trần Quốc Tuấn | Deploy (cloud hoặc VPS bằng Docker); script backup DB hằng ngày; README cài đặt. Chạy toàn bộ test plan; báo cáo kết quả test và kiểm tra NFR (bảng NFR ↔ cách đo ↔ kết quả) |
+| Trần Ngọc Tuấn | Kiểm tra hiệu năng search/filter (đạt 95% request ≤ 2s); kiểm tra accessibility cơ bản (WCAG) |
+| Nguyễn Thế Châu | Kiểm thử luồng thanh toán: thành công, thất bại, huỷ, tranh chấp tồn kho (2 người mua món cuối cùng) |
+| Lê Hoàng Việt | Viết **Part 5 Conclusion & Future Work**, gộp báo cáo cuối, references; slide thuyết trình |
 
 **Tiêu chí đạt CP5:**
 - [ ] Bản deploy truy cập được; demo script 10 phút đã tập.
@@ -208,4 +200,4 @@ Báo cáo Part 1–4 đã có:
 | Oversell khi đặt hàng đồng thời | Sai tồn kho | Transaction và khoá hàng, thiết kế từ CP1, test ở CP5 |
 | Sandbox thanh toán khó tích hợp | Chặn luồng U7 | Mock payment service làm phương án dự phòng |
 | Lệch interface giữa module | Tích hợp chậm | Design freeze ở CP1; thay đổi phải qua PR |
-| Thành viên quá tải | Trễ | Board theo dõi hằng ngày; Leader cân bằng lại việc |
+| Thành viên quá tải (đặc biệt Trần Quốc Tuấn sau khi nhận thêm phần của thành viên số 5) | Trễ | Board theo dõi hằng ngày; Leader cân bằng lại việc, nhờ thành viên xong sớm hỗ trợ viết test |

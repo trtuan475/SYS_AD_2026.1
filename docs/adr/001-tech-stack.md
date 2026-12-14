@@ -17,7 +17,7 @@ Báo cáo Part 1–4 (mục 2.3.1, 2.4.2) nêu các lựa chọn React/Vue, Node
 | Truy cập DB | `mysql2` (SQL thuần) | Viết SQL trực tiếp theo DDL đã thiết kế, không phải học ORM |
 | Test | `node:test` + `supertest` | Có sẵn trong Node, không cần cấu hình thêm |
 | Lint | ESLint 9 | Thống nhất code style |
-| Hạ tầng | Docker Compose, GitHub Actions | Chạy giống nhau trên 5 máy; CI kiểm tra mọi PR |
+| Hạ tầng | Docker Compose, GitHub Actions | Chạy giống nhau trên 4 máy; CI kiểm tra mọi PR |
 
 ## Hệ quả
 

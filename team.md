@@ -2,11 +2,10 @@
 
 | STT | Họ tên | MSSV | Công việc sắp tới |
 |:---:|--------|------|-------------------|
-| 1   | Trần Quốc Tuấn       | 20235569     | Leader/Architect. Module Auth & User (U1–U4): user, user_session, RBAC, route guard. Repo, Docker, CI, ERD tổng, tích hợp, deploy |
-| 2   |        |      | Module Catalog & Inventory (U5, A1, A2): category, product, variant, inventory, search/filter. Design system UI, i18n |
-| 3   |        |      | Module Cart, Order, Payment, Shipping (U6–U8, A3): giỏ hàng, đặt hàng có giữ tồn kho, tích hợp VNPay/MoMo sandbox, theo dõi đơn, notification |
-| 4   |        |      | Module Promotion, Review, Report (U9, A4, A5): mã giảm giá, đánh giá sản phẩm, dashboard doanh thu. Gộp tài liệu, viết Part 5 |
-| 5   |        |      | Module nâng cao (U10, U11): Visual Try-On, Recommendation, customer_activity. Test plan, E2E test, kiểm tra NFR |
+| 1   | Trần Quốc Tuấn       | 20235569     | Leader/Architect. Module Auth & User (U1–U4): user, user_session, RBAC, route guard. Module nâng cao (U10, U11): Visual Try-On, Recommendation, customer_activity. Repo, Docker, CI, ERD tổng, tích hợp, deploy. Test plan, E2E test, kiểm tra NFR |
+| 2   | Trần Ngọc Tuấn       | 20235568     | Module Catalog & Inventory (U5, A1, A2): category, product, variant, inventory, search/filter. Design system UI, i18n |
+| 3   | Nguyễn Thế Châu       | 202416782     | Module Cart, Order, Payment, Shipping (U6–U8, A3): giỏ hàng, đặt hàng có giữ tồn kho, tích hợp VNPay/MoMo sandbox, theo dõi đơn, notification |
+| 4   | Lê Hoàng Việt       | 202416835     | Module Promotion, Review, Report (U9, A4, A5): mã giảm giá, đánh giá sản phẩm, dashboard doanh thu. Gộp tài liệu, viết Part 5 |
 
 **Checkpoint** (chi tiết trong [plan.md](plan.md)):
 
