@@ -11,8 +11,8 @@ import healthRoutes from './health.routes.js';
  *   router.use('/reviews', reviewRoutes);    // Lê Hoàng Việt – U9
  *   router.use('/promotions', promotionRoutes); // Lê Hoàng Việt – A4
  *   router.use('/reports', reportRoutes);    // Lê Hoàng Việt – A5
- *   router.use('/try-on', tryOnRoutes);      // Trần Quốc Tuấn – U10
- *   router.use('/recommendations', recommendationRoutes); // Trần Quốc Tuấn – U11
+ *   router.use('/try-on', tryOnRoutes);      // Phan Hoàng Quân – U10
+ *   router.use('/recommendations', recommendationRoutes); // Phan Hoàng Quân – U11
  */
 const router = Router();
 router.use('/health', healthRoutes);

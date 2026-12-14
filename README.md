@@ -107,7 +107,8 @@ Chi tiết xem [docs/conventions.md](docs/conventions.md).
 
 | STT | Họ tên | MSSV | Module |
 |:---:|---|---|---|
-| 1 | Trần Quốc Tuấn (Leader) | 20235569 | Auth & User, Try-On, Recommendation; kiến trúc, tích hợp, QA |
+| 1 | Trần Quốc Tuấn (Leader) | 20235569 | Auth & User, kiến trúc, tích hợp |
 | 2 | Trần Ngọc Tuấn | 20235568 | Catalog & Inventory |
 | 3 | Nguyễn Thế Châu | 202416782 | Cart, Order, Payment |
 | 4 | Lê Hoàng Việt | 202416835 | Promotion, Review, Report |
+| 5 | Phan Hoàng Quân | 20235617 | Try-On, Recommendation, QA |
