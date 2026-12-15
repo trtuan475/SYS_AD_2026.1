@@ -1,0 +1,175 @@
+openapi: 3.1.0
+info:
+  title: Online Clothing Shop API
+  version: 0.1.0
+  description: |
+    API của hệ thống Online Clothing Shop Management System.
+
+    Quy ước chung (xem docs/conventions.md):
+    - Mọi endpoint nằm dưới /api/v1. JSON dùng camelCase, tiền là số nguyên VND, thời gian là ISO 8601.
+    - Lỗi luôn theo schema ErrorResponse.
+    - Mỗi endpoint ghi rõ role được phép trong `x-roles` (GUEST, CUSTOMER, STAFF, ADMIN).
+
+    Cách điền: mỗi thành viên thêm endpoint của module mình vào đúng khu vực đánh dấu bên dưới,
+    dùng lại các schema và response chung trong `components`. Mở PR riêng cho phần của mình.
+servers:
+  - url: http://localhost:4000/api/v1
+    description: Local (docker compose)
+
+tags:
+  - name: Health
+  - name: Auth
+    description: U1–U4 · Trần Quốc Tuấn
+  - name: Products
+    description: U5, A1 · Trần Ngọc Tuấn
+  - name: Inventory
+    description: A2 · Trần Ngọc Tuấn
+  - name: Cart
+    description: U6 · Nguyễn Thế Châu
+  - name: Orders
+    description: U7, U8, A3 · Nguyễn Thế Châu
+  - name: Reviews
+    description: U9 · Lê Hoàng Việt
+  - name: Promotions
+    description: A4 · Lê Hoàng Việt
+  - name: Reports
+    description: A5 · Lê Hoàng Việt
+  - name: TryOn
+    description: U10 · Phan Hoàng Quân
+  - name: Recommendations
+    description: U11 · Phan Hoàng Quân
+
+paths:
+  /health:
+    get:
+      tags: [Health]
+      summary: Kiểm tra backend đang chạy
+      x-roles: [GUEST]
+      responses:
+        '200':
+          description: Backend đang chạy
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: string, example: ok }
+                  service: { type: string, example: clothing-shop-backend }
+
+  /health/db:
+    get:
+      tags: [Health]
+      summary: Kiểm tra kết nối database
+      x-roles: [GUEST]
+      responses:
+        '200':
+          description: Database kết nối được
+        '503':
+          description: Database không kết nối được
+
+  # ===== Auth (U1–U4) · Trần Quốc Tuấn =====
+  # POST /auth/register, POST /auth/login, POST /auth/logout, GET/PUT /users/me
+
+  # ===== Products, Categories (U5, A1) · Trần Ngọc Tuấn =====
+
+  # ===== Inventory (A2) · Trần Ngọc Tuấn =====
+
+  # ===== Cart (U6) · Nguyễn Thế Châu =====
+
+  # ===== Orders, Payments, Shipments (U7, U8, A3) · Nguyễn Thế Châu =====
+
+  # ===== Reviews (U9) · Lê Hoàng Việt =====
+
+  # ===== Promotions (A4) · Lê Hoàng Việt =====
+
+  # ===== Reports (A5) · Lê Hoàng Việt =====
+
+  # ===== Try-On (U10) · Phan Hoàng Quân =====
+
+  # ===== Recommendations, Activity (U11) · Phan Hoàng Quân =====
+
+components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: sid
+      description: |
+        Đề xuất, chốt ở CP1: sau khi đăng nhập, server tạo một bản ghi user_session
+        và trả cookie HttpOnly `sid`. Logout hoặc hết hạn thì session bị huỷ.
+
+  parameters:
+    Page:
+      name: page
+      in: query
+      schema: { type: integer, minimum: 1, default: 1 }
+    Limit:
+      name: limit
+      in: query
+      schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+    IdPath:
+      name: id
+      in: path
+      required: true
+      schema: { type: integer }
+
+  schemas:
+    ErrorResponse:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code: { type: string, example: OUT_OF_STOCK }
+            message: { type: string, example: Sản phẩm đã hết hàng }
+            details: { type: object, additionalProperties: true }
+
+    PageMeta:
+      type: object
+      required: [page, limit, total]
+      properties:
+        page: { type: integer, example: 1 }
+        limit: { type: integer, example: 20 }
+        total: { type: integer, example: 135 }
+
+    Role:
+      type: string
+      enum: [CUSTOMER, STAFF, ADMIN]
+
+    OrderStatus:
+      type: string
+      enum: [PENDING, CONFIRMED, SHIPPING, DELIVERED, CANCELLED]
+
+    Money:
+      type: integer
+      description: Số tiền VND
+      example: 350000
+
+  responses:
+    BadRequest:
+      description: Dữ liệu gửi lên không hợp lệ
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+    Unauthorized:
+      description: Chưa đăng nhập hoặc session đã hết hạn
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+    Forbidden:
+      description: Đã đăng nhập nhưng role không được phép
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+    NotFound:
+      description: Không tìm thấy tài nguyên
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+    Conflict:
+      description: Xung đột dữ liệu (trùng email, hết hàng, sai trạng thái)
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
