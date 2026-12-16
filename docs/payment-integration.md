@@ -1,66 +1,68 @@
+# Nghiên cứu tích hợp thanh toán: VNPay và MoMo Sandbox
+
 ## 1. Thiết kế tích hợp chung
 
-### 1.1. Luồng thanh toán đề xuất
+### 1.1. Luồng checkout đề xuất
 
-1. Khách hàng gửi thông tin checkout và chọn phương thức `VNPAY` hoặc `MOMO`.
-2. Backend kiểm tra giỏ hàng, giá sản phẩm, thông tin giao hàng và tồn kho.
-3. Backend gọi module quản lý kho (TV2) để giữ hàng, tạo đơn hàng với trạng thái `PENDING` và tạo bản ghi thanh toán với trạng thái `PENDING`.
-4. Backend tạo mã giao dịch duy nhất của nhà cung cấp và gửi yêu cầu thanh toán đã ký.
-5. Backend trả về URL thanh toán cho frontend.
-6. Frontend chuyển hướng trình duyệt của khách hàng đến URL đó.
+1. Khách hàng gửi thông tin checkout và chọn `VNPAY` hoặc `MOMO`.
+2. Backend kiểm tra giỏ hàng, giá, thông tin giao hàng và tồn kho.
+3. Backend yêu cầu giữ hàng thông qua module quản lý tồn kho do Trần Ngọc Tuấn phụ trách, tạo đơn hàng với trạng thái `PENDING` và tạo bản ghi thanh toán cũng ở trạng thái `PENDING`.
+4. Backend tạo mã tham chiếu giao dịch duy nhất của merchant, lưu mã này trước khi chuyển hướng khách hàng và gửi yêu cầu thanh toán có chữ ký.
+5. Backend trả URL thanh toán của nhà cung cấp cho frontend.
+6. Frontend chuyển hướng trình duyệt đến URL đó.
 7. Khách hàng hoàn tất hoặc hủy thanh toán trên trang của nhà cung cấp.
-8. Nhà cung cấp gửi IPN request trực tiếp đến backend.
-9. Backend xác minh chữ ký, kiểm tra mã đơn hàng, số tiền, nhà cung cấp và trạng thái thanh toán hiện tại; sau đó cập nhật payment/order trong một database transaction.
-10. Browser redirect hiển thị trang kết quả. Frontend cần truy vấn backend để lấy trạng thái đơn hàng thực tế đã được lưu.
+8. Nhà cung cấp gửi IPN trực tiếp đến backend.
+9. Backend xác minh chữ ký, kiểm tra mã tham chiếu đơn hàng, số tiền, nhà cung cấp/đơn vị tiền tệ và trạng thái thanh toán hiện tại; sau đó cập nhật payment/order trong một transaction của cơ sở dữ liệu.
+10. Trình duyệt được chuyển hướng về trang kết quả. Frontend phải truy vấn backend để lấy trạng thái payment/order thực tế đã được lưu.
 
 ```text
-Khách hàng     Frontend       Spring Boot       Database       VNPay / MoMo
+Khách hàng     Frontend       Express API       Database       VNPay / MoMo
     |              |               |                |                |
     |-- Checkout ->|               |                |                |
     |              |-- POST ------>|                |                |
     |              |               |-- tạo order/payment ----------->|
-    |              |               |-- tạo yêu cầu có chữ ký ------->|
+    |              |               |-- tạo signed request ---------->|
     |              |               |<--------- payUrl ---------------|
     |              |<-- payUrl ----|                |                |
-    |<------ Trình duyệt chuyển đến trang thanh toán của provider -->|
+    |<----- Trình duyệt chuyển đến trang thanh toán của provider ---->|
     |              |               |                |                |
-    |<---------------- Khách hàng thực hiện thanh toán -------------->|
+    |<---------------- Khách hàng hoàn tất thanh toán -------------->|
     |              |               |<------ IPN callback ------------|
     |              |               |-- xác minh chữ ký và dữ liệu     |
     |              |               |-- cập nhật payment/order ------>|
     |              |<-- redirect --|                |                |
-    |              |-- GET trạng thái đơn hàng ---->|                |
+    |              |-- GET trạng thái order ------->|                |
     |              |<-- trạng thái đã lưu ----------|                |
 ```
 
-### 1.2. Trạng thái nội bộ và quy tắc nhất quán dữ liệu
+### 1.2. Trạng thái cục bộ và quy tắc nhất quán
 
-Các trạng thái thanh toán đề xuất:
+Các trạng thái payment được sử dụng:
 
-- `PENDING`: đã tạo yêu cầu thanh toán nhưng chưa xử lý kết quả cuối cùng đã xác minh.
-- `SUCCESS`: nhà cung cấp xác nhận thanh toán thành công và callback đã vượt qua bước kiểm tra.
-- `FAILED`: nhà cung cấp xác nhận giao dịch thất bại hoặc bị hủy.
-- `EXPIRED`: thời hạn thanh toán nội bộ đã hết mà chưa có kết quả thành công được xác minh.
-- `REFUNDED`: giao dịch đã được hoàn tiền (nếu dự án triển khai chức năng hoàn tiền).
+- `PENDING`: yêu cầu thanh toán đã được tạo nhưng chưa có kết quả cuối cùng đã xác minh và xử lý.
+- `SUCCESS`: nhà cung cấp xác nhận thanh toán thành công và callback đã vượt qua các bước kiểm tra.
+- `FAILED`: nhà cung cấp xác nhận thanh toán thất bại/bị hủy, hoặc lần thử thanh toán được đóng với kết quả không thành công sau khi đối soát.
 
-Các trạng thái đơn hàng theo thiết kế dự án:
+Bảng `payment` chỉ sử dụng đúng ba trạng thái: `PENDING`, `SUCCESS` và `FAILED`. Checkout hết hạn được xử lý bởi quy trình timeout/hủy đơn hàng, không bổ sung trạng thái payment thứ tư. Hoàn tiền là một nghiệp vụ/bản ghi refund riêng (nếu triển khai), không phải một giá trị mới của `payment.payment_status`.
+
+Các trạng thái order theo thiết kế dự án:
 
 `PENDING → CONFIRMED → SHIPPING → DELIVERED`
 
 `PENDING → CANCELLED`
 
-Khi thanh toán thành công, đơn hàng thông thường chuyển từ `PENDING` sang `CONFIRMED`. Khi thanh toán thất bại, đơn hàng không được chuyển sang `CONFIRMED`. Cần tuân thủ state machine mà cả nhóm đã thống nhất nếu có quy tắc cụ thể hơn.
+Khi thanh toán thành công, thông thường order chuyển từ `PENDING` sang `CONFIRMED`. Thanh toán thất bại không được làm order chuyển sang `CONFIRMED`. Nếu state machine đã thống nhất của nhóm quy định chi tiết hơn thì phải tuân theo state machine đó.
 
-**Các yêu cầu về nhất quán dữ liệu**
+**Yêu cầu đảm bảo nhất quán**
 
-- Lưu số tiền dự kiến và mã giao dịch của nhà cung cấp trước khi chuyển hướng khách hàng.
-- So sánh số tiền trong callback với số tiền dự kiến đã lưu trong database; không tin số tiền do trình duyệt gửi lên.
+- Lưu số tiền dự kiến, mã tham chiếu giao dịch của merchant và mã request của nhà cung cấp (nếu có) trước khi chuyển hướng khách hàng.
+- So sánh số tiền trong callback với số tiền dự kiến đã lưu; tuyệt đối không tin số tiền do trình duyệt gửi lên.
 - Xác minh chữ ký của nhà cung cấp trước khi thay đổi dữ liệu nghiệp vụ.
-- Xử lý callback theo nguyên tắc idempotent. Callback lặp lại của một giao dịch đã xử lý không được tạo đơn hàng/thanh toán trùng hoặc commit tồn kho nhiều lần.
-- Dùng database transaction và khóa bản ghi (row lock) hoặc optimistic locking khi cập nhật trạng thái payment/order.
-- Không để callback thất bại đến muộn ghi đè một giao dịch đã được xác nhận thành công.
-- Không giải phóng hàng đã giữ chỉ vì trình duyệt quay về trang thất bại. Chỉ áp dụng quy tắc hủy/timeout và giải phóng kho theo chính sách đã thống nhất sau khi kiểm tra trạng thái phù hợp.
-- Lưu mã giao dịch của nhà cung cấp, thời điểm callback và kết quả đã loại bỏ dữ liệu nhạy cảm để phục vụ đối soát. Tuyệt đối không ghi secret key hoặc thông tin xác thực thanh toán nhạy cảm vào log.
+- Xử lý callback theo cơ chế idempotent. Callback lặp lại của một giao dịch đã xử lý không được tạo order/payment trùng hoặc commit tồn kho nhiều lần.
+- Dùng database transaction và row lock/optimistic version check khi thay đổi trạng thái payment/order.
+- Không cho phép callback thất bại đến muộn ghi đè một giao dịch đã được xác nhận thành công.
+- Không giải phóng tồn kho đã giữ chỉ vì trình duyệt quay về trang báo thanh toán thất bại. Chỉ áp dụng chính sách timeout/hủy đã thống nhất sau khi đối soát trạng thái provider.
+- Lưu mã giao dịch của provider, thời điểm callback và kết quả callback đã được loại bỏ dữ liệu nhạy cảm để phục vụ xử lý sự cố. Không ghi secret key hoặc thông tin xác thực thanh toán nhạy cảm đầy đủ vào log.
 
 ## 2. Tích hợp VNPay
 
@@ -74,82 +76,97 @@ Khi thanh toán thành công, đơn hàng thông thường chuyển từ `PENDIN
 | Mã merchant | `vnp_TmnCode` |
 | Khóa bí mật ký | `vnp_HashSecret` |
 | Thuật toán chữ ký | HMAC-SHA512 (VNPay khuyến nghị cho API 2.1.0) |
-| Return URL | URL frontend/backend của merchant, cấu hình qua `vnp_ReturnUrl` |
-| IPN URL | Endpoint HTTPS công khai đã cấu hình cho merchant |
+| Return URL | URL frontend/backend của merchant được cấu hình trong `vnp_ReturnUrl` |
+| IPN URL | Endpoint HTTPS công khai được cấu hình cho merchant |
 
-Merchant cần thông tin kết nối Sandbox (`vnp_TmnCode` và `vnp_HashSecret`). Có thể đăng ký môi trường thử nghiệm theo hướng dẫn của VNPay. Nhóm phải sử dụng thông tin xác thực được cấp cho tài khoản Sandbox của mình, không sử dụng thông tin Production trong môi trường phát triển.
+Merchant cần thông tin kết nối Sandbox (`vnp_TmnCode` và `vnp_HashSecret`). Tài liệu VNPay cung cấp quy trình đăng ký Sandbox. Sử dụng thông tin xác thực được cấp cho dự án/nhóm; không đưa thông tin production vào môi trường development.
 
 ### 2.2. Tạo yêu cầu thanh toán và chuyển hướng
 
-Trong luồng thanh toán VNPay tiêu chuẩn, merchant không cần gọi một REST endpoint tạo thanh toán trước. Backend tự xây dựng URL thanh toán gồm các tham số `vnp_*` bắt buộc và chữ ký, sau đó chuyển hướng khách hàng đến URL đó.
+Luồng thanh toán tiêu chuẩn của VNPay không yêu cầu merchant gọi một REST endpoint tạo payment trước. Backend merchant tự tạo URL thanh toán gồm các tham số `vnp_*` cần thiết và chữ ký, sau đó chuyển hướng khách hàng đến URL đó.
 
-Các tham số quan trọng:
+Các trường request quan trọng:
 
 | Tham số | Ý nghĩa / lưu ý triển khai |
 |---|---|
 | `vnp_Version` | Sử dụng `2.1.0`. |
-| `vnp_Command` | Sử dụng `pay` cho thanh toán. |
-| `vnp_TmnCode` | Mã terminal do VNPay cấp. |
-| `vnp_Amount` | Số tiền VND nhân 100. Ví dụ 150.000 VND được gửi thành `15000000`. |
+| `vnp_Command` | Sử dụng `pay` để thanh toán. |
+| `vnp_TmnCode` | Mã terminal của merchant do VNPay cấp. |
+| `vnp_Amount` | Số tiền VND nhân 100. Ví dụ 150.000 VND được gửi là `15000000`. |
 | `vnp_CurrCode` | `VND`. |
-| `vnp_TxnRef` | Mã giao dịch duy nhất do merchant tạo; không tái sử dụng. |
-| `vnp_OrderInfo` | Mô tả ngắn về giao dịch. |
+| `vnp_TxnRef` | Mã tham chiếu giao dịch duy nhất do merchant tạo. Không tái sử dụng mã này. |
+| `vnp_OrderInfo` | Mô tả ngắn về khoản thanh toán. |
 | `vnp_OrderType` | Mã danh mục sản phẩm được VNPay chấp nhận. |
 | `vnp_Locale` | `vn` hoặc `en`. |
-| `vnp_ReturnUrl` | URL trình duyệt khách hàng quay về sau thanh toán. |
+| `vnp_ReturnUrl` | URL trình duyệt khách hàng quay về. |
 | `vnp_IpAddr` | Địa chỉ IP khách hàng theo yêu cầu tích hợp. |
-| `vnp_CreateDate` | Thời điểm tạo theo định dạng `yyyyMMddHHmmss` (GMT+7). |
-| `vnp_ExpireDate` | Thời điểm hết hạn theo định dạng `yyyyMMddHHmmss` (GMT+7), nếu sử dụng. |
+| `vnp_CreateDate` | Thời gian tạo theo định dạng `yyyyMMddHHmmss` (GMT+7). |
+| `vnp_ExpireDate` | Thời gian hết hạn theo định dạng `yyyyMMddHHmmss` (GMT+7), nếu sử dụng. |
 | `vnp_SecureHash` | Chữ ký HMAC-SHA512 trên chuỗi tham số chuẩn hóa. |
 
-**Các bước thực hiện**
+**Quy trình**
 
-1. Tạo và lưu đơn hàng/thanh toán nội bộ với trạng thái `PENDING`.
-2. Sinh `vnp_TxnRef` duy nhất và liên kết nó với payment/order nội bộ.
-3. Tạo các tham số bắt buộc từ số tiền đơn hàng đã lưu trong database.
-4. Sắp xếp tham số theo tên tăng dần và tạo chuỗi ký chính xác theo sample của VNPay API 2.1.0.
+1. Tạo và lưu order/payment cục bộ với trạng thái `PENDING`.
+2. Tạo mã merchant duy nhất cho `vnp_TxnRef`, lưu vào `payment.merchant_transaction_ref` trước khi chuyển hướng và liên kết mã này với payment/order nội bộ.
+3. Tạo các tham số bắt buộc dựa trên số tiền order đã lưu.
+4. Sắp xếp tham số theo tên tăng dần và tạo chuỗi ký chính xác theo sample VNPay API 2.1.0.
 5. Tính HMAC-SHA512 bằng `vnp_HashSecret`.
-6. Thêm chữ ký dạng hexadecimal vào tham số `vnp_SecureHash`.
-7. URL-encode query parameters đúng quy định và trả URL VNPay hoàn chỉnh về frontend.
+6. Thêm chữ ký dạng hexadecimal vào `vnp_SecureHash`.
+7. URL-encode query parameters đúng cách và trả URL VNPay hoàn chỉnh cho frontend.
 8. Frontend điều hướng trình duyệt đến URL đó.
 
-Không đưa `vnp_SecureHash` hoặc `vnp_SecureHashType` vào tập tham số dùng để tính chữ ký. Theo tài liệu API 2.1.0, VNPay không yêu cầu gửi `vnp_SecureHashType` trong payment request.
+Không đưa `vnp_SecureHash` hoặc `vnp_SecureHashType` vào tập tham số dùng để tính chữ ký. Với API 2.1.0, tài liệu VNPay nêu rằng `vnp_SecureHashType` không được gửi trong payment request.
 
 ### 2.3. Chữ ký VNPay
 
-VNPay sử dụng HMAC để bảo vệ các tham số thanh toán. Với tích hợp API 2.1.0 được khuyến nghị:
+VNPay sử dụng HMAC có khóa để bảo vệ các tham số thanh toán. Với tích hợp API 2.1.0 được khuyến nghị:
 
 - Thuật toán: `HmacSHA512`
 - Khóa: `vnp_HashSecret`
-- Dữ liệu đầu vào: chuỗi query chuẩn hóa từ các tham số `vnp_*` phù hợp, sắp xếp tăng dần theo tên.
-- Kết quả: digest dạng hexadecimal, gửi trong `vnp_SecureHash`.
+- Message: query string chuẩn hóa từ các tham số `vnp_*` phù hợp, được sắp xếp theo tên tham số.
+- Output: digest dạng hexadecimal, gửi trong `vnp_SecureHash`.
 
-Ví dụ javascript mang tính minh họa:
+Triển khai bằng Node.js:
 
+```javascript
+const crypto = require('node:crypto');
+
+const signature = crypto
+  .createHmac('sha512', hashSecret)
+  .update(signingData, 'utf8')
+  .digest('hex');
 ```
-const crypto = require('crypto');
-const signature = crypto.createHmac('sha512', Buffer.from(hashSecret, 'utf8')).update(signingData, 'utf8').digest('hex');
-console.log(signature);
+
+Khi xác minh callback, so sánh chữ ký theo thời gian hằng định sau khi kiểm tra hai giá trị có cùng độ dài byte:
+
+```javascript
+function safeHexEqual(expectedHex, receivedHex) {
+  const expected = Buffer.from(expectedHex, 'hex');
+  const received = Buffer.from(receivedHex, 'hex');
+
+  return expected.length === received.length &&
+    crypto.timingSafeEqual(expected, received);
+}
 ```
 
-Đoạn code trên chỉ thực hiện phép tính HMAC. Tính đúng đắn của tích hợp còn phụ thuộc vào cách tạo `signingData` theo đúng sample VNPay API 2.1.0: lọc tham số, sắp xếp tăng dần, mã hóa UTF-8 và quy tắc URL-encoding phải nhất quán. Không ký một JSON serialization tùy ý hoặc toàn bộ URL cuối cùng.
+Đoạn code trên chỉ tính HMAC. Tích hợp VNPay chính xác còn phụ thuộc vào việc tạo `signingData` đúng theo sample API 2.1.0: lọc tham số, sắp xếp tăng dần, mã hóa UTF-8 và quy tắc URL-encoding phải nhất quán. Không ký một JSON serialization tùy ý hoặc toàn bộ URL cuối cùng.
 
-Khi xác minh, backend tạo lại chuỗi chuẩn hóa từ các tham số VNPay nhận được, loại `vnp_SecureHash` (và `vnp_SecureHashType` nếu có), tính lại HMAC rồi so sánh digest kỳ vọng với chữ ký nhận được bằng phép so sánh constant-time.
+Khi xác minh, tạo lại chuỗi chuẩn hóa từ các tham số VNPay nhận được, loại trừ `vnp_SecureHash` (và `vnp_SecureHashType` nếu xuất hiện), tính lại HMAC rồi so sánh digest dự kiến với digest nhận được bằng phép so sánh constant-time.
 
 ### 2.4. VNPay IPN callback
 
-VNPay IPN là thông báo server-to-server. Phương thức IPN tiêu chuẩn được tài liệu mô tả là `GET`; VNPay gọi IPN URL đã cấu hình của merchant và truyền tham số thanh toán trong query string. Endpoint IPN phải có thể được VNPay truy cập qua HTTPS.
+VNPay IPN là thông báo server-to-server. Phương thức IPN tiêu chuẩn được mô tả là `GET`; VNPay gọi IPN URL đã cấu hình của merchant và truyền các tham số thanh toán trong query string. Endpoint IPN phải truy cập được từ VNPay qua HTTPS.
 
-Các tham số trả về quan trọng:
+Các trường trả về quan trọng:
 
 | Tham số | Ý nghĩa |
 |---|---|
-| `vnp_TxnRef` | Mã giao dịch merchant đã gửi trong payment request ban đầu. |
+| `vnp_TxnRef` | Mã giao dịch do merchant tạo và gửi trong request ban đầu; đối chiếu với `payment.merchant_transaction_ref`. |
 | `vnp_TmnCode` | Mã terminal của merchant. |
-| `vnp_Amount` | Số tiền thanh toán theo quy ước nhân 100. |
+| `vnp_Amount` | Số tiền đã thanh toán theo quy ước nhân 100. |
 | `vnp_ResponseCode` | Mã phản hồi thanh toán; `00` biểu thị thành công. |
-| `vnp_TransactionStatus` | Trạng thái giao dịch; `00` biểu thị giao dịch thành công. |
-| `vnp_TransactionNo` | Mã giao dịch do VNPay cấp. |
+| `vnp_TransactionStatus` | Trạng thái giao dịch từ provider; `00` biểu thị giao dịch thành công. |
+| `vnp_TransactionNo` | Mã giao dịch do VNPay tạo; lưu vào `payment.provider_transaction_ref`. |
 | `vnp_BankCode` | Mã ngân hàng/phương thức thanh toán nếu được cung cấp. |
 | `vnp_PayDate` | Thời điểm thanh toán. |
 | `vnp_SecureHash` | Chữ ký dùng để xác minh tính toàn vẹn callback. |
@@ -160,34 +177,34 @@ Các tham số trả về quan trọng:
 2. Xác minh `vnp_SecureHash` trước khi thực hiện nghiệp vụ.
 3. Tìm payment nội bộ bằng `vnp_TxnRef`.
 4. Kiểm tra giao dịch thuộc merchant đã cấu hình (`vnp_TmnCode`).
-5. So sánh số tiền callback với số tiền dự kiến đã lưu trong database.
-6. Kiểm tra giao dịch đã được xử lý trước đó hay chưa.
-7. Nếu `vnp_ResponseCode == "00"` và `vnp_TransactionStatus == "00"`, cập nhật payment thành `SUCCESS` và xác nhận đơn hàng theo state machine của dự án.
-8. Nếu không, ghi nhận kết quả thất bại nhưng không xác nhận đơn hàng.
+5. So sánh số tiền callback với số tiền dự kiến lưu trong database.
+6. Kiểm tra payment đã được xử lý trước đó hay chưa.
+7. Nếu `vnp_ResponseCode == "00"` và `vnp_TransactionStatus == "00"`, cập nhật payment thành `SUCCESS` và xác nhận order theo state machine của dự án.
+8. Nếu không, ghi nhận kết quả thất bại nhưng không xác nhận order.
 9. Commit database transaction.
-10. Trả JSON response theo định dạng VNPay yêu cầu.
+10. Trả JSON response theo yêu cầu của VNPay.
 
-IPN response của VNPay sử dụng hai trường JSON `RspCode` và `Message`. Tài liệu mô tả một số mã sau:
+Phản hồi IPN được VNPay mô tả sử dụng các trường JSON `RspCode` và `Message`. Tài liệu có nêu một số mã như sau:
 
-| RspCode | Ý nghĩa / cách xử lý thường dùng |
+| RspCode | Ý nghĩa / cách xử lý thông thường |
 |---|---|
 | `00` | Merchant đã ghi nhận kết quả thành công. |
-| `01` | Không tìm thấy đơn hàng. |
-| `02` | Đơn hàng đã được xác nhận/xử lý trước đó. |
+| `01` | Không tìm thấy order. |
+| `02` | Order đã được xác nhận/xử lý trước đó. |
 | `04` | Số tiền không hợp lệ. |
 | `97` | Checksum không hợp lệ. |
 | `99` | Lỗi xử lý không xác định. |
 
-Cần đối chiếu ý nghĩa mã phản hồi với tài liệu và sample VNPay hiện hành. VNPay có mô tả cơ chế gửi lại IPN trong một số trường hợp phản hồi không thành công hoặc timeout; vì vậy handler IPN phải idempotent và phân biệt giao dịch đã xử lý với giao dịch mới.
+Cần đối chiếu ý nghĩa chính xác của response code với tài liệu và sample VNPay hiện hành. VNPay mô tả cơ chế gửi lại IPN trong một số trường hợp phản hồi không thành công hoặc timeout; vì vậy handler IPN phải idempotent và phân biệt giao dịch đã xử lý với giao dịch mới.
 
 ### 2.5. Phân biệt VNPay Return URL và IPN
 
-Hai endpoint có mục đích khác nhau:
+Hai endpoint này có mục đích khác nhau:
 
-- **Return URL:** trình duyệt khách hàng được chuyển về sau khi hoàn tất hoặc rời trang thanh toán. Dùng để hiển thị trang kết quả/đang xử lý và cho frontend truy vấn backend lấy trạng thái đơn hàng đã lưu.
-- **IPN URL:** thông báo server-to-server được dùng để cập nhật bản ghi payment/order của merchant. Đây là nơi xử lý kết quả thanh toán đáng tin cậy.
+- **Return URL:** trình duyệt khách hàng được chuyển hướng sau khi hoàn tất hoặc rời trang thanh toán. Dùng để hiển thị trang “đang xử lý/kết quả” và để frontend truy vấn backend lấy trạng thái order đã lưu.
+- **IPN URL:** thông báo server-to-server dùng để cập nhật bản ghi payment/order của merchant. Đây là nơi đáng tin cậy để xử lý kết quả thanh toán.
 
-Khách hàng có thể đóng trình duyệt trước khi Return URL được gọi, nhưng IPN vẫn có thể được gửi đến backend. Ngược lại, query parameters trên URL trình duyệt không được tin cậy cho đến khi được xác minh. Không đánh dấu đơn hàng đã thanh toán chỉ vì người dùng truy cập Return URL.
+Khách hàng có thể đóng trình duyệt trước khi Return URL được gọi, nhưng IPN vẫn có thể đến backend. Ngược lại, trình duyệt có thể được chuyển hướng với query parameters chưa được xác minh. Không đánh dấu order đã thanh toán chỉ vì người dùng truy cập Return URL.
 
 ## 3. Tích hợp MoMo
 
@@ -198,17 +215,17 @@ Khách hàng có thể đóng trình duyệt trước khi Return URL được g�
 | Domain API Sandbox | `https://test-payment.momo.vn` |
 | Endpoint tạo thanh toán | `POST https://test-payment.momo.vn/v2/gateway/api/create` |
 | Content-Type | `application/json; charset=UTF-8` |
-| Loại yêu cầu thanh toán | `captureWallet` cho luồng ví điện tử một lần được mô tả ở đây |
+| Loại request thanh toán | `captureWallet` cho luồng ví điện tử một lần được mô tả trong tài liệu này |
 | Thông tin xác thực | `partnerCode`, `accessKey`, `secretKey` (và thông tin khác nếu sản phẩm được chọn yêu cầu) |
 | Thuật toán chữ ký | HMAC-SHA256 |
 | Trang thanh toán | Sử dụng `payUrl` do MoMo trả về |
 | IPN | Endpoint HTTPS của merchant được truyền trong `ipnUrl` |
 
-MoMo cung cấp môi trường thử nghiệm và môi trường Production riêng, cùng thông tin xác thực riêng. Dự án phải sử dụng thông tin test được cấp cho tài khoản MoMo Sandbox. Tài liệu tích hợp MoMo khuyến nghị timeout request tối thiểu 30 giây đối với các API tiêu chuẩn.
+MoMo cung cấp môi trường test và production riêng, cùng thông tin xác thực riêng. Dự án phải sử dụng thông tin test được cấp cho tài khoản MoMo merchant. Tài liệu tích hợp MoMo khuyến nghị timeout request tối thiểu 30 giây đối với các API tiêu chuẩn.
 
 ### 3.2. Tạo yêu cầu thanh toán và chuyển hướng
 
-Đối với luồng ví điện tử MoMo một lần, backend gửi JSON `POST` đến:
+Đối với luồng ví điện tử MoMo một lần, backend merchant gửi JSON `POST` đến:
 
 `https://test-payment.momo.vn/v2/gateway/api/create`
 
@@ -216,36 +233,36 @@ Các trường request quan trọng:
 
 | Trường | Ý nghĩa / lưu ý triển khai |
 |---|---|
-| `partnerCode` | Mã đối tác/merchant MoMo. |
-| `accessKey` | Access key phía server; được sử dụng khi tạo chuỗi chữ ký. |
-| `requestId` | Mã yêu cầu duy nhất. MoMo sử dụng để kiểm soát idempotency. |
-| `amount` | Số tiền VND dạng số nguyên, không nhân 100. |
-| `orderId` | Mã đơn hàng/giao dịch duy nhất của merchant. |
-| `orderInfo` | Mô tả thanh toán. |
-| `redirectUrl` | URL trình duyệt được MoMo chuyển về sau khi thanh toán. |
-| `ipnUrl` | Endpoint HTTPS backend công khai để nhận thông báo thanh toán server-to-server. |
-| `requestType` | `captureWallet` cho luồng được mô tả. |
+| `partnerCode` | Mã merchant/partner của MoMo. |
+| `accessKey` | Access key phía server; được dùng khi tạo chữ ký. |
+| `requestId` | Mã request duy nhất. MoMo dùng mã này để kiểm soát idempotency. |
+| `amount` | Số tiền VND dạng số nguyên (không nhân 100). |
+| `orderId` | Mã order/giao dịch duy nhất do merchant tạo. |
+| `orderInfo` | Mô tả khoản thanh toán. |
+| `redirectUrl` | URL trình duyệt được chuyển về sau khi khách hàng thanh toán trên MoMo. |
+| `ipnUrl` | Endpoint HTTPS công khai của backend để nhận thông báo thanh toán server-to-server. |
+| `requestType` | `captureWallet` trong luồng được mô tả. |
 | `extraData` | Dữ liệu bổ sung tùy chọn; có thể là chuỗi rỗng nếu không sử dụng. |
 | `lang` | `vi` hoặc `en`. |
 | `signature` | Chữ ký HMAC-SHA256 của các trường request đã chuẩn hóa. |
 
-**Các bước thực hiện**
+**Quy trình**
 
-1. Lưu đơn hàng và payment nội bộ trước khi gọi MoMo.
-2. Sinh `orderId` và `requestId` duy nhất, lưu liên kết với payment nội bộ.
-3. Tạo request body từ số tiền đơn hàng nội bộ và các callback URL đã cấu hình.
-4. Tạo chuỗi ký theo đúng thứ tự trường mà MoMo quy định.
-5. Ký bằng HMAC-SHA256 với `secretKey`.
+1. Lưu order nội bộ và payment `PENDING` trước khi gọi MoMo.
+2. Tạo `orderId` và `requestId` duy nhất ở phía merchant; lưu chúng vào `payment.merchant_transaction_ref` và `payment.provider_request_id` trước khi gọi MoMo.
+3. Tạo request body từ số tiền order nội bộ và các callback URL đã cấu hình.
+4. Tạo chuỗi ký theo đúng thứ tự trường do MoMo quy định.
+5. Ký bằng HMAC-SHA256 sử dụng `secretKey`.
 6. Gửi JSON POST đến endpoint tạo thanh toán Sandbox.
-7. Xác minh chữ ký trong response MoMo trước khi tin các trường dữ liệu trả về.
-8. Kiểm tra `resultCode`. Nếu tạo yêu cầu thành công, lưu thông tin provider trả về và gửi `payUrl` cho frontend.
-9. Frontend chuyển hướng trình duyệt khách hàng đến `payUrl`.
+7. Xác minh chữ ký trong response của MoMo trước khi tin cậy các trường dữ liệu trả về.
+8. Kiểm tra `resultCode`. Nếu tạo request thành công, lưu thông tin provider trả về và gửi `payUrl` cho frontend.
+9. Frontend chuyển hướng khách hàng đến `payUrl`.
 
-Response của API tạo thanh toán có các trường như `orderId`, `requestId`, `amount`, `resultCode`, `message`, `payUrl`, `responseTime` và `signature`. `payUrl` là URL trình duyệt cần mở. Response có thể có deeplink hoặc QR payload; nhóm chỉ cần triển khai các trường này nếu UI đã chọn có yêu cầu.
+Response của API tạo thanh toán có các trường như `orderId`, `requestId`, `amount`, `resultCode`, `message`, `payUrl`, `responseTime` và `signature`. `payUrl` là URL trình duyệt cần mở. Response có thể có thêm deeplink hoặc dữ liệu QR; nhóm chỉ cần triển khai nếu UI đã chọn yêu cầu các chức năng đó.
 
 ### 3.3. Chữ ký request MoMo
 
-Với luồng `captureWallet` một lần được mô tả trong tài liệu MoMo, chữ ký request sử dụng HMAC-SHA256. Chuỗi ký được ghép theo đúng thứ tự sau:
+Chữ ký request `captureWallet` một lần theo tài liệu MoMo sử dụng HMAC-SHA256. Chuỗi chuẩn hóa được ghép theo đúng thứ tự sau:
 
 ```text
 accessKey={accessKey}
@@ -260,55 +277,60 @@ accessKey={accessKey}
 &requestType={requestType}
 ```
 
-Chuỗi thực tế phải được nối thành một dòng, không có ký tự xuống dòng. Sử dụng đúng tên trường, giá trị và thứ tự trong tài liệu nhà cung cấp. Không ký trực tiếp JSON body sau khi serialize.
+Chuỗi thực tế phải được nối thành một dòng, không có ký tự xuống dòng. Sử dụng đúng tên trường, giá trị và thứ tự theo tài liệu của nhà cung cấp. Không ký JSON body dưới dạng JSON serialization.
 
-Ví dụ javascript mang tính minh họa:
+Triển khai bằng Node.js (HMAC-SHA256 với `secretKey` của MoMo):
 
+```javascript
+const crypto = require('node:crypto');
+
+const signature = crypto
+  .createHmac('sha256', secretKey)
+  .update(rawSignature, 'utf8')
+  .digest('hex');
 ```
-const crypto = require('crypto');
-const signature = crypto.createHmac('sha512', Buffer.from(hashSecret, 'utf8')).update(signingData, 'utf8').digest('hex');
-console.log(signature);
-```
 
-`rawSignatureData` phải được xây dựng theo đúng thứ tự tài liệu. Kết quả HMAC được biểu diễn dưới dạng hexadecimal chữ thường trong các ví dụ của nhà cung cấp.
+`rawSignature` phải là chuỗi canonical chính xác như trên, được nối không có xuống dòng và theo đúng thứ tự trường trong tài liệu. Không sử dụng thuật toán HMAC-SHA512 của VNPay hoặc `vnp_HashSecret` cho MoMo.
+
+`rawSignature` phải được tạo theo đúng thứ tự được tài liệu hóa. HMAC output được biểu diễn bằng chuỗi hexadecimal chữ thường trong ví dụ của nhà cung cấp.
 
 ### 3.4. MoMo IPN callback
 
-MoMo gửi IPN đến `ipnUrl` của merchant với các đặc điểm:
+MoMo gửi IPN đến `ipnUrl` của merchant với cấu hình:
 
 - Phương thức HTTP: `POST`
 - Content-Type: `application/json`
-- Body: JSON chứa thông tin thông báo giao dịch
-- Phản hồi từ merchant: HTTP `204 No Content`
-- Thời gian phản hồi: trong vòng 15 giây
+- Body: JSON thông báo giao dịch
+- Phản hồi merchant: HTTP `204 No Content`
+- Yêu cầu thời gian phản hồi: trong vòng 15 giây
 
 Các trường notification thường gặp:
 
 | Trường | Ý nghĩa |
 |---|---|
-| `partnerCode` | Mã đối tác MoMo. |
-| `orderId` | Mã đơn hàng/giao dịch của merchant. |
+| `partnerCode` | Mã partner MoMo. |
+| `orderId` | Mã order/giao dịch do merchant tạo; đối chiếu với `payment.merchant_transaction_ref`. |
 | `requestId` | Mã request ban đầu. |
 | `amount` | Số tiền thanh toán. |
-| `orderInfo` | Mô tả đơn hàng. |
+| `orderInfo` | Mô tả order. |
 | `orderType` | Loại thanh toán, thường là `momo_wallet` trong luồng này. |
-| `transId` | Mã giao dịch MoMo. |
-| `resultCode` | Mã kết quả; `0` biểu thị thanh toán thành công trong luồng một lần được mô tả. |
+| `transId` | Mã giao dịch do MoMo tạo; lưu vào `payment.provider_transaction_ref`. |
+| `resultCode` | Kết quả giao dịch; `0` nghĩa là thanh toán thành công trong luồng một lần được mô tả. |
 | `message` | Mô tả kết quả. |
 | `payType` | Loại phương thức thanh toán, ví dụ `webApp`, `app` hoặc `qr`. |
-| `responseTime` | Thời điểm phản hồi từ provider. |
+| `responseTime` | Timestamp phản hồi của provider. |
 | `extraData` | Dữ liệu bổ sung. |
 | `signature` | Chữ ký HMAC-SHA256 của các trường notification. |
 
 **Thứ tự xử lý IPN đề xuất**
 
-1. Phân tích JSON body.
+1. Parse JSON body.
 2. Tạo lại chuỗi chữ ký IPN theo đúng thứ tự trường notification của MoMo.
 3. Xác minh `signature` bằng `secretKey` của merchant.
 4. Kiểm tra `partnerCode`, `orderId`, `requestId` và `amount` với payment đã lưu.
 5. Kiểm tra idempotency và trạng thái payment hiện tại.
-6. Nếu chữ ký và dữ liệu hợp lệ, đồng thời `resultCode == 0`, cập nhật payment thành `SUCCESS` và xác nhận đơn hàng theo state machine dự án.
-7. Nếu notification cho biết thất bại, ghi nhận kết quả thất bại nhưng không xác nhận đơn hàng.
+6. Nếu chữ ký và dữ liệu hợp lệ, đồng thời `resultCode == 0`, cập nhật payment thành `SUCCESS` và xác nhận order theo state machine của dự án.
+7. Nếu notification cho biết thất bại, ghi nhận kết quả thất bại nhưng không xác nhận order.
 8. Commit cập nhật và trả HTTP `204 No Content`.
 
 Chuỗi chữ ký notification được tài liệu mô tả cho luồng một lần tiêu chuẩn:
@@ -329,14 +351,14 @@ accessKey={accessKey}
 &transId={transId}
 ```
 
-Tương tự request, cần nối các trường thành một chuỗi duy nhất, không có xuống dòng và dùng HMAC-SHA256. Không được giả định chữ ký create-request và chữ ký IPN sử dụng cùng danh sách trường; hai chuỗi này khác nhau.
+Tương tự request, nối các trường thành một chuỗi duy nhất không có xuống dòng và dùng HMAC-SHA256. Không được giả định chữ ký create-request và chữ ký IPN sử dụng cùng danh sách trường; hai chuỗi này khác nhau.
 
 ### 3.5. Phân biệt MoMo Return URL và IPN
 
 - **Return URL:** MoMo chuyển hướng trình duyệt khách hàng về `redirectUrl` sau luồng thanh toán. URL có thể chứa các tham số kết quả giao dịch.
 - **IPN URL:** MoMo gửi POST request trực tiếp từ máy chủ của MoMo đến backend merchant. Notification này được dùng để cập nhật dữ liệu phía merchant.
 
-Khách hàng có thể đóng trình duyệt hoặc mất kết nối trước khi redirect hoàn tất. Backend vẫn phải xử lý IPN hợp lệ. Return URL chỉ nên hiển thị trang đang xử lý/kết quả và truy vấn trạng thái payment đã lưu ở backend; không tự xác nhận thanh toán.
+Khách hàng có thể đóng trình duyệt hoặc mất kết nối trước khi redirect hoàn tất. Backend vẫn phải xử lý IPN hợp lệ. Return URL chỉ nên hiển thị trang đang xử lý/kết quả và truy vấn backend để lấy trạng thái payment đã lưu; không tự xác nhận thanh toán.
 
 ## 4. So sánh VNPay và MoMo
 
@@ -351,3 +373,170 @@ Khách hàng có thể đóng trình duyệt hoặc mất kết nối trước k
 | Dấu hiệu thành công | `vnp_ResponseCode=00` và `vnp_TransactionStatus=00` | `resultCode=0` trong luồng một lần được mô tả |
 | Xác nhận callback | JSON `RspCode` và `Message` | HTTP `204 No Content` |
 | Mã giao dịch chính | `vnp_TxnRef` | `orderId` (đồng thời kiểm tra `requestId`) |
+
+## 5. Đề xuất triển khai bằng Node.js / Express
+
+Tách logic riêng của từng nhà cung cấp thông qua một gateway interface JavaScript chung. Order service có thể khởi tạo thanh toán mà không phụ thuộc vào chi tiết riêng của VNPay hoặc MoMo.
+
+Cấu trúc module đề xuất:
+
+```text
+src/
+└── modules/
+    └── payments/
+        ├── payment.routes.js
+        ├── payment.controller.js
+        ├── payment.service.js
+        ├── payment.repository.js
+        ├── payment-signature.js
+        ├── gateways/
+        │   ├── payment-gateway.js
+        │   ├── vnpay.gateway.js
+        │   └── momo.gateway.js
+        └── validators/
+            └── payment-callback.validator.js
+```
+
+Gateway contract đề xuất:
+
+```javascript
+class PaymentGateway {
+  async createPayment(order, payment) {
+    throw new Error('createPayment() must be implemented');
+  }
+
+  verifyCallback(payload) {
+    throw new Error('verifyCallback() must be implemented');
+  }
+
+  parseCallback(payload) {
+    throw new Error('parseCallback() must be implemented');
+  }
+}
+
+module.exports = PaymentGateway;
+```
+
+Các adapter VNPay và MoMo cần triển khai contract này nhưng vẫn giữ riêng logic parse callback và tạo chữ ký đặc thù của từng provider. Sử dụng `node:crypto` cho HMAC và `crypto.timingSafeEqual()` để so sánh chữ ký theo thời gian hằng định.
+
+Các Express route đề xuất (cần thống nhất đường dẫn với frontend và các thành viên khác):
+
+| Endpoint | Method | Mục đích |
+|---|---|---|
+| `/api/payments/:orderId/initiate` | POST | Tạo phiên thanh toán cho order đang `PENDING`. |
+| `/api/payments/vnpay/return` | GET | Xử lý trình duyệt quay về; hiển thị/truy vấn trạng thái cuối cùng. |
+| `/api/payments/vnpay/ipn` | GET | Nhận và xác minh VNPay IPN server-to-server. |
+| `/api/payments/momo/return` | GET | Xử lý trình duyệt quay về; hiển thị/truy vấn trạng thái cuối cùng. |
+| `/api/payments/momo/ipn` | POST | Nhận và xác minh MoMo IPN server-to-server. |
+
+### 5.1. Cấu hình
+
+Sử dụng biến môi trường hoặc file cấu hình local được loại khỏi Git:
+
+```properties
+payment.vnpay.url=https://sandbox.vnpayment.vn/paymentv2/vpcpay.html
+payment.vnpay.tmn-code=${VNPAY_TMN_CODE}
+payment.vnpay.hash-secret=${VNPAY_HASH_SECRET}
+payment.vnpay.return-url=${VNPAY_RETURN_URL}
+payment.vnpay.ipn-url=${VNPAY_IPN_URL}
+
+payment.momo.base-url=https://test-payment.momo.vn
+payment.momo.create-path=/v2/gateway/api/create
+payment.momo.partner-code=${MOMO_PARTNER_CODE}
+payment.momo.access-key=${MOMO_ACCESS_KEY}
+payment.momo.secret-key=${MOMO_SECRET_KEY}
+payment.momo.return-url=${MOMO_RETURN_URL}
+payment.momo.ipn-url=${MOMO_IPN_URL}
+```
+
+Không đặt giá trị secret thật trong `application.properties` được commit lên Git. Thêm file secret local vào `.gitignore` và cung cấp `application-example.properties` đã loại bỏ thông tin nhạy cảm cho các thành viên khác.
+
+### 5.2. Các trường cần lưu trong database
+
+Thiết kế dự án hiện tại có bảng `payment`. Cần lưu đủ thông tin để đối soát callback:
+
+- ID payment nội bộ và ID order.
+- Tên provider (`VNPAY` hoặc `MOMO`).
+- `merchant_transaction_ref`: mã tham chiếu do backend tạo và gửi cho provider (`vnp_TxnRef` / MoMo `orderId`); phải lưu trước khi chuyển hướng.
+- `provider_transaction_ref`: mã giao dịch do provider tạo (`vnp_TransactionNo` / MoMo `transId`); lưu sau khi callback hợp lệ được xác minh.
+- `provider_request_id`: mã request của provider, ví dụ MoMo `requestId`, nếu có.
+- Số tiền và đơn vị tiền tệ dự kiến.
+- Trạng thái payment.
+- Mã phản hồi/kết quả từ provider.
+- Thời điểm tạo, cập nhật và thanh toán.
+
+Thêm unique constraint cho `merchant_transaction_ref`; thêm unique constraint cho `provider_transaction_ref` khác NULL và `provider_request_id` có phạm vi theo provider nếu phù hợp. Không dùng chung một cột cho mã do merchant tạo và mã giao dịch do provider tạo. Khi triển khai, cần dùng đúng DDL và quy ước đặt tên đã thống nhất của nhóm.
+
+## 6. HTTPS tunnel công khai và mock payment
+
+### 6.1. HTTPS tunnel
+
+Chạy Express backend local (ví dụ port `3000`), sau đó công khai endpoint bằng một trong các development tunnel dưới đây.
+
+**Cách A – ngrok**
+
+```bash
+ngrok http 3000
+```
+
+Sao chép HTTPS forwarding URL do ngrok hiển thị, ví dụ `https://abc123.ngrok-free.app`, rồi cấu hình:
+
+```text
+VNPAY_IPN_URL=https://abc123.ngrok-free.app/api/payments/vnpay/ipn
+MOMO_IPN_URL=https://abc123.ngrok-free.app/api/payments/momo/ipn
+```
+
+**Cách B – Cloudflare Tunnel**
+
+```bash
+cloudflared tunnel --url http://localhost:3000
+```
+
+Sao chép URL `https://....trycloudflare.com` được tạo và dùng làm URL cơ sở cho cả hai IPN endpoint.
+
+Cập nhật cấu hình merchant/request Sandbox của provider mỗi khi URL tunnel tạm thời thay đổi. Giữ tunnel chạy trong suốt quá trình kiểm thử. Không công khai development mock endpoint qua cùng tunnel trừ khi endpoint được bảo vệ và chắc chắn bị vô hiệu hóa ngoài môi trường development.
+
+### 6.2. Mock payment khi Sandbox không khả dụng
+
+Mock payment chỉ phục vụ kiểm thử UI và luồng order ở local. Nó không chứng minh chữ ký VNPay/MoMo, redirect của provider hoặc IPN thực tế hoạt động đúng. Mặc định phải tắt mock và từ chối hoạt động trong production.
+
+Ví dụ route chỉ dành cho development bằng Express:
+
+```javascript
+const express = require('express');
+const router = express.Router();
+const paymentService = require('./payment.service');
+
+// Chỉ mount khi NODE_ENV !== 'production' và DEV_MOCK_PAYMENTS=true.
+// Thêm middleware xác thực/phân quyền thông thường của dự án trước handler này.
+router.post('/dev/mock-payments/:paymentId/complete', async (req, res, next) => {
+  try {
+    if (process.env.NODE_ENV === 'production' ||
+        process.env.DEV_MOCK_PAYMENTS !== 'true') {
+      return res.sendStatus(404);
+    }
+
+    const result = await paymentService.completeMockPayment({
+      paymentId: req.params.paymentId,
+      outcome: req.body.outcome // "SUCCESS" hoặc "FAILED"
+    });
+
+    return res.status(200).json(result);
+  } catch (error) {
+    next(error);
+  }
+});
+
+module.exports = router;
+```
+
+`completeMockPayment()` phải tải payment từ database, xác minh payment vẫn ở trạng thái `PENDING`, sau đó cập nhật payment/order trong database transaction và áp dụng cùng quy tắc idempotency/tồn kho như callback thật. Không nhận số tiền hoặc `user_id` từ request body. Giới hạn route cho developer/test role, tuyệt đối không đăng ký route này trong production và phải kiểm thử riêng luồng chữ ký/IPN thật của provider trước khi release.
+
+Ví dụ gọi local:
+
+```bash
+curl -X POST http://localhost:3000/api/dev/mock-payments/123/complete \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer <development-test-token>" \
+  -d '{"outcome":"SUCCESS"}'
+```
