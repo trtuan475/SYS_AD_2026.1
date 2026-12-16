@@ -129,7 +129,7 @@ VNPay sử dụng HMAC có khóa để bảo vệ các tham số thanh toán. V�
 Triển khai bằng Node.js:
 
 ```javascript
-const crypto = require('node:crypto');
+import crypto from 'node:crypto';
 
 const signature = crypto
   .createHmac('sha512', hashSecret)
@@ -282,7 +282,7 @@ Chuỗi thực tế phải được nối thành một dòng, không có ký t�
 Triển khai bằng Node.js (HMAC-SHA256 với `secretKey` của MoMo):
 
 ```javascript
-const crypto = require('node:crypto');
+import crypto from 'node:crypto';
 
 const signature = crypto
   .createHmac('sha256', secretKey)
@@ -378,29 +378,33 @@ Khách hàng có thể đóng trình duyệt hoặc mất kết nối trước k
 
 Tách logic riêng của từng nhà cung cấp thông qua một gateway interface JavaScript chung. Order service có thể khởi tạo thanh toán mà không phụ thuộc vào chi tiết riêng của VNPay hoặc MoMo.
 
-Cấu trúc module đề xuất:
+Cấu trúc file đề xuất, theo cách tổ chức theo tầng của repo (xem `docs/conventions.md`):
 
 ```text
-src/
-└── modules/
-    └── payments/
-        ├── payment.routes.js
-        ├── payment.controller.js
-        ├── payment.service.js
-        ├── payment.repository.js
-        ├── payment-signature.js
-        ├── gateways/
-        │   ├── payment-gateway.js
-        │   ├── vnpay.gateway.js
-        │   └── momo.gateway.js
-        └── validators/
-            └── payment-callback.validator.js
+backend/src/
+├── routes/
+│   ├── payment.routes.js            # mount tại /api/v1/payments
+│   └── devPayment.routes.js         # mock, chỉ mount khi DEV_MOCK_PAYMENTS=true
+├── controllers/
+│   └── payment.controller.js
+├── services/
+│   ├── payment.service.js
+│   ├── paymentSignature.js          # HMAC và so sánh chữ ký constant-time
+│   └── gateways/
+│       ├── payment-gateway.js
+│       ├── vnpay.gateway.js
+│       └── momo.gateway.js
+├── middlewares/
+│   └── validatePaymentCallback.js
+└── models/
+    └── payment.model.js             # câu SQL của bảng payment
 ```
 
 Gateway contract đề xuất:
 
 ```javascript
-class PaymentGateway {
+// services/gateways/payment-gateway.js
+export class PaymentGateway {
   async createPayment(order, payment) {
     throw new Error('createPayment() must be implemented');
   }
@@ -413,8 +417,6 @@ class PaymentGateway {
     throw new Error('parseCallback() must be implemented');
   }
 }
-
-module.exports = PaymentGateway;
 ```
 
 Các adapter VNPay và MoMo cần triển khai contract này nhưng vẫn giữ riêng logic parse callback và tạo chữ ký đặc thù của từng provider. Sử dụng `node:crypto` cho HMAC và `crypto.timingSafeEqual()` để so sánh chữ ký theo thời gian hằng định.
@@ -423,40 +425,44 @@ Các Express route đề xuất (cần thống nhất đường dẫn với fron
 
 | Endpoint | Method | Mục đích |
 |---|---|---|
-| `/api/payments/:orderId/initiate` | POST | Tạo phiên thanh toán cho order đang `PENDING`. |
-| `/api/payments/vnpay/return` | GET | Xử lý trình duyệt quay về; hiển thị/truy vấn trạng thái cuối cùng. |
-| `/api/payments/vnpay/ipn` | GET | Nhận và xác minh VNPay IPN server-to-server. |
-| `/api/payments/momo/return` | GET | Xử lý trình duyệt quay về; hiển thị/truy vấn trạng thái cuối cùng. |
-| `/api/payments/momo/ipn` | POST | Nhận và xác minh MoMo IPN server-to-server. |
+| `/api/v1/payments/:orderId/initiate` | POST | Tạo phiên thanh toán cho order đang `PENDING`. |
+| `/api/v1/payments/vnpay/return` | GET | Xử lý trình duyệt quay về; hiển thị/truy vấn trạng thái cuối cùng. |
+| `/api/v1/payments/vnpay/ipn` | GET | Nhận và xác minh VNPay IPN server-to-server. |
+| `/api/v1/payments/momo/return` | GET | Xử lý trình duyệt quay về; hiển thị/truy vấn trạng thái cuối cùng. |
+| `/api/v1/payments/momo/ipn` | POST | Nhận và xác minh MoMo IPN server-to-server. |
 
 ### 5.1. Cấu hình
 
-Sử dụng biến môi trường hoặc file cấu hình local được loại khỏi Git:
+Cấu hình qua biến môi trường. Thêm các biến sau vào `backend/.env.example` (để trống giá trị bí mật) và điền giá trị thật vào `backend/.env` trên máy mình. File `.env` đã nằm trong `.gitignore`, không bao giờ commit.
 
-```properties
-payment.vnpay.url=https://sandbox.vnpayment.vn/paymentv2/vpcpay.html
-payment.vnpay.tmn-code=${VNPAY_TMN_CODE}
-payment.vnpay.hash-secret=${VNPAY_HASH_SECRET}
-payment.vnpay.return-url=${VNPAY_RETURN_URL}
-payment.vnpay.ipn-url=${VNPAY_IPN_URL}
+```bash
+# VNPay sandbox
+VNPAY_PAYMENT_URL=https://sandbox.vnpayment.vn/paymentv2/vpcpay.html
+VNPAY_TMN_CODE=
+VNPAY_HASH_SECRET=
+VNPAY_RETURN_URL=http://localhost:5173/payment/result
+VNPAY_IPN_URL=
 
-payment.momo.base-url=https://test-payment.momo.vn
-payment.momo.create-path=/v2/gateway/api/create
-payment.momo.partner-code=${MOMO_PARTNER_CODE}
-payment.momo.access-key=${MOMO_ACCESS_KEY}
-payment.momo.secret-key=${MOMO_SECRET_KEY}
-payment.momo.return-url=${MOMO_RETURN_URL}
-payment.momo.ipn-url=${MOMO_IPN_URL}
+# MoMo sandbox
+MOMO_API_URL=https://test-payment.momo.vn/v2/gateway/api/create
+MOMO_PARTNER_CODE=
+MOMO_ACCESS_KEY=
+MOMO_SECRET_KEY=
+MOMO_RETURN_URL=http://localhost:5173/payment/result
+MOMO_IPN_URL=
+
+# Mock thanh toán, chỉ bật khi dev
+DEV_MOCK_PAYMENTS=false
 ```
 
-Không đặt giá trị secret thật trong `application.properties` được commit lên Git. Thêm file secret local vào `.gitignore` và cung cấp `application-example.properties` đã loại bỏ thông tin nhạy cảm cho các thành viên khác.
+`VNPAY_IPN_URL` và `MOMO_IPN_URL` lấy từ URL tunnel ở mục 6.1. Đọc các biến này trong `backend/src/config/env.js` cùng chỗ với cấu hình database.
 
 ### 5.2. Các trường cần lưu trong database
 
 Thiết kế dự án hiện tại có bảng `payment`. Cần lưu đủ thông tin để đối soát callback:
 
 - ID payment nội bộ và ID order.
-- Tên provider (`VNPAY` hoặc `MOMO`).
+- Cổng thanh toán: cột `gateway` (`VNPAY` hoặc `MOMO`), giữ đúng tên cột trong báo cáo.
 - `merchant_transaction_ref`: mã tham chiếu do backend tạo và gửi cho provider (`vnp_TxnRef` / MoMo `orderId`); phải lưu trước khi chuyển hướng.
 - `provider_transaction_ref`: mã giao dịch do provider tạo (`vnp_TransactionNo` / MoMo `transId`); lưu sau khi callback hợp lệ được xác minh.
 - `provider_request_id`: mã request của provider, ví dụ MoMo `requestId`, nếu có.
@@ -471,25 +477,25 @@ Thêm unique constraint cho `merchant_transaction_ref`; thêm unique constraint 
 
 ### 6.1. HTTPS tunnel
 
-Chạy Express backend local (ví dụ port `3000`), sau đó công khai endpoint bằng một trong các development tunnel dưới đây.
+Chạy backend local (cổng `4000`, xem `docker-compose.yml`), sau đó công khai endpoint bằng một trong các development tunnel dưới đây.
 
 **Cách A – ngrok**
 
 ```bash
-ngrok http 3000
+ngrok http 4000
 ```
 
 Sao chép HTTPS forwarding URL do ngrok hiển thị, ví dụ `https://abc123.ngrok-free.app`, rồi cấu hình:
 
 ```text
-VNPAY_IPN_URL=https://abc123.ngrok-free.app/api/payments/vnpay/ipn
-MOMO_IPN_URL=https://abc123.ngrok-free.app/api/payments/momo/ipn
+VNPAY_IPN_URL=https://abc123.ngrok-free.app/api/v1/payments/vnpay/ipn
+MOMO_IPN_URL=https://abc123.ngrok-free.app/api/v1/payments/momo/ipn
 ```
 
 **Cách B – Cloudflare Tunnel**
 
 ```bash
-cloudflared tunnel --url http://localhost:3000
+cloudflared tunnel --url http://localhost:4000
 ```
 
 Sao chép URL `https://....trycloudflare.com` được tạo và dùng làm URL cơ sở cho cả hai IPN endpoint.
@@ -503,9 +509,11 @@ Mock payment chỉ phục vụ kiểm thử UI và luồng order ở local. Nó 
 Ví dụ route chỉ dành cho development bằng Express:
 
 ```javascript
-const express = require('express');
-const router = express.Router();
-const paymentService = require('./payment.service');
+// routes/devPayment.routes.js
+import { Router } from 'express';
+import * as paymentService from '../services/payment.service.js';
+
+const router = Router();
 
 // Chỉ mount khi NODE_ENV !== 'production' và DEV_MOCK_PAYMENTS=true.
 // Thêm middleware xác thực/phân quyền thông thường của dự án trước handler này.
@@ -527,16 +535,16 @@ router.post('/dev/mock-payments/:paymentId/complete', async (req, res, next) => 
   }
 });
 
-module.exports = router;
+export default router;
 ```
 
 `completeMockPayment()` phải tải payment từ database, xác minh payment vẫn ở trạng thái `PENDING`, sau đó cập nhật payment/order trong database transaction và áp dụng cùng quy tắc idempotency/tồn kho như callback thật. Không nhận số tiền hoặc `user_id` từ request body. Giới hạn route cho developer/test role, tuyệt đối không đăng ký route này trong production và phải kiểm thử riêng luồng chữ ký/IPN thật của provider trước khi release.
 
-Ví dụ gọi local:
+Ví dụ gọi local (`<session-id>` là giá trị cookie `sid` nhận được sau khi đăng nhập):
 
 ```bash
-curl -X POST http://localhost:3000/api/dev/mock-payments/123/complete \
+curl -X POST http://localhost:4000/api/v1/dev/mock-payments/123/complete \
   -H "Content-Type: application/json" \
-  -H "Authorization: Bearer <development-test-token>" \
+  -b "sid=<session-id>" \
   -d '{"outcome":"SUCCESS"}'
 ```
