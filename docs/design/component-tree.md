@@ -8,7 +8,7 @@
 
 | # | Màn hình | Route | Use case | Lớp View | Người phụ trách | Đã điền |
 |:--:|---|---|---|---|---|:--:|
-| 1 | HomePage | `/` | U5, U11 | — | Trần Quốc Tuấn (layout), Phan Hoàng Quân (RecommendationSection) | ☑ layout · ☐ Recommendation |
+| 1 | HomePage | `/` | U5, U11 | — | Trần Quốc Tuấn (layout), Phan Hoàng Quân (RecommendationSection) | ☑ |
 | 2 | RegisterPage | `/register` | U1 | V_RegistrationForm | Trần Quốc Tuấn | ☑ |
 | 3 | LoginPage | `/login` | U2 | V_LoginForm | Trần Quốc Tuấn | ☑ |
 | 4 | Logout modal (AccountPage) | `—` | U3 | V_LogoutConfirmationDialog | Trần Quốc Tuấn | ☑ |
@@ -18,12 +18,12 @@
 | 8 | ShoppingCartPage | `/cart` | U6 | V_ShoppingCartView | Nguyễn Thế Châu | ☐ |
 | 9 | CheckoutPage | `/checkout` | U7 | V_CheckoutForm | Nguyễn Thế Châu | ☐ |
 | 10 | OrderTrackingPage | `/orders` | U8 | V_OrderTrackingView | Nguyễn Thế Châu | ☐ |
-| 11 | ProductReviewPage | `/orders/:id/review` | U9 | V_ProductReviewForm | Lê Hoàng Việt | ☐ |
+| 11 | ProductReviewPage | `/orders/:id/review` | U9 | V_ProductReviewForm | Lê Hoàng Việt | ☑ |
 | 12 | ProductManagementPage | `/manage/products` | A1 | V_ProductManagementForm | Trần Ngọc Tuấn | ☑ |
 | 13 | InventoryManagementPage | `/manage/inventory` | A2 | V_InventoryManagementView | Trần Ngọc Tuấn | ☑ |
 | 14 | OrderManagementPage | `/manage/orders` | A3 | V_OrderManagementView | Nguyễn Thế Châu | ☐ |
-| 15 | PromotionManagementPage | `/manage/promotions` | A4 | V_PromotionManagementForm | Lê Hoàng Việt | ☐ |
-| 16 | SalesReportPage | `/manage/reports` | A5 | V_SalesReportView | Lê Hoàng Việt | ☐ |
+| 15 | PromotionManagementPage | `/manage/promotions` | A4 | V_PromotionManagementForm | Lê Hoàng Việt | ☑ |
+| 16 | SalesReportPage | `/manage/reports` | A5 | V_SalesReportView | Lê Hoàng Việt | ☑ |
 
 ## Mẫu cho mỗi màn hình
 
@@ -146,7 +146,7 @@ HomePage
 
 - **State:** `recommendations` `ProductCard[]`, `loading` boolean (của RecommendationSection). HomePage không giữ state nào khác; `currentUser` lấy từ AuthContext.
 - **API gọi:**
-  - Recommendation API của Phan Hoàng Quân: khi vào trang, hiện tối đa 8 sản phẩm trong 2 giây (NFR). Guest vẫn gọi được (gợi ý bán chạy).
+  - `GET /recommendations?limit=8` (Phan Hoàng Quân): khi vào trang, hiện tối đa 8 sản phẩm trong 2 giây (NFR). Guest vẫn gọi được (gợi ý bán chạy). Chi tiết ở mục "Thành phần dùng trong nhiều màn hình".
   - Danh mục dùng lại kết quả `GET /categories` đã tải ở khung chung, không gọi lại.
 - **Điều hướng:**
   - Gõ từ khoá ở `SearchBar` rồi Enter → `/products?q=<từ khoá>`.
@@ -394,3 +394,164 @@ InventoryManagementPage
 - **API gọi:** `GET /inventory?lowStockOnly=...` khi mount/lọc; `PATCH /inventory/:variantId` khi bấm Cập nhật.
 - **Điều hướng:** Chỉ `STAFF`, `ADMIN` được vào (Customer → 403, Guest → `/login`).
 - **Trạng thái đặc biệt:** Nhập số âm → báo lỗi 400; nhập nhỏ hơn `reservedQuantity` → báo lỗi 409; tồn kho khả dụng ≤ 5 hiện `StatusTag` cảnh báo `LOW_STOCK`.
+
+## 11. ProductReviewPage — `/orders/:id/review` (U9)
+
+**Người phụ trách:** Lê Hoàng Việt (bản nháp do leader soạn, Việt kiểm tra lại) · **Đặc tả:** mục 4.4.2.11 · **Guard:** `RequireRole roles={['CUSTOMER']}`
+
+```text
+ProductReviewPage
+└── StorefrontLayout                   (dùng chung)
+    ├── PageTitle "Đánh giá sản phẩm — Đơn #<orderId>"
+    ├── ReviewableItemList             (riêng; một dòng cho mỗi sản phẩm của đơn)
+    │   └── ReviewableItemRow
+    │       ├── ProductThumb + tên + biến thể (M / Đen)
+    │       ├── canReview = true  → Button "Viết đánh giá" (mở ReviewForm ngay dưới dòng)
+    │       ├── ALREADY_REVIEWED  → StarRating (chỉ đọc) + nhãn "Đã đánh giá"
+    │       └── ORDER_NOT_DELIVERED → nhãn "Chỉ đánh giá được khi đơn đã giao"
+    └── ReviewForm                     (riêng — V_ProductReviewForm; một form mở tại một thời điểm)
+        ├── StarRatingInput            (riêng · ratingStars, bắt buộc 1–5, dùng được bằng bàn phím ← →)
+        ├── Textarea commentTextarea   (dùng chung, không bắt buộc, tối đa 1.000 ký tự, đếm ký tự)
+        ├── Button "Huỷ"
+        └── Button "Gửi đánh giá"      (submitReviewBtn)
+```
+
+- **State:** `eligibility` ReviewEligibility[], `activeProductId` number | null, `rating` 0–5 (0 = chưa chọn), `comment` string, `submitting` boolean, `fieldErrors` object.
+- **API gọi:**
+  - `GET /reviews/eligibility?orderId=:id` khi mount.
+  - `POST /reviews` khi bấm Gửi. Thành công 201: toast "Cảm ơn bạn đã đánh giá", dòng đó chuyển sang "Đã đánh giá".
+- **Điều hướng:**
+  - Vào từ OrderTrackingPage (Nguyễn Thế Châu): nút "Đánh giá" chỉ hiện với đơn `DELIVERED`.
+  - Bấm tên sản phẩm → `/products/:id`.
+- **Trạng thái đặc biệt:**
+  - Đơn không tồn tại hoặc của người khác (404) → NotFoundPage.
+  - Chưa chọn sao → lỗi "Vui lòng chọn số sao" dưới StarRatingInput, không gọi API.
+  - 409 `REVIEW_NOT_ELIGIBLE` → `showEligibilityError()`: toast lỗi, tải lại eligibility. 409 `REVIEW_ALREADY_EXISTS` → chuyển dòng sang "Đã đánh giá".
+- **UI guideline:** sao màu `#F59E0B`, có `aria-label="4 trên 5 sao"`; comment hiển thị bằng text thuần (React tự escape), không dùng `dangerouslySetInnerHTML`.
+
+## 15. PromotionManagementPage — `/manage/promotions` (A4)
+
+**Người phụ trách:** Lê Hoàng Việt (bản nháp do leader soạn, Việt kiểm tra lại) · **Đặc tả:** mục 4.4.2.15 · **Guard:** `RequireRole roles={['ADMIN']}`
+
+```text
+PromotionManagementPage
+└── OperationsLayout                   (dùng chung)
+    ├── PageToolbar
+    │   ├── SearchBar                  (dùng chung; tìm theo mã hoặc tên)
+    │   ├── Select "Trạng thái"        (Tất cả | Đang chạy | Sắp diễn ra | Hết hạn | Đã tắt)
+    │   └── Button "+ Tạo khuyến mãi"
+    ├── PromotionTable                 (Table + Pagination dùng chung — promotionList)
+    │   └── PromotionRow
+    │       ├── code · name · "10%" hoặc "50.000 ₫" · đơn tối thiểu · startDate–endDate
+    │       ├── usedCount              ("Đã dùng: 42"; không có giới hạn lượt, C3)
+    │       ├── StatusTag state        (RUNNING xanh, SCHEDULED xanh dương, EXPIRED xám, INACTIVE đỏ)
+    │       ├── Switch isActive        (bật / tắt ngay trên dòng)
+    │       └── Button "Sửa"
+    └── PromotionFormModal             (Modal dùng chung — V_PromotionManagementForm)
+        ├── Input name                 (bắt buộc, ≤ 150)
+        ├── Input promoCodeInput       (bắt buộc, tự chuyển in hoa, ^[A-Z0-9]{4,20}$)
+        ├── DiscountField              (riêng: SegmentedControl PERCENTAGE | FIXED_AMOUNT + Input số)
+        ├── CurrencyInput minOrderValue (không bắt buộc, ≥ 0)
+        ├── ProductMultiSelect         (riêng · applicableProductsSelect; rỗng = mọi sản phẩm)
+        ├── DateTimeRangePicker        (validityDatePicker; endDate > startDate)
+        ├── Switch isActive
+        └── Button "Huỷ" / "Lưu"       (savePromoBtn)
+```
+
+- **State:** `promotions` Promotion[], `filters` `{ q, state, page }`, `editingPromotion` Promotion | null, `isModalOpen` boolean, `formErrors` object, `submitting` boolean, `togglingId` number | null.
+- **API gọi:**
+  - `GET /admin/promotions` khi mount và khi đổi bộ lọc.
+  - `GET /admin/promotions/:id` khi bấm Sửa.
+  - `POST /admin/promotions` (tạo) hoặc `PUT /admin/promotions/:id` (sửa) khi Lưu.
+  - `PATCH /admin/promotions/:id/status` khi gạt Switch.
+  - `GET /products?includeInactive=false&limit=…` (Trần Ngọc Tuấn) cho ProductMultiSelect, tìm theo tên.
+- **Điều hướng:** Không rời trang; Staff vào → ForbiddenPage (Q1: A4 chỉ Admin), OpsSidebar của Staff không có mục này.
+- **Trạng thái đặc biệt:**
+  - Validate ở form trước khi gửi: PERCENTAGE 1–100, FIXED_AMOUNT > 0, endDate > startDate → `displayErrors()`.
+  - 409 `PROMO_CODE_TAKEN` → lỗi dưới ô mã.
+  - Gạt Switch lỗi → trả Switch về trạng thái cũ, toast lỗi.
+  - Sửa mã đang chạy: cảnh báo "Thay đổi chỉ áp dụng cho đơn đặt sau thời điểm lưu".
+- **UI guideline:** giờ hiển thị theo Asia/Ho_Chi_Minh, gửi lên server dạng ISO; tiền qua `formatVND()`; chữ qua `t('promotion.*')`.
+
+## 16. SalesReportPage — `/manage/reports` (A5)
+
+**Người phụ trách:** Lê Hoàng Việt (bản nháp do leader soạn, Việt kiểm tra lại) · **Đặc tả:** mục 4.4.2.16 · **Guard:** `RequireRole roles={['ADMIN']}` · Trang đích sau khi Admin đăng nhập.
+
+```text
+SalesReportPage
+└── OperationsLayout                   (dùng chung)
+    ├── ReportFilterBar                (riêng — displayReportOptions)
+    │   ├── Select reportTypeSelect    (REVENUE_SUMMARY | TOP_PRODUCTS | CATEGORY_BREAKDOWN)
+    │   ├── DateRangePicker            (startDate ≤ endDate, tối đa 366 ngày; mặc định 7 ngày gần nhất)
+    │   ├── Select groupBy             (Ngày | Tháng; chỉ hiện với REVENUE_SUMMARY)
+    │   └── Button "Tạo báo cáo"       (generateReportBtn)
+    └── ReportResult                   (riêng — renderSalesReport)
+        ├── REVENUE_SUMMARY
+        │   ├── MetricCard × 4         (Doanh thu · Số đơn · Giá trị đơn TB · Tổng giảm giá)
+        │   └── RevenueChart           (Recharts: cột = doanh thu, đường = số đơn, theo series)
+        ├── TOP_PRODUCTS
+        │   └── Table                  (hạng · sản phẩm · số lượng bán · doanh thu)
+        ├── CATEGORY_BREAKDOWN
+        │   ├── Table                  (danh mục · số lượng · doanh thu · tỉ trọng %)
+        │   └── BarChart ngang         (tỉ trọng theo danh mục)
+        ├── ReportSkeleton             (khi đang tải)
+        └── EmptyState                 ("Không có đơn đã thanh toán trong khoảng này")
+```
+
+- **State:** `filters` `{ type, startDate, endDate, groupBy }`, `report` SalesReport | null, `loading` boolean, `error` string | null.
+- **API gọi:** `GET /admin/reports/sales?type=&startDate=&endDate=&groupBy=` khi mount (mặc định REVENUE_SUMMARY, 7 ngày) và khi bấm "Tạo báo cáo" (`adjustFilters()`). Bộ lọc lưu trên query string để tải lại trang không mất.
+- **Điều hướng:** Bấm tên sản phẩm ở TOP_PRODUCTS → `/manage/products?q=<tên>`. Staff vào → ForbiddenPage (Q1).
+- **Trạng thái đặc biệt:**
+  - startDate > endDate hoặc quá 366 ngày → lỗi ngay dưới DateRangePicker, không gọi API.
+  - Chỉ tính đơn đã thanh toán (CONFIRMED, SHIPPING, DELIVERED); ghi chú này hiện dưới tiêu đề.
+- **UI guideline:** biểu đồ có tiêu đề trục và tooltip số tiền `formatVND()`; MetricCard lưới 2 cột (mobile), 4 cột từ `lg`; màu dùng token của OperationsLayout.
+
+## Thành phần dùng trong nhiều màn hình (Lê Hoàng Việt, Phan Hoàng Quân)
+
+Ba thành phần dưới đây nằm trong HomePage (mục 1) và ProductPage (mục 7) nhưng do Việt hoặc Quân làm. Bản nháp do leader soạn, người phụ trách kiểm tra lại.
+
+### ProductReviewList (Lê Hoàng Việt, U9) — trong ProductPage
+
+```text
+ProductReviewList
+├── ReviewSummary                      (averageRating to + StarRating + "(32 đánh giá)" + 5 thanh tỉ lệ theo sao)
+├── ReviewItem × 10 / trang            (authorName · StarRating · ngày · comment)
+├── Pagination / Button "Xem thêm"     (dùng chung)
+└── EmptyState                         ("Chưa có đánh giá nào")
+```
+
+- **API gọi:** `GET /products/:id/reviews?page=&limit=10` khi ProductPage mount. Lỗi API chỉ ẩn danh sách, không làm hỏng ProductPage.
+- Không có nút "Viết đánh giá" ở đây: khách viết từ đơn đã giao (màn hình 11).
+
+### VisualTryOnPanel (Phan Hoàng Quân, U10) — trong ProductPage
+
+Cách sinh ảnh preview sẽ chốt khi bắt đầu làm U10 (module làm cuối, CP4). Cây component và API dưới đây giữ nguyên dù chọn cách nào.
+
+```text
+VisualTryOnPanel                       (V_VisualTryOnView; mở bằng "Thử đồ ảo" hoặc ?tryOn=1)
+├── PrivacyNotice                      ("Ảnh chỉ dùng để tạo ảnh thử, không được lưu")
+├── ImageDropzone                      (tryOnImageInput: .jpg/.png ≤ 5 MB, kéo thả hoặc chọn file)
+├── UserImagePreview                   (ảnh vừa chọn, chỉ ở trình duyệt qua URL.createObjectURL)
+├── ProductPreview                     (ảnh màu đang chọn của ProductInfoPanel)
+├── Button "Tạo ảnh thử"               (generateTryOnBtn)
+├── StatusLabel                        (Đang tạo… / lỗi)
+└── GeneratedResultPanel               (ảnh preview + Button "Thử ảnh khác" + Button "Thêm vào giỏ")
+```
+
+- **State:** `file` File | null, `localUrl` string | null, `status` `'idle' | 'processing' | 'done' | 'error'`, `previewImage` string | null, `error` string | null.
+- **API gọi:** `POST /try-on` (multipart: `productId`, `variantId`, `image`), hủy yêu cầu sau 10 giây (AbortController).
+- **Trạng thái đặc biệt:**
+  - Sai loại file hoặc > 5 MB → `showUploadError()` ngay ở trình duyệt, không gọi API.
+  - 400 `INVALID_IMAGE`, 502, 504 hoặc quá 10 giây → thông báo lỗi và nút "Thử lại".
+  - Đóng panel, đổi sản phẩm hoặc rời trang → `URL.revokeObjectURL`, xoá `file` và `previewImage` khỏi state.
+
+### RecommendationSection (Phan Hoàng Quân, U11) — trong HomePage và ProductPage
+
+Cây component ở mục 1 (HomePage). Bổ sung:
+
+- **API gọi:**
+  - HomePage: `GET /recommendations?limit=8`.
+  - ProductPage: `GET /recommendations?limit=4&excludeProductId=:id`, tiêu đề "Có thể bạn cũng thích".
+  - ProductPage gọi `POST /activities` `{ productId, activityType: 'VIEW' }` một lần khi mount; lỗi thì bỏ qua.
+- **Tiêu đề:** `source = PERSONALIZED` → "Gợi ý cho bạn"; `BEST_SELLERS` → "Sản phẩm bán chạy".
+- **Trạng thái đặc biệt:** quá 2 giây hoặc lỗi → ẩn section (giống mục 1).

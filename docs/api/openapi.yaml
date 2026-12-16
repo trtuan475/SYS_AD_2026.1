@@ -519,14 +519,462 @@ paths:
   # ===== Orders, Payments, Shipments (U7, U8, A3) · Nguyễn Thế Châu =====
 
   # ===== Reviews (U9) · Lê Hoàng Việt =====
+  # Bản nháp do leader soạn (CP1), Lê Hoàng Việt kiểm tra và nhận lại.
+  /products/{id}/reviews:
+    get:
+      tags: [Reviews]
+      summary: Danh sách đánh giá đã duyệt của một sản phẩm (U9, hiển thị ở ProductPage)
+      description: Chỉ trả review `APPROVED`, mới nhất trước. Không trả email hay user_id của người viết.
+      x-roles: [GUEST, CUSTOMER, STAFF, ADMIN]
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Danh sách đánh giá và điểm trung bình
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, summary, meta]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/Review' }
+                  summary: { $ref: '#/components/schemas/ReviewSummary' }
+                  meta: { $ref: '#/components/schemas/PageMeta' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /reviews/eligibility:
+    get:
+      tags: [Reviews]
+      summary: Các sản phẩm trong một đơn mà khách được đánh giá (ProductReviewPage)
+      description: |
+        C_ReviewController.checkReviewEligibility() cho từng sản phẩm của đơn. Được đánh giá khi
+        đơn thuộc khách hiện tại, đơn ở trạng thái `DELIVERED` và khách chưa đánh giá sản phẩm đó
+        (hợp đồng C4: `hasDeliveredPurchase`). Đơn của người khác trả 404.
+      x-roles: [CUSTOMER]
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - name: orderId
+          in: query
+          required: true
+          schema: { type: integer, minimum: 1 }
+      responses:
+        '200':
+          description: Danh sách sản phẩm của đơn và trạng thái được đánh giá
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [orderId, items]
+                properties:
+                  orderId: { type: integer }
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/ReviewEligibility' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /reviews:
+    post:
+      tags: [Reviews]
+      summary: Gửi đánh giá sản phẩm (U9)
+      description: |
+        C_ReviewController.submitReview(). Kiểm tra lại quyền đánh giá ở server (không tin
+        frontend), bỏ thẻ HTML trong `comment`, lưu với trạng thái `APPROVED` (tự duyệt,
+        xem design-changelog.md). Mỗi khách đánh giá mỗi sản phẩm một lần.
+      x-roles: [CUSTOMER]
+      security: [{ sessionCookie: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ReviewInput' }
+      responses:
+        '201':
+          description: Đã lưu đánh giá
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [review]
+                properties:
+                  review: { $ref: '#/components/schemas/Review' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: |
+            `REVIEW_NOT_ELIGIBLE`: chưa có đơn DELIVERED chứa sản phẩm này.
+            `REVIEW_ALREADY_EXISTS`: đã đánh giá sản phẩm này.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
 
   # ===== Promotions (A4) · Lê Hoàng Việt =====
+  # Bản nháp do leader soạn (CP1). Quy tắc tính giảm giá: docs/design/module-contracts.md (C3).
+  /promotions/validate:
+    post:
+      tags: [Promotions]
+      summary: Kiểm tra mã khuyến mãi với giỏ hàng hiện tại (nút "Áp dụng" ở CheckoutPage)
+      description: |
+        Server tự lấy giỏ của khách hiện tại (`getCartItems`, hợp đồng C3) và gọi
+        `validatePromotion`. Không nhận danh sách sản phẩm hay số tiền từ client.
+        Không giữ chỗ mã: khi đặt hàng, `POST /orders` kiểm tra lại.
+      x-roles: [CUSTOMER]
+      security: [{ sessionCookie: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code]
+              properties:
+                code: { type: string, maxLength: 20, example: SALE10 }
+      responses:
+        '200':
+          description: Mã hợp lệ với giỏ hiện tại
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PromotionValidation' }
+        '400':
+          description: |
+            Mã không dùng được: `PROMO_NOT_FOUND`, `PROMO_INACTIVE`, `PROMO_NOT_STARTED`,
+            `PROMO_EXPIRED`, `PROMO_MIN_ORDER` (details: minOrderValue, subtotal),
+            `PROMO_NOT_APPLICABLE`. Giỏ trống: `CART_EMPTY`.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+              example:
+                error:
+                  code: PROMO_MIN_ORDER
+                  message: Đơn hàng chưa đạt giá trị tối thiểu 500.000 ₫
+                  details: { minOrderValue: 500000, subtotal: 350000 }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /admin/promotions:
+    get:
+      tags: [Promotions]
+      summary: Danh sách khuyến mãi (A4, getPromotionList)
+      x-roles: [ADMIN]
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - name: state
+          in: query
+          description: Lọc theo trạng thái tính tại thời điểm gọi
+          schema: { $ref: '#/components/schemas/PromotionState' }
+        - name: q
+          in: query
+          description: Tìm theo mã hoặc tên
+          schema: { type: string, maxLength: 100 }
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Danh sách khuyến mãi
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, meta]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/Promotion' }
+                  meta: { $ref: '#/components/schemas/PageMeta' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [Promotions]
+      summary: Tạo khuyến mãi (A4, savePromotion)
+      x-roles: [ADMIN]
+      security: [{ sessionCookie: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PromotionInput' }
+      responses:
+        '201':
+          description: Đã tạo
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [promotion]
+                properties:
+                  promotion: { $ref: '#/components/schemas/Promotion' }
+        '400':
+          description: Sai dữ liệu (VALIDATION_ERROR), ví dụ endDate <= startDate, % ngoài 1–100, sản phẩm không tồn tại
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409':
+          description: Mã đã tồn tại (PROMO_CODE_TAKEN)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+
+  /admin/promotions/{id}:
+    get:
+      tags: [Promotions]
+      summary: Chi tiết một khuyến mãi để sửa (A4, getPromotion)
+      x-roles: [ADMIN]
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      responses:
+        '200':
+          description: Chi tiết khuyến mãi
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [promotion]
+                properties:
+                  promotion: { $ref: '#/components/schemas/Promotion' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      tags: [Promotions]
+      summary: Sửa khuyến mãi (A4, savePromotion)
+      description: |
+        Sửa không ảnh hưởng các đơn đã đặt: đơn đã lưu `discount_amount` lúc đặt.
+        Danh sách `productIds` gửi lên thay thế hoàn toàn danh sách cũ.
+      x-roles: [ADMIN]
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PromotionInput' }
+      responses:
+        '200':
+          description: Đã lưu
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [promotion]
+                properties:
+                  promotion: { $ref: '#/components/schemas/Promotion' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /admin/promotions/{id}/status:
+    patch:
+      tags: [Promotions]
+      summary: Bật / tắt khuyến mãi (A4, setActiveStatus)
+      description: Không xoá cứng khuyến mãi (F0); tắt thì đặt `isActive = false`.
+      x-roles: [ADMIN]
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [isActive]
+              properties:
+                isActive: { type: boolean }
+      responses:
+        '200':
+          description: Đã cập nhật
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [promotion]
+                properties:
+                  promotion: { $ref: '#/components/schemas/Promotion' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
 
   # ===== Reports (A5) · Lê Hoàng Việt =====
+  # Bản nháp do leader soạn (CP1). Cách tính: docs/design/module-contracts.md (C4).
+  /admin/reports/sales:
+    get:
+      tags: [Reports]
+      summary: Báo cáo bán hàng theo khoảng thời gian (A5, getReport)
+      description: |
+        Chỉ tính đơn **đã thanh toán**: `order_status` thuộc CONFIRMED, SHIPPING, DELIVERED.
+        Lọc theo ngày tạo đơn, múi giờ Asia/Ho_Chi_Minh, tính cả ngày `endDate`.
+        Khoảng tối đa 366 ngày.
+      x-roles: [ADMIN]
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - name: type
+          in: query
+          required: true
+          schema: { type: string, enum: [REVENUE_SUMMARY, TOP_PRODUCTS, CATEGORY_BREAKDOWN] }
+        - name: startDate
+          in: query
+          required: true
+          schema: { type: string, format: date, example: '2026-12-01' }
+        - name: endDate
+          in: query
+          required: true
+          schema: { type: string, format: date, example: '2026-12-31' }
+        - name: groupBy
+          in: query
+          description: Chỉ dùng với REVENUE_SUMMARY
+          schema: { type: string, enum: [DAY, MONTH], default: DAY }
+        - name: limit
+          in: query
+          description: Chỉ dùng với TOP_PRODUCTS
+          schema: { type: integer, minimum: 1, maximum: 50, default: 10 }
+      responses:
+        '200':
+          description: Kết quả báo cáo; trường `data` tuỳ theo `type`
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SalesReport' }
+        '400':
+          description: Sai khoảng ngày (startDate > endDate, quá 366 ngày) hoặc sai `type` (VALIDATION_ERROR)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
 
   # ===== Try-On (U10) · Phan Hoàng Quân =====
+  # Bản nháp do leader soạn (CP1). Cách sinh ảnh preview chốt khi làm U10 (CP4);
+  # hình dạng API dưới đây giữ nguyên dù sinh ảnh ở server hay dịch vụ ngoài.
+  /try-on:
+    post:
+      tags: [TryOn]
+      summary: Tạo ảnh thử đồ (U10, C_TryOnController.startTryOn)
+      description: |
+        Nhận ảnh người dùng (.jpg, .png, tối đa 5 MB) và sản phẩm, trả ảnh preview trong
+        tối đa 10 giây (NFR 3.5). Ảnh gốc và ảnh preview **không được lưu** ở server hay DB:
+        xử lý trong bộ nhớ hoặc thư mục tạm, xoá ngay sau khi trả kết quả (`clearSessionData`).
+        Chỉ ghi một dòng `try_on_session` (sản phẩm, trạng thái, user nếu đã đăng nhập).
+      x-roles: [GUEST, CUSTOMER, STAFF, ADMIN]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [productId, image]
+              properties:
+                productId: { type: integer, minimum: 1 }
+                variantId: { type: integer, minimum: 1, description: Màu đang chọn, nếu có }
+                image: { type: string, format: binary }
+      responses:
+        '200':
+          description: Ảnh preview
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [sessionId, status, previewImage]
+                properties:
+                  sessionId: { type: integer }
+                  status: { type: string, enum: [COMPLETED] }
+                  previewImage:
+                    type: string
+                    description: Ảnh PNG dạng data URL (base64); không có đường dẫn lưu trên server
+        '400':
+          description: Ảnh sai loại hoặc không xử lý được (INVALID_IMAGE), lớn hơn 5 MB (IMAGE_TOO_LARGE)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429':
+          description: Gửi quá nhiều yêu cầu (TOO_MANY_REQUESTS), giới hạn chốt ở CP4
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+        '502':
+          description: Không tạo được ảnh (TRYON_FAILED); session ghi FAILED
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+        '504':
+          description: Quá 10 giây (TRYON_TIMEOUT); session ghi FAILED
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
 
   # ===== Recommendations, Activity (U11) · Phan Hoàng Quân =====
+  # Bản nháp do leader soạn (CP1). Công thức gợi ý: docs/design/module-contracts.md (D).
+  /recommendations:
+    get:
+      tags: [Recommendations]
+      summary: Danh sách sản phẩm gợi ý cho HomePage (U11, requestRecommendations)
+      description: |
+        Customer: theo lịch sử của `user_id`. Guest: theo cookie `vid` (server tạo nếu chưa có).
+        Không có lịch sử thì trả sản phẩm bán chạy 30 ngày (`source = BEST_SELLERS`).
+        Chỉ trả sản phẩm ACTIVE còn hàng. Phải trả trong 2 giây (NFR 3.5).
+      x-roles: [GUEST, CUSTOMER, STAFF, ADMIN]
+      parameters:
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 20, default: 8 }
+        - name: excludeProductId
+          in: query
+          description: Bỏ sản phẩm đang xem (khi hiển thị ở ProductPage)
+          schema: { type: integer, minimum: 1 }
+      responses:
+        '200':
+          description: Danh sách gợi ý
+          headers:
+            Set-Cookie:
+              description: '`vid=<uuid>; HttpOnly; SameSite=Lax; Path=/; Max-Age=31536000` khi chưa có cookie `vid`'
+              schema: { type: string }
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, source]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/ProductSummary' }
+                  source: { type: string, enum: [PERSONALIZED, BEST_SELLERS] }
+
+  /activities:
+    post:
+      tags: [Recommendations]
+      summary: Ghi lượt xem sản phẩm (M_CustomerActivity.recordActivity)
+      description: |
+        Frontend chỉ ghi được `VIEW` (ProductPage gọi khi mở trang). `ADD_TO_CART` và `PURCHASE`
+        do backend của Nguyễn Thế Châu ghi qua `recordActivity()` (hợp đồng C4), không qua API này.
+        Lỗi ghi hoạt động không được làm hỏng trang: frontend bỏ qua lỗi.
+      x-roles: [GUEST, CUSTOMER, STAFF, ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [productId, activityType]
+              properties:
+                productId: { type: integer, minimum: 1 }
+                activityType: { type: string, enum: [VIEW] }
+      responses:
+        '204':
+          description: Đã ghi
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
 
 components:
   securitySchemes:
@@ -729,6 +1177,170 @@ components:
         reservedQuantity: { type: integer, example: 2 }
         availableQuantity: { type: integer, example: 23 }
         updatedAt: { type: string, format: date-time }
+
+    Review:
+      type: object
+      required: [reviewId, productId, rating, authorName, createdAt]
+      properties:
+        reviewId: { type: integer }
+        productId: { type: integer }
+        rating: { type: integer, minimum: 1, maximum: 5 }
+        comment: { type: [string, 'null'], maxLength: 1000 }
+        authorName:
+          type: string
+          description: Họ tên người viết (hoặc username nếu chưa có họ tên); không trả email
+          example: Nguyễn V. A
+        createdAt: { type: string, format: date-time }
+
+    ReviewSummary:
+      type: object
+      required: [averageRating, totalReviews, ratingCounts]
+      properties:
+        averageRating: { type: number, example: 4.3, description: Làm tròn 1 chữ số; 0 nếu chưa có đánh giá }
+        totalReviews: { type: integer, example: 12 }
+        ratingCounts:
+          type: object
+          description: Số đánh giá theo từng mức sao
+          properties:
+            '1': { type: integer }
+            '2': { type: integer }
+            '3': { type: integer }
+            '4': { type: integer }
+            '5': { type: integer }
+
+    ReviewInput:
+      type: object
+      required: [productId, rating]
+      properties:
+        productId: { type: integer, minimum: 1 }
+        rating: { type: integer, minimum: 1, maximum: 5 }
+        comment: { type: [string, 'null'], maxLength: 1000 }
+
+    ReviewEligibility:
+      type: object
+      required: [productId, productName, canReview]
+      properties:
+        productId: { type: integer }
+        productName: { type: string }
+        imageUrl: { type: [string, 'null'] }
+        variantLabel: { type: string, example: M / Đen }
+        canReview: { type: boolean }
+        reason:
+          type: [string, 'null']
+          enum: [ORDER_NOT_DELIVERED, ALREADY_REVIEWED, null]
+        existingReview:
+          oneOf:
+            - $ref: '#/components/schemas/Review'
+            - type: 'null'
+
+    PromotionState:
+      type: string
+      description: |
+        Tính khi đọc, không lưu: INACTIVE (is_active = 0), SCHEDULED (chưa tới startDate),
+        RUNNING (đang trong thời hạn), EXPIRED (đã qua endDate).
+      enum: [INACTIVE, SCHEDULED, RUNNING, EXPIRED]
+
+    Promotion:
+      type: object
+      required: [promotionId, name, code, discountType, discountValue, minOrderValue, productIds, startDate, endDate, isActive, state]
+      properties:
+        promotionId: { type: integer }
+        name: { type: string, example: Sale cuối năm }
+        code: { type: string, example: SALE10 }
+        discountType: { type: string, enum: [PERCENTAGE, FIXED_AMOUNT] }
+        discountValue: { type: integer, description: '% (1–100) hoặc số tiền VND', example: 10 }
+        minOrderValue: { $ref: '#/components/schemas/Money' }
+        productIds:
+          type: array
+          description: Rỗng nghĩa là áp dụng cho mọi sản phẩm
+          items: { type: integer }
+        startDate: { type: string, format: date-time }
+        endDate: { type: string, format: date-time }
+        isActive: { type: boolean }
+        state: { $ref: '#/components/schemas/PromotionState' }
+        usedCount: { type: integer, description: Số đơn đã dùng mã (chỉ để xem, không giới hạn lượt) }
+
+    PromotionInput:
+      type: object
+      required: [name, code, discountType, discountValue, startDate, endDate]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 150 }
+        code:
+          type: string
+          pattern: '^[A-Z0-9]{4,20}$'
+          description: Chữ in hoa và số, 4–20 ký tự (mục 4.4.2.15); không trùng
+        discountType: { type: string, enum: [PERCENTAGE, FIXED_AMOUNT] }
+        discountValue: { type: integer, minimum: 1, description: 'PERCENTAGE: 1–100; FIXED_AMOUNT: số VND > 0' }
+        minOrderValue: { type: integer, minimum: 0, default: 0 }
+        productIds:
+          type: array
+          items: { type: integer, minimum: 1 }
+          default: []
+        startDate: { type: string, format: date-time }
+        endDate: { type: string, format: date-time, description: Phải sau startDate }
+        isActive: { type: boolean, default: true }
+
+    PromotionValidation:
+      type: object
+      required: [promotionId, code, discountAmount, subtotal, totalBeforeShipping]
+      properties:
+        promotionId: { type: integer }
+        code: { type: string, example: SALE10 }
+        discountAmount: { $ref: '#/components/schemas/Money' }
+        subtotal: { $ref: '#/components/schemas/Money' }
+        totalBeforeShipping: { $ref: '#/components/schemas/Money' }
+
+    SalesReport:
+      type: object
+      required: [type, startDate, endDate, data]
+      properties:
+        type: { type: string, enum: [REVENUE_SUMMARY, TOP_PRODUCTS, CATEGORY_BREAKDOWN] }
+        startDate: { type: string, format: date }
+        endDate: { type: string, format: date }
+        data:
+          oneOf:
+            - $ref: '#/components/schemas/RevenueSummary'
+            - type: array
+              description: TOP_PRODUCTS
+              items: { $ref: '#/components/schemas/TopProductRow' }
+            - type: array
+              description: CATEGORY_BREAKDOWN
+              items: { $ref: '#/components/schemas/CategoryRevenueRow' }
+
+    RevenueSummary:
+      type: object
+      required: [totalRevenue, totalDiscount, orderCount, averageOrderValue, series]
+      properties:
+        totalRevenue: { $ref: '#/components/schemas/Money' }
+        totalDiscount: { $ref: '#/components/schemas/Money' }
+        orderCount: { type: integer }
+        averageOrderValue: { $ref: '#/components/schemas/Money' }
+        series:
+          type: array
+          description: Theo ngày hoặc tháng (groupBy); kỳ không có đơn vẫn có dòng với số 0
+          items:
+            type: object
+            properties:
+              period: { type: string, example: '2026-12-16' }
+              revenue: { $ref: '#/components/schemas/Money' }
+              orderCount: { type: integer }
+
+    TopProductRow:
+      type: object
+      properties:
+        productId: { type: integer }
+        productName: { type: string }
+        quantitySold: { type: integer }
+        revenue: { $ref: '#/components/schemas/Money' }
+
+    CategoryRevenueRow:
+      type: object
+      properties:
+        categoryId: { type: integer }
+        categoryName: { type: string }
+        quantitySold: { type: integer }
+        revenue: { $ref: '#/components/schemas/Money' }
+        sharePercent: { type: number, example: 34.5 }
 
   responses:
     BadRequest:

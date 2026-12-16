@@ -109,9 +109,22 @@ Method trong 4.2.3: `getProducts()`, `searchProducts()`, `getProductDetails()`
 
 Method trong 4.2.3: `addToCart()`, `checkProductAvailability()`, `updateCart()`, `calculateCartTotal()`
 
+Bản nháp do leader soạn ở CP1 để kịp design freeze; Nguyễn Thế Châu kiểm tra lại và sửa nếu sơ đồ của bạn khác.
+
+Lifeline: `ProductDatabase` = `M_ProductVariant` (kiểm tra tồn kho theo biến thể), `CartDatabase` = `M_ShoppingCart`. Message trả về (nét đứt) và message tới View không ghi.
+
 | # | Message trong sequence (3.4) | Từ → Đến | Method trong 4.2 (lớp.method) | Khớp |
 |:--:|---|---|---|:--:|
-| 1 | | | | |
+| 1 | `addToCart(item)` | ShoppingCartPage → CartController | `C_CartController.addToCart()` | ✅ |
+| 2 | `checkProductAvailability(item)` | CartController → ProductDatabase | `M_ProductVariant.checkProductAvailability()`, gọi qua `C_CartController.checkProductAvailability()`; so với số khả dụng `quantity - reserved_quantity` (C2) | ✅ |
+| 3 | `saveCartItem(item)` | CartController → CartDatabase | `M_ShoppingCart.saveCartItem()`; biến thể đã có trong giỏ thì cộng dồn số lượng | ✅ |
+| 4 | `calculateCartTotal(customerId)` | CartController → CartDatabase | `M_ShoppingCart.calculateCartTotal()`, gọi qua `C_CartController.calculateCartTotal()` | ✅ |
+| 5 | `updateCart(item)` | ShoppingCartPage → CartController | `C_CartController.updateCart()` | ✅ |
+| 6 | `validateQuantity(item)` | CartController → ProductDatabase | `M_ProductVariant.validateQuantity()` | ✅ |
+| 7 | `saveCartChanges(item)` | CartController → CartDatabase | `M_ShoppingCart.saveCartChanges()`; số lượng 0 hoặc bấm Xoá thì xoá dòng | ✅ |
+| 8 | (không có trong sơ đồ) ghi hoạt động thêm vào giỏ | CartController → CustomerActivity | **Bổ sung** `M_CustomerActivity.recordActivity(ADD_TO_CART)` sau khi lưu thành công (C4, cho U11) | ✅ bổ sung |
+| 9 | (không có trong sơ đồ) cung cấp giỏ cho mã khuyến mãi | PromotionController → CartDatabase | **Bổ sung** `M_ShoppingCart.getCartItems(user_id)` cho `POST /promotions/validate` (C3) | ✅ bổ sung |
+| 10 | — | — | `M_CartItem.updateItemQuantity()`, `M_CartItem.getLineTotal()`: bước bên trong `saveCartChanges()` và `calculateCartTotal()` | ✅ |
 
 ## U7: Place order and make payment
 
@@ -119,9 +132,26 @@ Method trong 4.2.3: `addToCart()`, `checkProductAvailability()`, `updateCart()`,
 
 Method trong 4.2.3: `validateCart()`, `placeOrder()`, `processPayment()`
 
+Bản nháp do leader soạn ở CP1 để kịp design freeze; Nguyễn Thế Châu kiểm tra lại và sửa nếu sơ đồ của bạn khác.
+
+Lifeline: `CartDatabase` = `M_ShoppingCart`, `ProductDatabase` = `M_ProductVariant`, `OrderDatabase` = `M_Order`, `PaymentDatabase` = `M_Payment`, `PaymentGateway` là cổng thanh toán sandbox bên ngoài ([payment-integration.md](../payment-integration.md)). Message trả về (nét đứt) và message tới View không ghi.
+
 | # | Message trong sequence (3.4) | Từ → Đến | Method trong 4.2 (lớp.method) | Khớp |
 |:--:|---|---|---|:--:|
-| 1 | | | | |
+| 1 | `validateCart(customerId)` | CheckoutPage → OrderController | `C_OrderController.validateCart()` | ✅ |
+| 2 | `getCart(customerId)` | OrderController → CartDatabase | `M_ShoppingCart.getCart()` | ✅ |
+| 3 | `checkProductAvailability(items)` | OrderController → ProductDatabase | `M_ProductVariant.checkProductAvailability()` | ✅ |
+| 4 | `placeOrder(details)` | CheckoutPage → OrderController | `C_OrderController.placeOrder()` | ✅ |
+| 5 | (không có trong sơ đồ) áp mã khuyến mãi | OrderController → Promotion | **Bổ sung** `M_Promotion.validatePromotion(conn, { code, items, subtotal })` trước khi tạo đơn, cùng transaction (C3). Mã không hợp lệ: 400 `PROMO_*`, không tạo đơn | ✅ bổ sung |
+| 6 | `createPendingOrder(details)` | OrderController → OrderDatabase | `M_Order.createPendingOrder()`; lưu `promotion_id`, `discount_amount` tại thời điểm đặt | ✅ |
+| 7 | (không có trong sơ đồ) giữ hàng | OrderController → Inventory | **Bổ sung** `M_Inventory.reserveStock()` cùng transaction, theo thứ tự `variant_id` tăng dần (C2). Không đủ hàng: 409 `OUT_OF_STOCK`, rollback | ✅ bổ sung |
+| 8 | `processPayment(orderId, amount)` | OrderController → PaymentGateway | `C_OrderController.processPayment()` gọi cổng thanh toán (không phải method của Model) | ✅ |
+| 9 | `savePayment(orderId, result)` | OrderController → PaymentDatabase | `M_Payment.savePayment()` | ✅ |
+| 10 | `confirmOrder(orderId)` | OrderController → OrderDatabase | `M_Order.confirmOrder()` | ✅ |
+| 11 | (không có trong sơ đồ) trừ kho thật | OrderController → Inventory | **Bổ sung** `M_Inventory.commitStock()` khi thanh toán thành công (C2). Thanh toán lỗi thì giữ nguyên chỗ giữ để khách thử lại; huỷ hoặc hết hạn mới `releaseStock()` | ✅ bổ sung |
+| 12 | `clearCart(customerId)` | OrderController → CartDatabase | `M_ShoppingCart.clearCart()` | ✅ |
+| 13 | (không có trong sơ đồ) ghi lượt mua | OrderController → CustomerActivity | **Bổ sung** `M_CustomerActivity.recordActivity(PURCHASE)` cho từng sản phẩm của đơn đã xác nhận (C4) | ✅ bổ sung |
+| 14 | — | — | `M_OrderItem.calculateSubtotal()`, `M_Promotion.applyDiscount()`: bước bên trong `createPendingOrder()` và `validatePromotion()` | ✅ |
 
 ## U8: Track order
 
@@ -129,9 +159,17 @@ Method trong 4.2.3: `validateCart()`, `placeOrder()`, `processPayment()`
 
 Method trong 4.2.3: `getCustomerOrders()`, `trackOrder()`
 
+Bản nháp do leader soạn ở CP1 để kịp design freeze; Nguyễn Thế Châu kiểm tra lại và sửa nếu sơ đồ của bạn khác.
+
+Lifeline: `OrderDatabase` = `M_Order`, `ShipmentDatabase` = `M_Shipment`. Message trả về (nét đứt) và message tới View không ghi.
+
 | # | Message trong sequence (3.4) | Từ → Đến | Method trong 4.2 (lớp.method) | Khớp |
 |:--:|---|---|---|:--:|
-| 1 | | | | |
+| 1 | `getCustomerOrders(customerId)` | OrderTrackingPage → OrderController | `C_OrderController.getCustomerOrders()` | ✅ |
+| 2 | `retrieveOrders(customerId)` | OrderController → OrderDatabase | `M_Order.retrieveOrders()` | ✅ |
+| 3 | `trackOrder(orderId)` | OrderTrackingPage → OrderController | `C_OrderController.trackOrder()` | ✅ |
+| 4 | `getOrderStatus(orderId, customerId)` | OrderController → OrderDatabase | `M_Order.getOrderStatus()`; lọc theo cả `user_id`, đơn của người khác trả 404 (C1) | ✅ |
+| 5 | `getTrackingDetails(orderId)` | OrderController → ShipmentDatabase | `M_Shipment.getTrackingDetails()`; đơn chưa giao cho vận chuyển thì trả rỗng | ✅ |
 
 ## U9: Submit product review
 
@@ -139,9 +177,19 @@ Method trong 4.2.3: `getCustomerOrders()`, `trackOrder()`
 
 Method trong 4.2.3: `checkReviewEligibility()`, `validateReview()`, `submitReview()`
 
+Bản nháp do leader soạn ở CP1 để kịp design freeze; Lê Hoàng Việt kiểm tra lại và sửa nếu sơ đồ của bạn khác.
+
+Lifeline: `OrderDatabase` = `M_Order`, `ReviewDatabase` = `M_Review`. Message trả về (nét đứt) và message tới View không ghi.
+
 | # | Message trong sequence (3.4) | Từ → Đến | Method trong 4.2 (lớp.method) | Khớp |
 |:--:|---|---|---|:--:|
-| 1 | | | | |
+| 1 | `checkReviewEligibility(customerId, productId)` | ProductReviewPage → ReviewController | `C_ReviewController.checkReviewEligibility()` | ✅ |
+| 2 | `checkCompletedPurchase()` | ReviewController → OrderDatabase | `M_Order.checkCompletedPurchase(user_id, product_id)`: có đơn `DELIVERED` chứa sản phẩm. Đây là hàm `hasDeliveredPurchase` Châu cung cấp (C4) | ✅ |
+| 3 | (không có trong sơ đồ) kiểm tra đã đánh giá chưa | ReviewController → ReviewDatabase | **Bổ sung** `M_Review.findUserReview(user_id, product_id)`; mỗi khách một đánh giá cho mỗi sản phẩm (UNIQUE trong DB chặn trường hợp gửi trùng cùng lúc) | ✅ bổ sung |
+| 4 | `submitReview(review)` | ProductReviewPage → ReviewController | `C_ReviewController.submitReview()`; kiểm tra lại quyền ở server | ✅ |
+| 5 | `validateReview()` | ReviewController → chính nó | `C_ReviewController.validateReview()`: rating 1–5, comment ≤ 1.000 ký tự, bỏ thẻ HTML | ✅ |
+| 6 | `saveReview(review)` | ReviewController → ReviewDatabase | `M_Review.saveReview()`. **Thay đổi:** lưu `APPROVED` thay vì `PENDING` (tự duyệt, xem changelog) | ✅ đổi |
+| 7 | — | — | `M_Review.getProductReviews()`: không có trong sơ đồ U9, dùng cho danh sách đánh giá ở ProductPage (`GET /products/{id}/reviews`) | ✅ |
 
 ## U10: Visual Try-On
 
@@ -149,9 +197,19 @@ Method trong 4.2.3: `checkReviewEligibility()`, `validateReview()`, `submitRevie
 
 Method trong 4.2.3: `validateImage()`, `startTryOn()`, `generateTryOnPreview()`
 
+Bản nháp do leader soạn ở CP1 để kịp design freeze; Phan Hoàng Quân kiểm tra lại và sửa nếu sơ đồ của bạn khác.
+
+Lifeline: `ProductDatabase` = `M_Product`, `TryOnSession` = `M_TryOnSession`, `TryOnService` là phần sinh ảnh (dịch vụ ngoài hoặc xử lý nội bộ, chốt khi làm U10 ở CP4). Message trả về (nét đứt) và message tới View không ghi.
+
 | # | Message trong sequence (3.4) | Từ → Đến | Method trong 4.2 (lớp.method) | Khớp |
 |:--:|---|---|---|:--:|
-| 1 | | | | |
+| 1 | `startTryOn(productId, image)` | ProductPage → TryOnController | `C_TryOnController.startTryOn()` | ✅ |
+| 2 | `retrieveProductDetails(productId)` | TryOnController → ProductDatabase | `M_Product.retrieveProductDetails()` | ✅ |
+| 3 | `validateImage(image)` | TryOnController → TryOnService | `C_TryOnController.validateImage()`; kiểm tra loại file và ≤ 5 MB ở server trước khi gửi đi | ✅ |
+| 4 | `generateTryOnPreview(image, productDetails)` | TryOnController → TryOnService | `C_TryOnController.generateTryOnPreview()`; quá 10 giây thì huỷ (504) | ✅ |
+| 5 | `saveSession(productId, status)` | TryOnController → TryOnSession | `M_TryOnSession.saveSession()`; chỉ lưu sản phẩm, trạng thái, user (nếu có), không lưu ảnh | ✅ |
+| 6 | `clearSessionData(sessionId)` | TryOnController → TryOnSession | `M_TryOnSession.clearSessionData()`: xoá ảnh tạm trong bộ nhớ hoặc thư mục tạm (NFR 3.5) | ✅ |
+| 7 | (không có trong sơ đồ) ghi lần thử lỗi | TryOnController → TryOnSession | **Bổ sung** ở nhánh [Image is invalid] và khi dịch vụ lỗi: `saveSession(productId, FAILED)` rồi `clearSessionData()`, để ảnh lỗi cũng bị xoá | ✅ bổ sung |
 
 ## U11: Receive personalized product recommendation
 
@@ -159,9 +217,20 @@ Method trong 4.2.3: `validateImage()`, `startTryOn()`, `generateTryOnPreview()`
 
 Method trong 4.2.3: `getCustomerActivity()`, `rankRecommendedProducts()`, `requestRecommendations()`, `getProductDetails()`
 
+Bản nháp do leader soạn ở CP1 để kịp design freeze; Phan Hoàng Quân kiểm tra lại và sửa nếu sơ đồ của bạn khác.
+
+Lifeline: `CustomerData` = `M_CustomerActivity`, `ProductDatabase` = `M_Product`. Message trả về (nét đứt) và message tới View không ghi.
+
 | # | Message trong sequence (3.4) | Từ → Đến | Method trong 4.2 (lớp.method) | Khớp |
 |:--:|---|---|---|:--:|
-| 1 | | | | |
+| 1 | `requestRecommendations()` | HomePage → RecommendationController | `C_RecommendationController.requestRecommendations()` | ✅ |
+| 2 | `getCustomerActivityAndPurchaseHistory()` | RecommendationController → CustomerData | `M_CustomerActivity.getCustomerActivityAndPurchaseHistory(user_id hoặc visitor_id)`, gọi qua `C_RecommendationController.getCustomerActivity()`; lấy 90 ngày (D) | ✅ |
+| 3 | `getAvailableProducts()` | RecommendationController → ProductDatabase | `M_Product.getAvailableProducts()`: sản phẩm ACTIVE còn hàng | ✅ |
+| 4 | `rankRecommendedProducts()` | RecommendationController → chính nó | `C_RecommendationController.rankRecommendedProducts()`: điểm VIEW 1, ADD_TO_CART 3, PURCHASE 5 theo danh mục (D) | ✅ |
+| 5 | (không có trong sơ đồ) khi chưa có lịch sử | RecommendationController → CustomerData | **Bổ sung** `M_CustomerActivity.getBestSellers(days = 30)` từ hoạt động `PURCHASE` (D) | ✅ bổ sung |
+| 6 | `getProductDetails(productId)` | HomePage → RecommendationController | `C_RecommendationController.getProductDetails()`. Khi làm: frontend chuyển thẳng tới `/products/:id`, ProductPage gọi `GET /products/{id}` của Trần Ngọc Tuấn, không cần API riêng | ✅ |
+| 7 | `retrieveProductDetails(productId)` | RecommendationController → ProductDatabase | `M_Product.retrieveProductDetails()` | ✅ |
+| 8 | (không có trong sơ đồ) ghi lượt xem | ProductPage → CustomerActivity | **Bổ sung** `M_CustomerActivity.recordActivity(VIEW)` qua `POST /activities`; Guest dùng cookie `vid` (C4) | ✅ bổ sung |
 
 ## A1: Manage products
 
@@ -202,9 +271,22 @@ Method trong 4.2.3: `getStock()`, `validate()`, `updateStock()`, `updateAvailabi
 
 Method trong 4.2.3: `getOrderList()`, `getOrder()`, `updateStatus()`, `validateTransition()`
 
+Bản nháp do leader soạn ở CP1 để kịp design freeze; Nguyễn Thế Châu kiểm tra lại và sửa nếu sơ đồ của bạn khác.
+
+Lifeline: `OrderDatabase` = `M_Order`, `NotificationService` là dịch vụ gửi thông báo bên ngoài. Message trả về (nét đứt) và message tới View không ghi.
+
 | # | Message trong sequence (3.4) | Từ → Đến | Method trong 4.2 (lớp.method) | Khớp |
 |:--:|---|---|---|:--:|
-| 1 | | | | |
+| 1 | `getOrderList()` | OrderManagementPage → OrderController | `C_OrderController.getOrderList()` | ✅ |
+| 2 | `findOrders()` | OrderController → OrderDatabase | `M_Order.findOrders()`; lọc theo trạng thái, phân trang | ✅ |
+| 3 | `getOrder(id)` | OrderManagementPage → OrderController | `C_OrderController.getOrder()` | ✅ |
+| 4 | `findOrder(id)` | OrderController → OrderDatabase | `M_Order.findOrder()` | ✅ |
+| 5 | `updateStatus(id, status)` | OrderManagementPage → OrderController | `C_OrderController.updateStatus()` | ✅ |
+| 6 | `validateTransition()` | OrderController → chính nó | `C_OrderController.validateTransition()`; sai luồng trạng thái: 409 | ✅ |
+| 7 | `saveStatus(id, status)` | OrderController → OrderDatabase | `M_Order.saveStatus()` | ✅ |
+| 8 | (không có trong sơ đồ) cập nhật vận chuyển | OrderController → Shipment | **Bổ sung** `M_Shipment.createShipment()` khi chuyển sang `SHIPPING`, `M_Shipment.updateTrackingInfo()` khi giao xong | ✅ bổ sung |
+| 9 | (không có trong sơ đồ) trả hàng về kho khi huỷ | OrderController → Inventory | **Bổ sung** `M_Inventory.releaseStock()` khi huỷ đơn chưa thanh toán (C2) | ✅ bổ sung |
+| 10 | `notifyCustomer(id)` | OrderController → NotificationService | Không có method trong lớp nào. Nằm trong khối `opt [Notification enabled]`: **đề xuất không làm** trong phạm vi dự án (chờ leader duyệt) | ❌ chờ duyệt |
 
 ## A4: Manage promotions
 
@@ -212,9 +294,21 @@ Method trong 4.2.3: `getOrderList()`, `getOrder()`, `updateStatus()`, `validateT
 
 Method trong 4.2.3: `getPromotionList()`, `getPromotion()`, `validate()`, `savePromotion()`, `setActiveStatus()`
 
+Bản nháp do leader soạn ở CP1 để kịp design freeze; Lê Hoàng Việt kiểm tra lại và sửa nếu sơ đồ của bạn khác.
+
+Lifeline: `PromotionDatabase` = `M_Promotion`. Message trả về (nét đứt) và message tới View không ghi.
+
 | # | Message trong sequence (3.4) | Từ → Đến | Method trong 4.2 (lớp.method) | Khớp |
 |:--:|---|---|---|:--:|
-| 1 | | | | |
+| 1 | `getPromotionList()` | PromotionManagementPage → PromotionController | `C_PromotionController.getPromotionList()` | ✅ |
+| 2 | `findAllPromotions()` | PromotionController → PromotionDatabase | `M_Promotion.findAllPromotions()`; kèm `usedCount` đếm từ `orders` | ✅ |
+| 3 | `getPromotion(id)` | PromotionManagementPage → PromotionController | `C_PromotionController.getPromotion()` | ✅ |
+| 4 | `findPromotion(id)` | PromotionController → PromotionDatabase | `M_Promotion.findPromotion()`, kèm danh sách `promotion_product` | ✅ |
+| 5 | `savePromotion(data)` | PromotionManagementPage → PromotionController | `C_PromotionController.savePromotion()` | ✅ |
+| 6 | `validate(data)` | PromotionController → chính nó | `C_PromotionController.validate()`: mã 4–20 ký tự in hoa, % 1–100, số tiền > 0, endDate > startDate | ✅ |
+| 7 | `savePromotion(data)` | PromotionController → PromotionDatabase | `M_Promotion.savePromotion()`; ghi `promotion` và `promotion_product` trong một transaction. Trùng mã: 409 | ✅ |
+| 8 | `setActiveStatus()` | PromotionController → chính nó | `C_PromotionController.setActiveStatus()`. Cách hiểu: admin bật/tắt `is_active` (Switch, `PATCH /admin/promotions/{id}/status`); trạng thái theo thời hạn (`SCHEDULED`, `RUNNING`, `EXPIRED`) tính khi đọc, không lưu | ✅ |
+| 9 | — | — | `M_Promotion.validatePromotion()`, `M_Promotion.applyDiscount()`: không có trong sơ đồ A4, dùng ở U7 và `POST /promotions/validate` (C3) | ✅ |
 
 ## A5: View sales reports
 
@@ -222,6 +316,13 @@ Method trong 4.2.3: `getPromotionList()`, `getPromotion()`, `validate()`, `saveP
 
 Method trong 4.2.3: `getReport()`, `getOrders()`, `getPayments()`, `calculateMetrics()`
 
+Bản nháp do leader soạn ở CP1 để kịp design freeze; Lê Hoàng Việt kiểm tra lại và sửa nếu sơ đồ của bạn khác.
+
+Lifeline: `OrderDatabase` = `M_Order`, `PaymentDatabase` = `M_Payment`. Message trả về (nét đứt) và message tới View không ghi.
+
 | # | Message trong sequence (3.4) | Từ → Đến | Method trong 4.2 (lớp.method) | Khớp |
 |:--:|---|---|---|:--:|
-| 1 | | | | |
+| 1 | `getReport(filters)` | SalesReportPage → ReportController | `C_ReportController.getReport()` | ✅ |
+| 2 | `getOrders(period)` | ReportController → OrderDatabase | `M_Order.getOrders()`, gọi qua `C_ReportController.getOrders()`. Đọc thẳng bảng `orders`, `order_item` (C4); chỉ đơn CONFIRMED, SHIPPING, DELIVERED | ✅ |
+| 3 | `getPayments(period)` | ReportController → PaymentDatabase | `M_Payment.getPayments()`, gọi qua `C_ReportController.getPayments()`; chỉ payment thành công, dùng đối chiếu tổng tiền | ✅ |
+| 4 | `calculateMetrics()` | ReportController → chính nó | `C_ReportController.calculateMetrics()`; tổng hợp bằng SQL `SUM`, `GROUP BY` thay vì tính trong JS | ✅ |

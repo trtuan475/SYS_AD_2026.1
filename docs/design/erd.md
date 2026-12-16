@@ -145,12 +145,14 @@ erDiagram
         BIGINT promotion_id PK
         VARCHAR name
         VARCHAR code UK
-        VARCHAR discount_type
+        ENUM discount_type
         DECIMAL discount_value
         DECIMAL min_order_value
         DATETIME start_date
         DATETIME end_date
-        BIT is_active
+        TINYINT is_active
+        DATETIME created_at
+        DATETIME updated_at
     }
     promotion_product {
         BIGINT promotion_id PK,FK
@@ -162,14 +164,14 @@ erDiagram
         BIGINT user_id FK
         TINYINT rating
         VARCHAR comment
-        VARCHAR status
+        ENUM status
         DATETIME created_at
     }
     try_on_session {
         BIGINT session_id PK
         BIGINT user_id FK
         BIGINT product_id FK
-        VARCHAR status
+        ENUM status
         DATETIME created_at
     }
     customer_activity {
@@ -177,7 +179,7 @@ erDiagram
         BIGINT user_id FK
         VARCHAR visitor_id
         BIGINT product_id FK
-        VARCHAR activity_type
+        ENUM activity_type
         DATETIME created_at
     }
 ```
