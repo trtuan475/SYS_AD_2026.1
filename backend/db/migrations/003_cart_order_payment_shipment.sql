@@ -1,7 +1,3 @@
--- MySQL 8.4 / InnoDB
--- Prerequisites: user(user_id), product_variant(variant_id), promotion(promotion_id), inventory.
--- Money is VND. The application stores integer VND values in DECIMAL(12,2) columns.
-
 CREATE TABLE IF NOT EXISTS shopping_cart (
   cart_id BIGINT NOT NULL AUTO_INCREMENT,
   user_id BIGINT NOT NULL,
@@ -29,7 +25,7 @@ CREATE TABLE IF NOT EXISTS cart_item (
   CONSTRAINT fk_cart_item_cart FOREIGN KEY (cart_id) REFERENCES shopping_cart(cart_id)
     ON UPDATE CASCADE ON DELETE CASCADE,
   CONSTRAINT fk_cart_item_variant FOREIGN KEY (variant_id) REFERENCES product_variant(variant_id)
-    ON UPDATE CASCADE ON DELETE RESTRICT,
+    ON UPDATE CASCADE ON DELETE CASCADE,
   CONSTRAINT chk_cart_item_quantity CHECK (quantity > 0),
   CONSTRAINT chk_cart_item_price CHECK (unit_price >= 0)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
@@ -40,7 +36,7 @@ CREATE TABLE IF NOT EXISTS orders (
   promotion_id BIGINT NULL,
   recipient_name VARCHAR(120) NOT NULL,
   shipping_address VARCHAR(500) NOT NULL,
-  contact_phone VARCHAR(30) NOT NULL,
+  contact_phone VARCHAR(20) NOT NULL,
   subtotal DECIMAL(12,2) NOT NULL,
   discount_amount DECIMAL(12,2) NOT NULL DEFAULT 0.00,
   shipping_fee DECIMAL(12,2) NOT NULL DEFAULT 0.00,
@@ -53,11 +49,9 @@ CREATE TABLE IF NOT EXISTS orders (
   PRIMARY KEY (order_id),
   KEY idx_orders_user_created (user_id, created_at),
   KEY idx_orders_status_created (order_status, created_at),
-  KEY idx_orders_promotion (promotion_id),
+  KEY idx_orders_promotion (promotion_id), -- FK added by migration 004 after TV4 creates promotion
   CONSTRAINT fk_orders_user FOREIGN KEY (user_id) REFERENCES user(user_id)
     ON UPDATE CASCADE ON DELETE RESTRICT,
-  CONSTRAINT fk_orders_promotion FOREIGN KEY (promotion_id) REFERENCES promotion(promotion_id)
-    ON UPDATE CASCADE ON DELETE SET NULL,
   CONSTRAINT chk_orders_amounts CHECK (
     subtotal >= 0 AND discount_amount >= 0 AND shipping_fee >= 0
     AND total_amount >= 0 AND discount_amount <= subtotal
@@ -74,7 +68,7 @@ CREATE TABLE IF NOT EXISTS order_item (
   KEY idx_order_item_order (order_id),
   KEY idx_order_item_variant (variant_id),
   CONSTRAINT fk_order_item_order FOREIGN KEY (order_id) REFERENCES orders(order_id)
-    ON UPDATE CASCADE ON DELETE CASCADE,
+    ON UPDATE CASCADE ON DELETE RESTRICT,
   CONSTRAINT fk_order_item_variant FOREIGN KEY (variant_id) REFERENCES product_variant(variant_id)
     ON UPDATE CASCADE ON DELETE RESTRICT,
   CONSTRAINT chk_order_item_quantity CHECK (quantity > 0),
