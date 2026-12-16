@@ -20,18 +20,39 @@
 
 ### 1.2. Inventory Transaction Contract (For Nguyen The Chau — Order Module)
 
-To prevent overselling (NFR Section 3.5), `backend/src/services/inventory.service.js` exports three functions that **must run inside the caller's MySQL transaction (`conn`)** using row-level locking (`SELECT ... FOR UPDATE`):
+**Đã chốt (C2, 16/12/2026) — Cách B:** `quantity` là **tổng số hàng thực có trong kho**; số còn bán được = `quantity - reserved_quantity`. DB chặn sai lệch bằng `CHECK (reserved_quantity <= quantity)`.
+
+To prevent overselling (NFR Section 3.5), `backend/src/services/inventory.service.js` exports three functions that **must run inside the caller's MySQL transaction (`conn`)**. Items are processed in ascending `variantId` order to avoid deadlocks when two orders touch the same variants.
+
+| Hàm | Khi nào gọi | Thay đổi | `quantity` | `reserved_quantity` |
+|---|---|---|:--:|:--:|
+| `reserveStock` | Tạo đơn `PENDING` (U7) | Chỉ khi `quantity - reserved_quantity >= qty`; không đủ → 409 `OUT_OF_STOCK`, rollback cả đơn | giữ nguyên | `+= qty` |
+| `releaseStock` | Đơn `PENDING` bị huỷ hoặc quá hạn 15 phút (thanh toán thất bại thì **chưa** release, khách còn được thử lại — xem order-state-machine.md) | Trả lại hàng đang giữ | giữ nguyên | `-= qty` |
+| `commitStock` | IPN thanh toán thành công (`PENDING → CONFIRMED`) | Hàng thực sự rời kho | `-= qty` | `-= qty` |
+
+Ví dụ: tồn 10. Khách A giữ 3 → (10, 3), còn bán 7. Khách B giữ 2 → (10, 5), còn bán 5. A thanh toán → (7, 2), còn bán 5. Đơn B hết hạn → (7, 0), còn bán 7.
 
 ```js
-// 1. Called when creating a PENDING order (U7)
-// Locks rows, verifies quantity >= qty, then: quantity -= qty, reserved_quantity += qty
-// Throws AppError(409, 'OUT_OF_STOCK', ...) if any item is insufficient.
+// 1. Tạo đơn PENDING (U7).
+// Mỗi item: UPDATE inventory
+//   SET reserved_quantity = reserved_quantity + ?
+//   WHERE variant_id = ? AND quantity - reserved_quantity >= ?;
+// affectedRows = 0 → throw new AppError(409, 'OUT_OF_STOCK', ..., { variantId, available })
 export async function reserveStock(conn, items /* [{ variantId, quantity }] */) {}
 
-// 2. Called when payment fails, times out, or PENDING order is CANCELLED
-// Restores stock: quantity += qty, reserved_quantity -= qty
+// 2. Đơn PENDING bị huỷ / hết hạn.
+// UPDATE inventory SET reserved_quantity = reserved_quantity - ? WHERE variant_id = ?;
 export async function releaseStock(conn, items /* [{ variantId, quantity }] */) {}
 
-// 3. Called when payment SUCCEEDS (order -> CONFIRMED)
-// Finalizes deduction: reserved_quantity -= qty
+// 3. Thanh toán thành công (order -> CONFIRMED).
+// UPDATE inventory
+//   SET quantity = quantity - ?, reserved_quantity = reserved_quantity - ?
+//   WHERE variant_id = ?;
 export async function commitStock(conn, items /* [{ variantId, quantity }] */) {}
+```
+
+**Hệ quả cho các màn hình và API khác:**
+
+- **U5 (ProductPage, ProductCatalogPage):** còn hàng / hết hàng tính theo `availableQuantity = quantity - reserved_quantity`, không dùng `quantity`.
+- **A2 (`PATCH /inventory/:id`):** nhân viên đặt `quantity` = số đếm được trên kệ. Nếu giá trị mới `< reserved_quantity` → 409 (TC-A2-03).
+- **Module Order:** không `UPDATE inventory` trực tiếp, chỉ gọi 3 hàm trên.

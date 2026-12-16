@@ -1,7 +1,7 @@
 -- Migration: 002_catalog_create_tables.sql
 -- Module: Catalog & Inventory (U5, A1, A2)
 -- Author: Tran Ngoc Tuan
--- DBMS: MySQL 8.4 (utf8mb4)
+-- DBMS: MySQL 8.4 (utf8mb4, utf8mb4_0900_ai_ci)
 
 CREATE TABLE IF NOT EXISTS category (
   category_id BIGINT AUTO_INCREMENT PRIMARY KEY,
@@ -9,7 +9,7 @@ CREATE TABLE IF NOT EXISTS category (
   description VARCHAR(500) NULL,
   status ENUM('ACTIVE', 'INACTIVE') NOT NULL DEFAULT 'ACTIVE',
   INDEX idx_category_status (status)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 CREATE TABLE IF NOT EXISTS product (
   product_id BIGINT AUTO_INCREMENT PRIMARY KEY,
@@ -27,7 +27,7 @@ CREATE TABLE IF NOT EXISTS product (
   INDEX idx_product_category_status (category_id, status),
   INDEX idx_product_status_price (status, base_price),
   FULLTEXT INDEX ftx_product_search (name, description) WITH PARSER ngram
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 CREATE TABLE IF NOT EXISTS product_variant (
   variant_id BIGINT AUTO_INCREMENT PRIMARY KEY,
@@ -41,7 +41,7 @@ CREATE TABLE IF NOT EXISTS product_variant (
   CONSTRAINT uq_variant_product_size_color UNIQUE (product_id, size, color),
   CONSTRAINT chk_variant_price CHECK (price > 0),
   INDEX idx_variant_filter (size, color, price)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 CREATE TABLE IF NOT EXISTS inventory (
   inventory_id BIGINT AUTO_INCREMENT PRIMARY KEY,
@@ -55,4 +55,4 @@ CREATE TABLE IF NOT EXISTS inventory (
   CONSTRAINT chk_inventory_quantity CHECK (quantity >= 0),
   CONSTRAINT chk_inventory_reserved CHECK (reserved_quantity >= 0),
   CONSTRAINT chk_inventory_reserved_le_qty CHECK (reserved_quantity <= quantity)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
