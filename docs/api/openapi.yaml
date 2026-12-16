@@ -38,6 +38,8 @@ tags:
     description: U10 · Phan Hoàng Quân
   - name: Recommendations
     description: U11 · Phan Hoàng Quân
+  - name: Payments
+    description: U7 · Nguyễn Thế Châu
 
 paths:
   /health:
@@ -515,8 +517,745 @@ paths:
         '409': { $ref: '#/components/responses/Conflict' }
 
   # ===== Cart (U6) · Nguyễn Thế Châu =====
+  /cart:
+    get:
+      tags:
+      - Cart
+      summary: Lấy giỏ hàng của khách hàng hiện tại
+      operationId: getCart
+      x-roles:
+      - CUSTOMER
+      security:
+      - sessionCookie: []
+      responses:
+        '200':
+          description: Giỏ hàng và tổng tiền được trả về
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Cart'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+      description: Server xác định chủ giỏ hàng duy nhất từ req.currentUser.userId; không nhận userId từ body/query.
+        Không cho phép truy cập hoặc sửa giỏ/cart item của khách hàng khác; tài nguyên không tồn tại hoặc không
+        thuộc người dùng hiện tại trả 404.
+    delete:
+      tags:
+      - Cart
+      summary: Xóa toàn bộ sản phẩm trong giỏ hàng
+      operationId: clearCart
+      x-roles:
+      - CUSTOMER
+      security:
+      - sessionCookie: []
+      responses:
+        '204':
+          description: Đã xóa giỏ hàng
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+      description: Server xác định chủ giỏ hàng duy nhất từ req.currentUser.userId; không nhận userId từ body/query.
+        Không cho phép truy cập hoặc sửa giỏ/cart item của khách hàng khác; tài nguyên không tồn tại hoặc không
+        thuộc người dùng hiện tại trả 404.
+  /cart/items:
+    post:
+      tags:
+      - Cart
+      summary: Thêm một biến thể sản phẩm vào giỏ hàng
+      operationId: addCartItem
+      x-roles:
+      - CUSTOMER
+      security:
+      - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - variantId
+              - quantity
+              properties:
+                variantId:
+                  type: integer
+                  minimum: 1
+                quantity:
+                  type: integer
+                  minimum: 1
+      responses:
+        '201':
+          description: Đã thêm sản phẩm; trả về giỏ hàng mới
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Cart'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
+      description: Server xác định chủ giỏ hàng duy nhất từ req.currentUser.userId; không nhận userId từ body/query.
+        Không cho phép truy cập hoặc sửa giỏ/cart item của khách hàng khác; tài nguyên không tồn tại hoặc không
+        thuộc người dùng hiện tại trả 404.
+  /cart/items/{id}:
+    parameters:
+    - $ref: '#/components/parameters/IdPath'
+    patch:
+      tags:
+      - Cart
+      summary: Cập nhật số lượng sản phẩm; quantity bằng 0 sẽ xóa sản phẩm
+      operationId: updateCartItem
+      x-roles:
+      - CUSTOMER
+      security:
+      - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - quantity
+              properties:
+                quantity:
+                  type: integer
+                  minimum: 0
+      responses:
+        '200':
+          description: Giỏ hàng sau khi cập nhật
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Cart'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+      description: 'Chỉ thao tác trên cart item thuộc giỏ của req.currentUser.userId; item không tồn tại hoặc thuộc
+        khách hàng khác đều trả 404.
+
+        Server xác định chủ giỏ hàng duy nhất từ req.currentUser.userId; không nhận userId từ body/query. Không
+        cho phép truy cập hoặc sửa giỏ/cart item của khách hàng khác; tài nguyên không tồn tại hoặc không thuộc
+        người dùng hiện tại trả 404.'
+    delete:
+      tags:
+      - Cart
+      summary: Xóa một sản phẩm khỏi giỏ hàng
+      operationId: removeCartItem
+      x-roles:
+      - CUSTOMER
+      security:
+      - sessionCookie: []
+      responses:
+        '200':
+          description: Giỏ hàng sau khi xóa sản phẩm
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Cart'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+      description: 'Chỉ thao tác trên cart item thuộc giỏ của req.currentUser.userId; item không tồn tại hoặc thuộc
+        khách hàng khác đều trả 404.
+
+        Server xác định chủ giỏ hàng duy nhất từ req.currentUser.userId; không nhận userId từ body/query. Không
+        cho phép truy cập hoặc sửa giỏ/cart item của khách hàng khác; tài nguyên không tồn tại hoặc không thuộc
+        người dùng hiện tại trả 404.'
 
   # ===== Orders, Payments, Shipments (U7, U8, A3) · Nguyễn Thế Châu =====
+  /orders:
+    post:
+      tags:
+      - Orders
+      summary: Kiểm tra giỏ hàng, giữ tồn kho, tạo đơn PENDING và khởi tạo thanh toán
+      description: 'Server lấy userId từ req.currentUser.userId; không nhận userId từ body hoặc query.
+
+        Server tự tính subtotal từ giá hiện tại của từng variant và tự tính discountAmount
+
+        sau khi xác thực promotionCode. Không nhận số tiền giảm từ client. Nếu mã không hợp lệ,
+
+        trả HTTP 400 với error.code thuộc nhóm PROMO_*; không tạo order và không giữ tồn kho.
+
+        Việc giữ hàng phải gọi reserveStock trong cùng database transaction với thao tác tạo order;
+
+        khi thanh toán thành công đã xác minh gọi commitStock, khi timeout/hủy hợp lệ gọi
+
+        releaseStock. Không UPDATE trực tiếp bảng inventory. Các hàm tồn kho dùng chung
+
+        transaction/connection với thao tác order.
+
+        '
+      operationId: placeOrder
+      x-roles:
+      - CUSTOMER
+      security:
+      - sessionCookie: []
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        required: true
+        description: Khóa chống tạo đơn trùng khi client gửi lại yêu cầu checkout.
+        schema:
+          type: string
+          minLength: 16
+          maxLength: 100
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - recipientName
+              - shippingAddress
+              - contactPhone
+              - paymentGateway
+              properties:
+                recipientName:
+                  type: string
+                  maxLength: 120
+                shippingAddress:
+                  type: string
+                  maxLength: 500
+                contactPhone:
+                  type: string
+                  maxLength: 20
+                deliveryNote:
+                  type:
+                  - string
+                  - 'null'
+                  maxLength: 500
+                  description: Ghi chú cho người giao hàng, không bắt buộc (cột orders.delivery_note)
+                promotionCode:
+                  type:
+                  - string
+                  - 'null'
+                  maxLength: 20
+                paymentGateway:
+                  type: string
+                  enum:
+                  - VNPAY
+                  - MOMO
+      responses:
+        '201':
+          description: Đơn PENDING được tạo; client chuyển hướng đến paymentUrl
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CheckoutResult'
+        '400':
+          description: Dữ liệu không hợp lệ hoặc mã khuyến mãi không hợp lệ; mã khuyến mãi dùng error.code thuộc
+            nhóm PROMO_* và không tạo order/không giữ hàng.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    get:
+      tags:
+      - Orders
+      summary: Lấy danh sách đơn hàng của khách hàng hiện tại
+      operationId: getCustomerOrders
+      x-roles:
+      - CUSTOMER
+      security:
+      - sessionCookie: []
+      parameters:
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Danh sách đơn hàng có phân trang
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderPage'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /orders/{id}:
+    parameters:
+    - $ref: '#/components/parameters/IdPath'
+    get:
+      tags:
+      - Orders
+      summary: Xem chi tiết đơn hàng thuộc khách hàng hiện tại
+      description: 'Chỉ truy vấn order của req.currentUser.userId; order của khách hàng khác trả 404.
+
+        Người dùng được xác định duy nhất từ req.currentUser.userId; không nhận userId từ body/query. Tài nguyên
+        thuộc khách hàng khác được trả 404.'
+      operationId: getCustomerOrder
+      x-roles:
+      - CUSTOMER
+      security:
+      - sessionCookie: []
+      responses:
+        '200':
+          description: Chi tiết đơn hàng, sản phẩm, thanh toán và vận chuyển
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderDetail'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      tags:
+      - Orders
+      summary: Cập nhật thông tin giao hàng khi đơn còn PENDING và chưa hết hạn
+      operationId: updatePendingOrder
+      x-roles:
+      - CUSTOMER
+      security:
+      - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - recipientName
+              - shippingAddress
+              - contactPhone
+              properties:
+                recipientName:
+                  type: string
+                  maxLength: 120
+                shippingAddress:
+                  type: string
+                  maxLength: 500
+                contactPhone:
+                  type: string
+                  maxLength: 20
+                deliveryNote:
+                  type:
+                  - string
+                  - 'null'
+                  maxLength: 500
+                  description: Ghi chú cho người giao hàng, không bắt buộc (cột orders.delivery_note)
+      responses:
+        '200':
+          description: Thông tin giao hàng của đơn PENDING đã được cập nhật
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+      description: Chỉ cập nhật thông tin giao hàng của đơn thuộc req.currentUser.userId khi trạng thái là PENDING
+        và đơn chưa hết hạn. Không nhận userId từ body/query; đơn của khách hàng khác trả 404.
+  /orders/{id}/payment-retry:
+    parameters:
+    - $ref: '#/components/parameters/IdPath'
+    post:
+      tags:
+      - Payments
+      summary: Tạo lần thanh toán mới cho đơn PENDING chưa hết hạn
+      operationId: retryPayment
+      x-roles:
+      - CUSTOMER
+      security:
+      - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - paymentGateway
+              properties:
+                paymentGateway:
+                  type: string
+                  enum:
+                  - VNPAY
+                  - MOMO
+      responses:
+        '200':
+          description: Trả về URL thanh toán mới
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentRedirect'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /orders/{id}/cancel:
+    parameters:
+    - $ref: '#/components/parameters/IdPath'
+    post:
+      tags:
+      - Orders
+      summary: Khách hàng hủy đơn PENDING của chính mình và giải phóng tồn kho đã giữ
+      description: Chỉ cho phép hủy khi order thuộc req.currentUser.userId và trạng thái hiện tại là PENDING; giải
+        phóng tồn kho bằng releaseStock trong cùng transaction.
+      operationId: cancelCustomerOrder
+      x-roles:
+      - CUSTOMER
+      security:
+      - sessionCookie: []
+      responses:
+        '200':
+          description: Đơn hàng đã được hủy
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /orders/{id}/tracking:
+    parameters:
+    - $ref: '#/components/parameters/IdPath'
+    get:
+      tags:
+      - Orders
+      summary: Theo dõi trạng thái đơn hàng và thông tin vận chuyển
+      description: 'Chỉ truy vấn order của req.currentUser.userId; order của khách hàng khác trả 404.
+
+        Người dùng được xác định duy nhất từ req.currentUser.userId; không nhận userId từ body/query. Tài nguyên
+        thuộc khách hàng khác được trả 404.'
+      operationId: trackCustomerOrder
+      x-roles:
+      - CUSTOMER
+      security:
+      - sessionCookie: []
+      responses:
+        '200':
+          description: Trạng thái đơn hàng và thông tin shipment
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderTracking'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /payments/{id}/status:
+    get:
+      tags:
+      - Payments
+      summary: Lấy trạng thái thanh toán được gọi từ frontend /payment/result
+      description: 'Provider redirect trình duyệt trực tiếp về frontend /payment/result; trang này gọi endpoint
+        để lấy trạng thái đã xác minh từ backend. Browser redirect không tự xác nhận thanh toán. Chỉ trả dữ liệu
+        nếu payment thuộc req.currentUser.userId; nếu không tìm thấy hoặc không thuộc người dùng thì trả 404.
+
+        Người dùng được xác định duy nhất từ req.currentUser.userId; không nhận userId từ body/query. Tài nguyên
+        thuộc khách hàng khác được trả 404.'
+      operationId: getPaymentStatus
+      x-roles:
+      - CUSTOMER
+      security:
+      - sessionCookie: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        description: Merchant transaction reference được tạo và lưu trước khi redirect.
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Trạng thái payment và order đã được lưu ở backend
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentStatus'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /payments/vnpay/ipn:
+    get:
+      tags:
+      - Payments
+      summary: VNPay server-to-server IPN; xác minh chữ ký trước khi cập nhật payment
+      description: Endpoint IPN công khai cho provider; xác minh chữ ký, số tiền và tham chiếu trước khi cập nhật
+        payment/order. Không dùng browser return thay thế IPN.
+      operationId: vnpayIpn
+      x-roles:
+      - GUEST
+      security: []
+      parameters:
+      - name: vnp_TxnRef
+        in: query
+        required: true
+        schema:
+          type: string
+      - name: vnp_Amount
+        in: query
+        required: true
+        schema:
+          type: string
+      - name: vnp_ResponseCode
+        in: query
+        required: true
+        schema:
+          type: string
+      - name: vnp_TransactionStatus
+        in: query
+        required: true
+        schema:
+          type: string
+      - name: vnp_SecureHash
+        in: query
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: VNPay acknowledgement gồm RspCode và Message
+  /payments/momo/ipn:
+    post:
+      tags:
+      - Payments
+      summary: MoMo server-to-server IPN; xác minh HMAC trước khi cập nhật payment
+      description: Endpoint IPN công khai cho provider; xác minh HMAC, số tiền và tham chiếu trước khi cập nhật
+        payment/order. Không dùng browser return thay thế IPN.
+      operationId: momoIpn
+      x-roles:
+      - GUEST
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - partnerCode
+              - orderId
+              - requestId
+              - amount
+              - resultCode
+              - signature
+              properties:
+                partnerCode:
+                  type: string
+                orderId:
+                  type: string
+                requestId:
+                  type: string
+                amount:
+                  type: integer
+                  minimum: 0
+                resultCode:
+                  type: integer
+                transId:
+                  type: integer
+                message:
+                  type: string
+                signature:
+                  type: string
+      responses:
+        '204':
+          description: IPN được xác minh và xử lý idempotently
+        '400':
+          $ref: '#/components/responses/BadRequest'
+  /admin/orders:
+    get:
+      tags:
+      - Orders
+      summary: Nhân viên/Admin xem danh sách đơn hàng cần xử lý
+      operationId: getAdminOrders
+      x-roles:
+      - STAFF
+      - ADMIN
+      security:
+      - sessionCookie: []
+      parameters:
+      - name: status
+        in: query
+        schema:
+          $ref: '#/components/schemas/OrderStatus'
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Danh sách đơn hàng có phân trang
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderPage'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /admin/orders/{id}:
+    parameters:
+    - $ref: '#/components/parameters/IdPath'
+    get:
+      tags:
+      - Orders
+      summary: Xem chi tiết đơn hàng để xử lý
+      operationId: getAdminOrder
+      x-roles:
+      - STAFF
+      - ADMIN
+      security:
+      - sessionCookie: []
+      responses:
+        '200':
+          description: Chi tiết order, payment và shipment
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderDetail'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /admin/orders/{id}/status:
+    parameters:
+    - $ref: '#/components/parameters/IdPath'
+    patch:
+      tags:
+      - Orders
+      summary: Cập nhật trạng thái đơn hàng theo state transition hợp lệ
+      description: 'Staff/Admin chỉ được chuyển CONFIRMED → SHIPPING → DELIVERED. Trạng thái CANCELLED
+
+        chỉ hợp lệ khi order hiện tại là PENDING; không được hủy order đã CONFIRMED/SHIPPING.
+
+        Khi chuyển CONFIRMED → SHIPPING, tạo shipment trong cùng transaction.
+
+        '
+      operationId: updateOrderStatus
+      x-roles:
+      - STAFF
+      - ADMIN
+      security:
+      - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - status
+              properties:
+                status:
+                  type: string
+                  enum:
+                  - SHIPPING
+                  - DELIVERED
+                  - CANCELLED
+                cancellationReason:
+                  type:
+                  - string
+                  - 'null'
+                  maxLength: 500
+                carrier:
+                  type:
+                  - string
+                  - 'null'
+                  maxLength: 100
+                trackingNumber:
+                  type:
+                  - string
+                  - 'null'
+                  maxLength: 150
+                estimatedDelivery:
+                  type:
+                  - string
+                  - 'null'
+                  format: date-time
+      responses:
+        '200':
+          description: Trạng thái đơn hàng đã được cập nhật
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderDetail'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /admin/orders/{id}/shipment:
+    parameters:
+    - $ref: '#/components/parameters/IdPath'
+    patch:
+      tags:
+      - Orders
+      summary: Cập nhật mã vận đơn và thông tin theo dõi shipment
+      operationId: updateShipmentTracking
+      x-roles:
+      - STAFF
+      - ADMIN
+      security:
+      - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                carrier:
+                  type:
+                  - string
+                  - 'null'
+                  maxLength: 100
+                trackingNumber:
+                  type:
+                  - string
+                  - 'null'
+                  maxLength: 150
+                deliveryStatus:
+                  type:
+                  - string
+                  - 'null'
+                  enum:
+                  - SHIPPED
+                  - IN_TRANSIT
+                  - DELIVERY_FAILED
+                  - DELIVERED
+                estimatedDelivery:
+                  type:
+                  - string
+                  - 'null'
+                  format: date-time
+      responses:
+        '200':
+          description: Thông tin shipment đã được cập nhật
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Shipment'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
 
   # ===== Reviews (U9) · Lê Hoàng Việt =====
   # Bản nháp do leader soạn (CP1), Lê Hoàng Việt kiểm tra và nhận lại.
@@ -1178,6 +1917,291 @@ components:
         availableQuantity: { type: integer, example: 23 }
         updatedAt: { type: string, format: date-time }
 
+    Cart:
+      type: object
+      required:
+      - cartId
+      - subtotal
+      - items
+      properties:
+        cartId:
+          type:
+          - integer
+          - 'null'
+        subtotal:
+          $ref: '#/components/schemas/Money'
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/CartItem'
+    CartItem:
+      type: object
+      required:
+      - cartItemId
+      - variantId
+      - quantity
+      - unitPrice
+      - lineTotal
+      properties:
+        cartItemId:
+          type: integer
+        variantId:
+          type: integer
+        quantity:
+          type: integer
+          minimum: 1
+        unitPrice:
+          $ref: '#/components/schemas/Money'
+        lineTotal:
+          $ref: '#/components/schemas/Money'
+        productName:
+          type: string
+        size:
+          type:
+          - string
+          - 'null'
+        color:
+          type:
+          - string
+          - 'null'
+        availableQuantity:
+          type: integer
+          minimum: 0
+    CheckoutResult:
+      type: object
+      required:
+      - order
+      - paymentUrl
+      properties:
+        order:
+          $ref: '#/components/schemas/Order'
+        paymentUrl:
+          type: string
+          format: uri
+        resultPage:
+          type: string
+          format: uri
+          description: Frontend result route /payment/result.
+    PaymentRedirect:
+      type: object
+      required:
+      - paymentUrl
+      - merchantTransactionRef
+      properties:
+        paymentUrl:
+          type: string
+          format: uri
+        merchantTransactionRef:
+          type: string
+    Order:
+      type: object
+      required:
+      - orderId
+      - orderStatus
+      - paymentStatus
+      - subtotal
+      - discountAmount
+      - shippingFee
+      - totalAmount
+      properties:
+        orderId:
+          type: integer
+        userId:
+          type: integer
+        recipientName:
+          type: string
+        shippingAddress:
+          type: string
+        contactPhone:
+          type: string
+          maxLength: 20
+        deliveryNote:
+          type:
+          - string
+          - 'null'
+          maxLength: 500
+          description: Ghi chú cho người giao hàng, không bắt buộc (cột orders.delivery_note)
+        orderStatus:
+          $ref: '#/components/schemas/OrderStatus'
+        paymentStatus:
+          type: string
+          enum:
+          - PENDING
+          - SUCCESS
+          - FAILED
+        subtotal:
+          $ref: '#/components/schemas/Money'
+        discountAmount:
+          $ref: '#/components/schemas/Money'
+        shippingFee:
+          $ref: '#/components/schemas/Money'
+        totalAmount:
+          $ref: '#/components/schemas/Money'
+        expiresAt:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          description: Hết hạn giữ hàng, bằng thời điểm tạo + 15 phút (ORDER_EXPIRE_MINUTES); quá hạn đơn PENDING tự huỷ
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    OrderItem:
+      type: object
+      properties:
+        orderItemId:
+          type: integer
+        variantId:
+          type: integer
+        productName:
+          type: string
+        size:
+          type:
+          - string
+          - 'null'
+        color:
+          type:
+          - string
+          - 'null'
+        quantity:
+          type: integer
+          minimum: 1
+        unitPrice:
+          $ref: '#/components/schemas/Money'
+        lineTotal:
+          $ref: '#/components/schemas/Money'
+    Payment:
+      type: object
+      properties:
+        paymentId:
+          type: integer
+        paymentGateway:
+          type: string
+          enum:
+          - VNPAY
+          - MOMO
+        paymentStatus:
+          type: string
+          enum:
+          - PENDING
+          - SUCCESS
+          - FAILED
+        merchantTransactionRef:
+          type: string
+        providerTransactionRef:
+          type:
+          - string
+          - 'null'
+        amount:
+          $ref: '#/components/schemas/Money'
+        createdAt:
+          type: string
+          format: date-time
+        paidAt:
+          type:
+          - string
+          - 'null'
+          format: date-time
+    Shipment:
+      type: object
+      properties:
+        shipmentId:
+          type: integer
+        carrier:
+          type:
+          - string
+          - 'null'
+        trackingNumber:
+          type:
+          - string
+          - 'null'
+        deliveryStatus:
+          type:
+          - string
+          - 'null'
+          enum:
+          - SHIPPED
+          - IN_TRANSIT
+          - DELIVERY_FAILED
+          - DELIVERED
+        estimatedDelivery:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        deliveredAt:
+          type:
+          - string
+          - 'null'
+          format: date-time
+    OrderDetail:
+      allOf:
+      - $ref: '#/components/schemas/Order'
+      - type: object
+        properties:
+          items:
+            type: array
+            items:
+              $ref: '#/components/schemas/OrderItem'
+          payments:
+            type: array
+            items:
+              $ref: '#/components/schemas/Payment'
+          shipment:
+            oneOf:
+            - $ref: '#/components/schemas/Shipment'
+            - type: 'null'
+    OrderTracking:
+      type: object
+      required:
+      - order
+      - shipment
+      properties:
+        order:
+          $ref: '#/components/schemas/Order'
+        shipment:
+          oneOf:
+          - $ref: '#/components/schemas/Shipment'
+          - type: 'null'
+    PaymentStatus:
+      type: object
+      required:
+      - merchantTransactionRef
+      - paymentStatus
+      - orderStatus
+      properties:
+        merchantTransactionRef:
+          type: string
+        paymentStatus:
+          type: string
+          enum:
+          - PENDING
+          - SUCCESS
+          - FAILED
+        orderStatus:
+          $ref: '#/components/schemas/OrderStatus'
+        providerTransactionRef:
+          type:
+          - string
+          - 'null'
+        amount:
+          $ref: '#/components/schemas/Money'
+    OrderPage:
+      type: object
+      required:
+      - items
+      - meta
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Order'
+        meta:
+          $ref: '#/components/schemas/PageMeta'
+
     Review:
       type: object
       required: [reviewId, productId, rating, authorName, createdAt]
@@ -1349,22 +2373,33 @@ components:
         application/json:
           schema: { $ref: '#/components/schemas/ErrorResponse' }
     Unauthorized:
-      description: Chưa đăng nhập hoặc session đã hết hạn
+      description: Chưa xác thực (UNAUTHENTICATED) hoặc session đã hết hạn (SESSION_EXPIRED); HTTP 401.
       content:
         application/json:
-          schema: { $ref: '#/components/schemas/ErrorResponse' }
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            error:
+              code: UNAUTHENTICATED
+              message: Yêu cầu đăng nhập hoặc session không còn hợp lệ
     Forbidden:
-      description: Đã đăng nhập nhưng role không được phép
+      description: Đã đăng nhập nhưng không đủ quyền/role; HTTP 403 với error.code FORBIDDEN.
       content:
         application/json:
-          schema: { $ref: '#/components/schemas/ErrorResponse' }
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            error:
+              code: FORBIDDEN
+              message: Bạn không có quyền thực hiện thao tác này
     NotFound:
       description: Không tìm thấy tài nguyên
       content:
         application/json:
           schema: { $ref: '#/components/schemas/ErrorResponse' }
     Conflict:
-      description: Xung đột dữ liệu (trùng email, hết hàng, sai trạng thái)
+      description: Xung đột dữ liệu (trùng email, trùng yêu cầu, hết hàng, sai trạng thái).
       content:
         application/json:
-          schema: { $ref: '#/components/schemas/ErrorResponse' }
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
