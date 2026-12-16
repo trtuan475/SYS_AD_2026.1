@@ -1,0 +1,94 @@
+sequenceDiagram
+    autonumber
+    actor Customer as Khách hàng
+    participant FE as React CheckoutPage
+    participant OC as C_OrderController
+    participant Auth as Middleware TV1
+    participant Cart as M_ShoppingCart / MySQL
+    participant Variant as M_ProductVariant
+    participant Promo as TV4 Promotion
+    participant Stock as TV2 Inventory
+    participant Order as M_Order / MySQL
+    participant OrderItem as M_OrderItem
+    participant Payment as M_Payment / MySQL
+    participant Gateway as VNPay hoặc MoMo
+    participant IPN as Payment IPN Controller
+    participant Status as API tra cứu trạng thái
+
+    Customer->>FE: Nhập thông tin giao hàng, chọn gateway
+    FE->>OC: checkout(details, gateway, idempotencyKey)
+    OC->>Auth: requireAuth + requireRole(CUSTOMER)
+    Auth-->>OC: req.user.user_id
+
+    OC->>Cart: getCart(user_id)
+    Cart-->>OC: Danh sách cart item
+    OC->>Variant: checkProductAvailability(items)
+    Variant-->>OC: Kết quả tồn kho
+
+    alt Giỏ rỗng hoặc tồn kho không đủ
+        OC-->>FE: Trả lỗi validation / stock
+        FE-->>Customer: Hiển thị lỗi, không tạo đơn
+    else Dữ liệu hợp lệ
+        opt Khách nhập mã giảm giá
+            OC->>Promo: validatePromotion(connection, code, {items, subtotal})
+            Promo-->>OC: promotion_id + discount_amount hoặc null
+        end
+
+        rect rgb(235, 245, 255)
+            Note over OC,Payment: Transaction tạo đơn
+            OC->>Order: BEGIN + createPendingOrder(details, totals)
+            Order-->>OC: order_id, total_amount, PENDING
+            OC->>OrderItem: Lưu snapshot sản phẩm, số lượng, unit_price
+            OC->>Stock: reserveStock(connection, items)
+            Stock-->>OC: Đã giữ hàng
+            OC->>Payment: createPaymentAttempt(order_id, gateway, merchant_transaction_ref)
+            Payment-->>OC: payment_id, PENDING
+            OC->>Order: COMMIT
+        end
+
+        OC->>Gateway: Tạo yêu cầu thanh toán có chữ ký
+        Gateway-->>OC: redirect_url / lỗi khởi tạo
+        OC-->>FE: order + redirect_url
+        FE->>Gateway: Chuyển trình duyệt sang trang thanh toán
+        Customer->>Gateway: Xác nhận hoặc hủy thanh toán
+
+        par Luồng trình duyệt
+            Gateway-->>FE: Return URL (chỉ điều hướng)
+            FE->>Status: GET trạng thái theo order/merchant ref
+            Status->>Auth: Xác thực khách và kiểm tra quyền sở hữu
+            Auth-->>Status: user_id
+            Status-->>FE: Trạng thái payment/order đã lưu
+            FE-->>Customer: Hiển thị đang xử lý / thành công / thất bại
+        and Luồng server-to-server
+            Gateway->>IPN: Gửi IPN có chữ ký
+            IPN->>IPN: Xác minh chữ ký, gateway, reference, amount, result
+            alt Callback không hợp lệ
+                IPN-->>Gateway: Từ chối / ACK lỗi theo chuẩn provider
+            else Callback hợp lệ
+                IPN->>Payment: BEGIN + khóa payment và kiểm tra idempotency
+                alt Payment đã SUCCESS hoặc callback trùng
+                    IPN->>Payment: Không ghi nhận side effect lần hai
+                    IPN-->>Gateway: ACK callback đã xử lý
+                else Kết quả thanh toán thành công và order còn PENDING
+                    IPN->>Payment: savePayment(SUCCESS, provider refs)
+                    IPN->>Order: confirmOrder(order_id)
+                    IPN->>Stock: commitReservedStock(connection, items)
+                    IPN->>Cart: clearCart(user_id)
+                    IPN->>Payment: COMMIT
+                    IPN-->>Gateway: ACK thành công
+                else Kết quả thanh toán thất bại
+                    IPN->>Payment: savePayment(FAILED, provider refs)
+                    Note over IPN,Order: Order vẫn PENDING để khách có thể thử lại<br/>trước thời điểm hết hạn
+                    IPN->>Payment: COMMIT
+                    IPN-->>Gateway: ACK thất bại
+                else Thành công đến muộn sau khi order đã CANCELLED/hết hạn
+                    IPN->>Payment: Ghi nhận kết quả để đối soát
+                    Note over IPN,Order: Không xác nhận lại order, không commit kho lần nữa
+                    IPN->>Payment: COMMIT
+                    IPN-->>Gateway: ACK và chuyển đối soát
+                end
+            end
+        end
+    end
+
+    Note over OC,IPN: Timeout: worker hủy order PENDING sau khi kiểm tra điều kiện hết hạn<br/>và gọi releaseReservedStock trong transaction.
