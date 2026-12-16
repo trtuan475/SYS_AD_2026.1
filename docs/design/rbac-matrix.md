@@ -46,6 +46,7 @@ Quy tắc lỗi (theo Q3): chưa đăng nhập hoặc session hết hạn trả 
 | `POST /auth/logout` | Trần Quốc Tuấn | ✅ | ✅ | ✅ | ✅ | Không có session vẫn trả 204 |
 | `GET /users/me` | Trần Quốc Tuấn | ❌ 401 | ✅ | ✅ | ✅ | Chỉ hồ sơ của chính mình |
 | `PUT /users/me` | Trần Quốc Tuấn | ❌ 401 | ✅ | ✅ | ✅ | Chỉ hồ sơ của chính mình; không đổi được username, email, role, status |
+| `POST /users/me/avatar` | Trần Quốc Tuấn | ❌ 401 | ✅ | ✅ | ✅ | Chỉ ảnh của chính mình; JPG, PNG, WEBP ≤ 2 MB |
 | | Trần Ngọc Tuấn | | | | | |
 | | Nguyễn Thế Châu | | | | | |
 | | Lê Hoàng Việt | | | | | |

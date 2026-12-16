@@ -9,7 +9,7 @@ Mọi module dùng chung phần này. Ai cần biết "người đang gọi API 
 ## 1. Mật khẩu
 
 - Hash bằng **bcrypt, cost 10** (thư viện `bcrypt`). Chỉ lưu `password_hash`, không bao giờ trả về API hay ghi log.
-- Quy tắc: 8–72 ký tự, có ít nhất 1 chữ và 1 số. Giới hạn 72 vì bcrypt bỏ qua phần sau byte thứ 72.
+- Quy tắc (mục 4.4.2.2): 8–72 ký tự, có ít nhất 1 chữ hoa, 1 chữ thường và 1 chữ số. Giới hạn 72 vì bcrypt bỏ qua phần sau byte thứ 72.
 - Đăng nhập sai không nói rõ sai username hay sai mật khẩu: luôn trả `401 INVALID_CREDENTIALS`.
 - Tài khoản `INACTIVE` nhập đúng mật khẩu thì trả `403 ACCOUNT_INACTIVE`. Sai mật khẩu vẫn trả 401 như thường.
 
@@ -111,9 +111,10 @@ File `backend/db/seeds/001_auth_seed.sql`, chỉ dùng cho môi trường dev. M
 
 | username | role |
 |---|---|
-| `customer1` | CUSTOMER |
+| `customer1` (email `customer1@test.vn`) | CUSTOMER |
 | `staff1` | STAFF |
 | `admin1` | ADMIN |
+| `customer2` | CUSTOMER, `status = 'INACTIVE'` (để test tài khoản bị khoá, TC-U2-04) |
 
 ## 7. Ngoài phạm vi bản này
 

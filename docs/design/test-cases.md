@@ -15,10 +15,10 @@
 
 | Use case | Người phụ trách | Số test case | Đã đủ Chính + Lỗi |
 |---|---|:--:|:--:|
-| U1 Register | Trần Quốc Tuấn | | ☐ |
-| U2 Log in | Trần Quốc Tuấn | | ☐ |
-| U3 Log out | Trần Quốc Tuấn | | ☐ |
-| U4 Update profile | Trần Quốc Tuấn | | ☐ |
+| U1 Register | Trần Quốc Tuấn | 7 | ☑ |
+| U2 Log in | Trần Quốc Tuấn | 10 | ☑ |
+| U3 Log out | Trần Quốc Tuấn | 6 | ☑ |
+| U4 Update profile | Trần Quốc Tuấn | 7 | ☑ |
 | U5 Browse and search product | Trần Ngọc Tuấn | | ☐ |
 | U6 Manage shopping cart | Nguyễn Thế Châu | 4 | ☑ |
 | U7 Place order and make payment | Nguyễn Thế Châu | 6 | ☑ |
@@ -38,9 +38,13 @@
 
 | Mã | Loại | Mức độ | Tiền điều kiện | Các bước | Dữ liệu | Kết quả mong đợi | Kết quả |
 |---|---|---|---|---|---|---|---|
-| TC-U1-01 | Chính | Critical | Email chưa đăng ký | 1. Vào `/register`<br>2. Nhập thông tin hợp lệ<br>3. Bấm Đăng ký | email `new@test.vn`, mật khẩu `Abc@12345` | Tạo tài khoản role CUSTOMER, mật khẩu lưu dạng hash; hiện thông báo thành công và chuyển tới `/login` | |
-| TC-U1-02 | Lỗi | High | Email đã tồn tại | Đăng ký với email đã có | email `customer@test.vn` | Báo lỗi email đã được dùng (409 `EMAIL_TAKEN`), không tạo tài khoản | |
-| TC-U1-03 | Lỗi | Medium | — | Bỏ trống trường bắt buộc hoặc nhập email sai định dạng | email `abc` | Báo lỗi tại từng trường (400), không gửi request tạo tài khoản | |
+| TC-U1-01 | Chính | Critical | Chưa có tài khoản với email, username này | 1. Vào `/register`<br>2. Nhập thông tin hợp lệ<br>3. Bấm Đăng ký | username `newuser01`, email `new@test.vn`, mật khẩu `Abc12345`, nhập lại `Abc12345` | 201. Tạo tài khoản role `CUSTOMER`, status `ACTIVE`; `password_hash` bắt đầu bằng `$2b$` (bcrypt), không chứa mật khẩu gốc. Hiện toast thành công, chuyển tới `/login`, ô đăng nhập điền sẵn email | |
+| TC-U1-02 | Lỗi | High | Đã có tài khoản email `customer1@test.vn` | Đăng ký với email đã có, viết hoa khác đi | email `Customer1@Test.VN` | 409 `EMAIL_TAKEN`; lỗi hiện dưới ô email; không tạo tài khoản | |
+| TC-U1-03 | Lỗi | High | Đã có username `customer1` | Đăng ký với username đã có | username `customer1`, email mới | 409 `USERNAME_TAKEN`; lỗi hiện dưới ô username; không tạo tài khoản | |
+| TC-U1-04 | Lỗi | Medium | — | Bỏ trống một trường bắt buộc, hoặc nhập email sai định dạng, rồi bấm Đăng ký | email `abc`; username trống | Báo lỗi ngay tại từng trường; không gửi request (kiểm tra trong tab Network) | |
+| TC-U1-05 | Lỗi | Medium | — | Nhập mật khẩu không đủ điều kiện, hoặc ô nhập lại không khớp | `abcdefgh` (thiếu hoa, số); `Abc1234` (7 ký tự); nhập lại `Abc12346` | `PasswordRuleHint` đánh ✗ điều kiện còn thiếu; lỗi "Mật khẩu nhập lại không khớp"; không gửi request | |
+| TC-U1-06 | NFR | Critical | — | Gọi thẳng `POST /api/v1/auth/register` (bỏ qua frontend) với dữ liệu sai | username `a b`, mật khẩu `123` | 400 `VALIDATION_ERROR`, `details` có lỗi `username` và `password`: server tự kiểm tra, không dựa vào frontend | |
+| TC-U1-07 | Quyền | Critical | — | Gọi thẳng API đăng ký, thêm trường `role` và `status` vào body | `{ ..., "role": "ADMIN", "status": "INACTIVE" }` | 201 nhưng tài khoản tạo ra vẫn là `CUSTOMER`, `ACTIVE`: không ai tự đăng ký thành Admin được | |
 
 ## U2: Log in
 
@@ -48,8 +52,16 @@
 
 | Mã | Loại | Mức độ | Tiền điều kiện | Các bước | Dữ liệu | Kết quả mong đợi | Kết quả |
 |---|---|---|---|---|---|---|---|
-| TC-U2-01 | Chính | | | | | | |
-| TC-U2-02 | Lỗi | | | | | | |
+| TC-U2-01 | Chính | Critical | Có tài khoản seed `customer1`, `staff1`, `admin1` (mật khẩu trong `backend/.env.example`) | 1. Vào `/login`<br>2. Nhập email và mật khẩu đúng<br>3. Bấm Đăng nhập | `customer1@test.vn` / mật khẩu đúng | 200; cookie `sid` có `HttpOnly`, `SameSite=Lax`; có 1 dòng `user_session` `ACTIVE`, hết hạn sau 30 phút; chuyển tới `/`; Header hiện tên người dùng và giỏ hàng | |
+| TC-U2-02 | Chính | High | Có tài khoản seed `customer1`, `staff1`, `admin1` (mật khẩu trong `backend/.env.example`) | Đăng nhập bằng username của Staff, rồi của Admin | `staff1`, `admin1` | Staff vào `/manage/orders`, Admin vào `/manage/reports`; không hiện `CartLink` | |
+| TC-U2-03 | Lỗi | Critical | Có tài khoản seed `customer1`, `staff1`, `admin1` (mật khẩu trong `backend/.env.example`) | Đăng nhập sai mật khẩu; lần sau dùng username không tồn tại | `customer1` / `Wrong123`; `khongtontai` / `Abc12345` | Cả hai trả cùng 401 `INVALID_CREDENTIALS` và cùng thông báo (không lộ tài khoản có tồn tại không); ô mật khẩu bị xoá, giữ ô tên đăng nhập; không tạo session | |
+| TC-U2-04 | Lỗi | High | Tài khoản `customer2` có `status = 'INACTIVE'` | Đăng nhập với mật khẩu đúng | `customer2` / mật khẩu đúng | 403 `ACCOUNT_INACTIVE`, thông báo "Tài khoản đã bị khoá"; không tạo session | |
+| TC-U2-05 | Lỗi | Medium | — | Bấm Đăng nhập khi một hoặc cả hai ô trống (hoặc chỉ có dấu cách) | identifier `   ` | Báo lỗi tại ô trống; không gửi request | |
+| TC-U2-06 | Chính | High | Guest, giỏ hàng trống | 1. Mở `/checkout`<br>2. Bị chuyển tới `/login?redirect=/checkout`<br>3. Đăng nhập bằng Customer | `customer1` | Sau khi đăng nhập quay lại đúng `/checkout` | |
+| TC-U2-07 | NFR | Critical | Guest | Mở `/login?redirect=//evil.example` rồi đăng nhập | `redirect=//evil.example`, `redirect=https://evil.example` | Không chuyển sang trang ngoài; về `/` (chống open redirect) | |
+| TC-U2-08 | NFR | Critical | Đã đăng nhập Customer | 1. Xem bảng `user_session`<br>2. Xem response của `/auth/login` và `/users/me` | — | `session_id` là chuỗi hex 64 ký tự, khác giá trị cookie `sid` (DB chỉ lưu SHA-256); không response nào có `passwordHash` | |
+| TC-U2-09 | Lỗi | High | Đã đăng nhập Customer | 1. Sửa `expiry_time` của session thành quá khứ (giả lập 30 phút không hoạt động)<br>2. Bấm vào một trang cần đăng nhập | — | API trả 401 `SESSION_EXPIRED`; session chuyển `EXPIRED`; frontend về `/login` với thông báo "Phiên đăng nhập đã hết hạn" | |
+| TC-U2-10 | Chính | Medium | Đã đăng nhập Customer | Gọi `GET /users/me` lúc 0 phút, 20 phút, rồi 45 phút sau khi đăng nhập | — | Cả 3 lần đều 200: mỗi lần hoạt động đẩy hạn session thêm 30 phút | |
 
 ## U3: Log out
 
@@ -57,8 +69,12 @@
 
 | Mã | Loại | Mức độ | Tiền điều kiện | Các bước | Dữ liệu | Kết quả mong đợi | Kết quả |
 |---|---|---|---|---|---|---|---|
-| TC-U3-01 | Chính | | | | | | |
-| TC-U3-02 | Lỗi | | | | | | |
+| TC-U3-01 | Chính | Critical | Đã đăng nhập Customer | 1. Mở menu tài khoản, chọn Đăng xuất<br>2. Bấm "Đăng xuất" trong hộp thoại | — | 204; session chuyển `INVALIDATED`; cookie `sid` bị xoá; chuyển tới `/login`; Header về trạng thái Guest; toast "Đã đăng xuất" | |
+| TC-U3-02 | Lỗi | Medium | Đã đăng nhập | Mở hộp thoại Đăng xuất, bấm "Huỷ" (lần sau nhấn Esc) | — | Hộp thoại đóng, vẫn ở trang cũ, vẫn đăng nhập; không gọi API logout | |
+| TC-U3-03 | NFR | Critical | Đã đăng nhập; chép lại giá trị cookie `sid` trước khi đăng xuất | 1. Đăng xuất<br>2. Gọi `GET /api/v1/users/me` kèm cookie `sid` cũ (curl) | cookie `sid` cũ | 401: session đã huỷ ở server, cookie cũ không dùng lại được | |
+| TC-U3-04 | Chính | Medium | Cùng tài khoản đăng nhập ở 2 trình duyệt A và B | Đăng xuất ở A | — | A về `/login`; B vẫn dùng bình thường (chỉ huỷ session của A) | |
+| TC-U3-05 | Lỗi | Medium | Đã đăng nhập | Tắt mạng (DevTools Offline), bấm "Đăng xuất" | — | Hộp thoại vẫn mở, báo "Không đăng xuất được, thử lại"; frontend vẫn coi là đang đăng nhập | |
+| TC-U3-06 | Lỗi | Low | Guest, không có cookie `sid` | Gọi thẳng `POST /api/v1/auth/logout` | — | 204, không lỗi | |
 
 ## U4: Update profile
 
@@ -66,8 +82,13 @@
 
 | Mã | Loại | Mức độ | Tiền điều kiện | Các bước | Dữ liệu | Kết quả mong đợi | Kết quả |
 |---|---|---|---|---|---|---|---|
-| TC-U4-01 | Chính | | | | | | |
-| TC-U4-02 | Lỗi | | | | | | |
+| TC-U4-01 | Chính | High | Đã đăng nhập Customer | 1. Menu tài khoản → Hồ sơ<br>2. Sửa họ tên, số điện thoại, địa chỉ<br>3. Bấm Lưu thay đổi | `Nguyễn Văn A`, `0912345678`, `1 Đại Cồ Việt, Hà Nội` | Form hiện đúng dữ liệu cũ khi mở; 200; DB cập nhật, `updated_at` đổi; tên mới hiện trên Header; toast "Đã lưu thay đổi" | |
+| TC-U4-02 | Lỗi | High | Đang ở `/profile` | Nhập dữ liệu sai rồi bấm Lưu | họ tên `A`; số điện thoại `12345`; địa chỉ 501 ký tự | Lỗi hiện tại từng trường; không gửi request; dữ liệu trong DB không đổi | |
+| TC-U4-03 | Chính | Medium | Đang ở `/profile` | Bấm "Đổi ảnh", chọn ảnh hợp lệ | `avatar.png` 500 KB | 200; ảnh mới hiện ở trang hồ sơ và Header; `user.avatar` trỏ tới file mới | |
+| TC-U4-04 | Lỗi | Medium | Đang ở `/profile` | Chọn file sai loại hoặc quá lớn; lần sau gọi thẳng API với file `.exe` đổi đuôi thành `.png` | `anh.gif`; `anh.jpg` 3 MB; `virus.png` (thực chất là .exe) | Frontend báo lỗi, không gửi với 2 file đầu; API trả 400 `INVALID_FILE_TYPE` với file thứ ba; ảnh cũ giữ nguyên | |
+| TC-U4-05 | Quyền | Critical | Đã đăng nhập Customer A (userId 5); có Customer B (userId 6) | Gọi thẳng `PUT /api/v1/users/me` kèm thêm `userId`, `email`, `role` | `{ "fullName": "Test", "userId": 6, "email": "x@x.vn", "role": "ADMIN" }` | 200 nhưng chỉ hồ sơ của A đổi họ tên; email, role của A giữ nguyên; hồ sơ B không đổi | |
+| TC-U4-06 | Quyền | High | Guest | Mở `/profile`; gọi thẳng `GET /api/v1/users/me` | — | Trang chuyển tới `/login?redirect=/profile`; API trả 401 `UNAUTHENTICATED` | |
+| TC-U4-07 | Lỗi | Low | Đang ở `/profile` | Thử sửa ô email; không đổi gì rồi xem nút Lưu | — | Ô email chỉ đọc, có chú thích "Không thể thay đổi"; nút Lưu bị khoá khi chưa sửa gì | |
 
 ## U5: Browse and search product
 
