@@ -1,0 +1,510 @@
+openapi: 3.1.0
+info:
+  title: Online Clothing Shop API
+  version: 0.1.0
+  description: |
+    API của hệ thống Online Clothing Shop Management System.
+
+    Quy ước chung (xem docs/conventions.md):
+    - Mọi endpoint nằm dưới /api/v1. JSON dùng camelCase, tiền là số nguyên VND, thời gian là ISO 8601.
+    - Lỗi luôn theo schema ErrorResponse.
+    - Mỗi endpoint ghi rõ role được phép trong `x-roles` (GUEST, CUSTOMER, STAFF, ADMIN).
+
+    Cách điền: mỗi thành viên thêm endpoint của module mình vào đúng khu vực đánh dấu bên dưới,
+    dùng lại các schema và response chung trong `components`. Mở PR riêng cho phần của mình.
+servers:
+  - url: http://localhost:4000/api/v1
+    description: Local (docker compose)
+
+tags:
+  - name: Health
+  - name: Auth
+    description: U1–U4 · Trần Quốc Tuấn
+  - name: Products
+    description: U5, A1 · Trần Ngọc Tuấn
+  - name: Inventory
+    description: A2 · Trần Ngọc Tuấn
+  - name: Cart
+    description: U6 · Nguyễn Thế Châu
+  - name: Orders
+    description: U7, U8, A3 · Nguyễn Thế Châu
+  - name: Reviews
+    description: U9 · Lê Hoàng Việt
+  - name: Promotions
+    description: A4 · Lê Hoàng Việt
+  - name: Reports
+    description: A5 · Lê Hoàng Việt
+  - name: TryOn
+    description: U10 · Phan Hoàng Quân
+  - name: Recommendations
+    description: U11 · Phan Hoàng Quân
+
+paths:
+  /health:
+    get:
+      tags: [Health]
+      summary: Kiểm tra backend đang chạy
+      x-roles: [GUEST]
+      responses:
+        '200':
+          description: Backend đang chạy
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: string, example: ok }
+                  service: { type: string, example: clothing-shop-backend }
+
+  /health/db:
+    get:
+      tags: [Health]
+      summary: Kiểm tra kết nối database
+      x-roles: [GUEST]
+      responses:
+        '200':
+          description: Database kết nối được
+        '503':
+          description: Database không kết nối được
+
+  # ===== Auth (U1–U4) · Trần Quốc Tuấn =====
+  # POST /auth/register, POST /auth/login, POST /auth/logout, GET/PUT /users/me
+
+  # ===== Products, Categories (U5, A1) · Trần Ngọc Tuấn =====
+
+  # ===== Inventory (A2) · Trần Ngọc Tuấn =====
+
+  # ===== Products, Categories (U5, A1) · Trần Ngọc Tuấn =====
+  /categories:
+    get:
+      tags: [Products]
+      summary: Lấy danh sách danh mục đang hoạt động (U5)
+      x-roles: [GUEST, CUSTOMER, STAFF, ADMIN]
+      responses:
+        '200':
+          description: Danh sách danh mục
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/Category' }
+    post:
+      tags: [Products]
+      summary: Tạo danh mục mới (A1)
+      x-roles: [STAFF, ADMIN]
+      security: [{ sessionCookie: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string, maxLength: 100 }
+                description: { type: string, maxLength: 500 }
+      responses:
+        '201':
+          description: Tạo danh mục thành công
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Category' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /products:
+    get:
+      tags: [Products]
+      summary: Duyệt, tìm kiếm (ngram) và lọc sản phẩm (U5, A1)
+      x-roles: [GUEST, CUSTOMER, STAFF, ADMIN]
+      parameters:
+        - { name: q, in: query, schema: { type: string }, description: Từ khóa tìm kiếm (FULLTEXT ngram NATURAL LANGUAGE MODE) }
+        - { name: categoryId, in: query, schema: { type: integer } }
+        - { name: size, in: query, schema: { type: string } }
+        - { name: color, in: query, schema: { type: string } }
+        - { name: minPrice, in: query, schema: { $ref: '#/components/schemas/Money' } }
+        - { name: maxPrice, in: query, schema: { $ref: '#/components/schemas/Money' } }
+        - { name: includeInactive, in: query, schema: { type: boolean, default: false }, description: Chỉ STAFF/ADMIN được dùng (A1) }
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/Limit' }
+      responses:
+        '200':
+          description: Danh sách sản phẩm có phân trang (NFR ≤ 2s)
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/PageMeta'
+                  - type: object
+                    required: [data]
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/ProductSummary' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    post:
+      tags: [Products]
+      summary: Tạo sản phẩm kèm biến thể và tồn kho ban đầu (A1)
+      x-roles: [STAFF, ADMIN]
+      security: [{ sessionCookie: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ProductInput' }
+      responses:
+        '201':
+          description: Tạo sản phẩm thành công
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ProductDetail' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /products/{id}:
+    get:
+      tags: [Products]
+      summary: Xem chi tiết sản phẩm, biến thể và tồn kho khả dụng (U5, A1)
+      x-roles: [GUEST, CUSTOMER, STAFF, ADMIN]
+      parameters:
+        - { $ref: '#/components/parameters/IdPath' }
+      responses:
+        '200':
+          description: Chi tiết sản phẩm
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ProductDetail' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      tags: [Products]
+      summary: Cập nhật sản phẩm và biến thể (A1)
+      x-roles: [STAFF, ADMIN]
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/IdPath' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ProductInput' }
+      responses:
+        '200':
+          description: Cập nhật thành công
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ProductDetail' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /products/{id}/deactivate:
+    patch:
+      tags: [Products]
+      summary: Ẩn sản phẩm (đổi trạng thái sang INACTIVE) (A1)
+      x-roles: [STAFF, ADMIN]
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/IdPath' }
+      responses:
+        '200':
+          description: Đã chuyển trạng thái sản phẩm sang INACTIVE
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /products/upload-image:
+    post:
+      tags: [Products]
+      summary: Tải ảnh sản phẩm lên server (A1)
+      x-roles: [STAFF, ADMIN]
+      security: [{ sessionCookie: [] }]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [image]
+              properties:
+                image: { type: string, format: binary, description: Định dạng .jpg/.png/.webp, tối đa 5MB }
+      responses:
+        '201':
+          description: Tải ảnh thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  url: { type: string, example: /uploads/products/ao-thun-01.webp }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  # ===== Inventory (A2) · Trần Ngọc Tuấn =====
+  /inventory:
+    get:
+      tags: [Inventory]
+      summary: Danh sách tồn kho các biến thể, hỗ trợ lọc tồn kho thấp (A2)
+      x-roles: [STAFF, ADMIN]
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - { name: lowStockOnly, in: query, schema: { type: boolean, default: false } }
+        - { name: threshold, in: query, schema: { type: integer, minimum: 0, default: 5 } }
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/Limit' }
+      responses:
+        '200':
+          description: Danh sách tồn kho có phân trang
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/PageMeta'
+                  - type: object
+                    required: [data]
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/InventoryItem' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /inventory/{id}:
+    get:
+      tags: [Inventory]
+      summary: Xem tồn kho hiện tại của một biến thể theo variantId (A2)
+      x-roles: [STAFF, ADMIN]
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/IdPath' }
+      responses:
+        '200':
+          description: Thông tin tồn kho biến thể
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/InventoryItem' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    patch:
+      tags: [Inventory]
+      summary: Cập nhật tổng tồn kho (quantity) của biến thể (A2)
+      description: |
+        Quy ước Cách B: `quantity` là tổng tồn kho, số bán được = `quantity - reservedQuantity`.
+        Chặn đặt `quantity < reservedQuantity` và trả về 409 Conflict.
+      x-roles: [STAFF, ADMIN]
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/IdPath' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [quantity]
+              properties:
+                quantity: { type: integer, minimum: 0 }
+      responses:
+        '200':
+          description: Cập nhật tồn kho thành công
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/InventoryItem' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  # ===== Cart (U6) · Nguyễn Thế Châu =====
+
+  # ===== Orders, Payments, Shipments (U7, U8, A3) · Nguyễn Thế Châu =====
+
+  # ===== Reviews (U9) · Lê Hoàng Việt =====
+
+  # ===== Promotions (A4) · Lê Hoàng Việt =====
+
+  # ===== Reports (A5) · Lê Hoàng Việt =====
+
+  # ===== Try-On (U10) · Phan Hoàng Quân =====
+
+  # ===== Recommendations, Activity (U11) · Phan Hoàng Quân =====
+
+components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: sid
+      description: |
+        Đề xuất, chốt ở CP1: sau khi đăng nhập, server tạo một bản ghi user_session
+        và trả cookie HttpOnly `sid`. Logout hoặc hết hạn thì session bị huỷ.
+
+  parameters:
+    Page:
+      name: page
+      in: query
+      schema: { type: integer, minimum: 1, default: 1 }
+    Limit:
+      name: limit
+      in: query
+      schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+    IdPath:
+      name: id
+      in: path
+      required: true
+      schema: { type: integer }
+
+  schemas:
+    ErrorResponse:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code: { type: string, example: OUT_OF_STOCK }
+            message: { type: string, example: Sản phẩm đã hết hàng }
+            details: { type: object, additionalProperties: true }
+
+    PageMeta:
+      type: object
+      required: [page, limit, total]
+      properties:
+        page: { type: integer, example: 1 }
+        limit: { type: integer, example: 20 }
+        total: { type: integer, example: 135 }
+
+    Role:
+      type: string
+      enum: [CUSTOMER, STAFF, ADMIN]
+
+    OrderStatus:
+      type: string
+      enum: [PENDING, CONFIRMED, SHIPPING, DELIVERED, CANCELLED]
+
+    Money:
+      type: integer
+      description: Số tiền VND
+      example: 350000
+    
+    Category:
+      type: object
+      properties:
+        categoryId: { type: integer, example: 1 }
+        name: { type: string, example: Áo thun }
+        description: { type: [string, 'null'] }
+        status: { type: string, enum: [ACTIVE, INACTIVE] }
+
+    ProductVariant:
+      type: object
+      properties:
+        variantId: { type: integer, example: 101 }
+        productId: { type: integer, example: 10 }
+        size: { type: string, example: M }
+        color: { type: string, example: Đen }
+        price: { $ref: '#/components/schemas/Money' }
+        quantity: { type: integer, description: Tổng tồn kho vật lý, example: 25 }
+        reservedQuantity: { type: integer, description: Đang giữ cho đơn chờ thanh toán, example: 2 }
+        availableQuantity: { type: integer, description: Còn bán được (quantity - reservedQuantity), example: 23 }
+
+    ProductSummary:
+      type: object
+      properties:
+        productId: { type: integer, example: 10 }
+        categoryId: { type: integer, example: 1 }
+        categoryName: { type: string, example: Áo thun }
+        name: { type: string, example: Áo thun cotton cơ bản }
+        basePrice: { $ref: '#/components/schemas/Money' }
+        images:
+          type: array
+          items: { type: string }
+        status: { type: string, enum: [ACTIVE, INACTIVE] }
+        inStock: { type: boolean, example: true }
+
+    ProductDetail:
+      allOf:
+        - $ref: '#/components/schemas/ProductSummary'
+        - type: object
+          properties:
+            description: { type: [string, 'null'] }
+            createdAt: { type: string, format: date-time }
+            variants:
+              type: array
+              items: { $ref: '#/components/schemas/ProductVariant' }
+
+    ProductInput:
+      type: object
+      required: [categoryId, name, basePrice, variants]
+      properties:
+        categoryId: { type: integer }
+        name: { type: string, minLength: 3, maxLength: 200 }
+        description: { type: string }
+        basePrice: { $ref: '#/components/schemas/Money' }
+        images:
+          type: array
+          items: { type: string }
+        status: { type: string, enum: [ACTIVE, INACTIVE], default: ACTIVE }
+        variants:
+          type: array
+          minItems: 1
+          items:
+            type: object
+            required: [size, color, price]
+            properties:
+              size: { type: string }
+              color: { type: string }
+              price: { $ref: '#/components/schemas/Money' }
+              initialStock: { type: integer, minimum: 0, default: 0 }
+
+    InventoryItem:
+      type: object
+      properties:
+        inventoryId: { type: integer, example: 1 }
+        variantId: { type: integer, example: 101 }
+        productId: { type: integer, example: 10 }
+        productName: { type: string, example: Áo thun cotton cơ bản }
+        size: { type: string, example: M }
+        color: { type: string, example: Đen }
+        quantity: { type: integer, example: 25 }
+        reservedQuantity: { type: integer, example: 2 }
+        availableQuantity: { type: integer, example: 23 }
+        updatedAt: { type: string, format: date-time }
+
+  responses:
+    BadRequest:
+      description: Dữ liệu gửi lên không hợp lệ
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+    Unauthorized:
+      description: Chưa đăng nhập hoặc session đã hết hạn
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+    Forbidden:
+      description: Đã đăng nhập nhưng role không được phép
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+    NotFound:
+      description: Không tìm thấy tài nguyên
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+    Conflict:
+      description: Xung đột dữ liệu (trùng email, hết hàng, sai trạng thái)
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }

@@ -1,6 +1,6 @@
 # ADR 001: Tech stack
 
-- **Trạng thái:** Đề xuất (chờ chốt ở họp CP0, 15/12/2026)
+- **Trạng thái:** Đã chốt (16/12/2026)
 - **Người quyết định:** Leader + cả nhóm
 
 ## Bối cảnh

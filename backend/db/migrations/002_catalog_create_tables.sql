@@ -26,7 +26,7 @@ CREATE TABLE IF NOT EXISTS product (
   CONSTRAINT chk_product_base_price CHECK (base_price > 0),
   INDEX idx_product_category_status (category_id, status),
   INDEX idx_product_status_price (status, base_price),
-  FULLTEXT INDEX ftx_product_search (name, description)
+  FULLTEXT INDEX ftx_product_search (name, description) WITH PARSER ngram
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS product_variant (
@@ -53,5 +53,6 @@ CREATE TABLE IF NOT EXISTS inventory (
     FOREIGN KEY (variant_id) REFERENCES product_variant(variant_id)
     ON UPDATE CASCADE ON DELETE CASCADE,
   CONSTRAINT chk_inventory_quantity CHECK (quantity >= 0),
-  CONSTRAINT chk_inventory_reserved CHECK (reserved_quantity >= 0)
+  CONSTRAINT chk_inventory_reserved CHECK (reserved_quantity >= 0),
+  CONSTRAINT chk_inventory_reserved_le_qty CHECK (reserved_quantity <= quantity)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

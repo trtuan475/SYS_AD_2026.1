@@ -79,7 +79,6 @@ Báo cáo Part 1–4 đã có:
 **Cả nhóm**
 - [ ] Chốt tech stack (ghi thành ADR). Đề xuất: **React + Vite** (FE), **Node.js/Express** hoặc **Spring Boot** (BE), **MySQL 8** (khớp MySQL Workbench trong mục 2.4.2), Docker Compose.
 - [ ] Chốt quy ước: đặt tên API (`/api/v1/...`), format lỗi chung, quy tắc branch (`feature/<module>-<mô tả>`), PR cần 1 người review.
-- [ ] Tạo board Trello/Jira theo bảng phân công ở mục 1.
 
 | Thành viên | Việc riêng | Deliverable |
 |:--:|---|---|
@@ -89,13 +88,13 @@ Báo cáo Part 1–4 đã có:
 | Lê Hoàng Việt | Chuyển báo cáo Part 1–4 vào `docs/`; lập template tài liệu thiết kế chi tiết | `docs/report/` + template |
 | Phan Hoàng Quân | Khảo sát giải pháp Try-On (thư viện/API overlay ảnh) và thuật toán recommendation (content-based theo category/tag + lịch sử) | `docs/advanced-features-research.md` có kết luận lựa chọn |
 
-**Tiêu chí đạt CP0:** ADR đã được chốt · repo chạy được trên cả 5 máy · board đã có task · 3 tài liệu khảo sát đã merge.
+**Tiêu chí đạt CP0:** ADR đã được chốt · repo chạy được trên cả 5 máy · 3 tài liệu khảo sát đã merge.
 
 ---
 
 ### CP1: Thiết kế chi tiết, design freeze (16/12)
 
-Đây là checkpoint quan trọng nhất của phần **thiết kế hệ thống**. Mỗi thành viên làm 5 sản phẩm cho module của mình:
+Đây là checkpoint quan trọng nhất của phần **thiết kế hệ thống**. Mỗi thành viên làm 5 sản phẩm cho module của mình. File mẫu và hướng dẫn điền nằm trong [docs/design/](docs/design/README.md):
 
 1. **DDL / migration**: bảng của module (PK, FK, index, ràng buộc, enum status) bám theo mục 4.3.2.
 2. **API spec (OpenAPI/Swagger)**: mỗi phương thức public của Controller ứng với một endpoint, gồm request/response, mã lỗi và role được phép.
@@ -128,7 +127,7 @@ Báo cáo Part 1–4 đã có:
 - [ ] Component tree đủ 16 màn hình.
 - [ ] Test case đủ 16 use case (tối thiểu 1 luồng chính và 1 luồng lỗi cho mỗi use case).
 - [ ] Mọi điểm phụ thuộc ở mục 1 đã có chữ ký hàm/API được 2 bên đồng ý.
-- [ ] Mọi thay đổi so với Part 4 đã ghi vào `docs/design-changelog.md`.
+- [ ] Mọi thay đổi so với Part 4 đã ghi vào `docs/design/design-changelog.md`.
 
 > Sau CP1, **thay đổi API/DB phải qua PR và được Trần Quốc Tuấn cùng module liên quan duyệt.**
 
@@ -172,7 +171,7 @@ Báo cáo Part 1–4 đã có:
 | Lê Hoàng Việt | Promotion áp vào checkout chạy đầy đủ; dashboard báo cáo có biểu đồ; duyệt review |
 | Phan Hoàng Quân | **Visual Try-On** hoạt động (≤ 10s, không lưu ảnh); recommendation dùng lịch sử thật (≤ 2s) |
 
-**Tiêu chí đạt CP4:** 16/16 use case demo được · không còn bug mức Critical/High trên board.
+**Tiêu chí đạt CP4:** 16/16 use case demo được · không còn bug mức Critical/High (theo dõi bằng GitHub Issues).
 
 ---
 
@@ -208,4 +207,4 @@ Báo cáo Part 1–4 đã có:
 | Oversell khi đặt hàng đồng thời | Sai tồn kho | Transaction và khoá hàng, thiết kế từ CP1, test ở CP5 |
 | Sandbox thanh toán khó tích hợp | Chặn luồng U7 | Mock payment service làm phương án dự phòng |
 | Lệch interface giữa module | Tích hợp chậm | Design freeze ở CP1; thay đổi phải qua PR |
-| Thành viên quá tải | Trễ | Board theo dõi hằng ngày; Leader cân bằng lại việc |
+| Thành viên quá tải | Trễ | Theo dõi tiến độ ở buổi họp sáng hằng ngày; Leader cân bằng lại việc |
