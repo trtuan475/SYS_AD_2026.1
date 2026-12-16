@@ -1,3 +1,10 @@
+-- Migration: 004_cart_order_payment_shipment.sql
+-- Module: Cart, Order, Payment (U6, U7, U8, A3) — phụ trách: Nguyễn Thế Châu
+-- DBMS: MySQL 8.4 (utf8mb4, utf8mb4_0900_ai_ci)
+-- Cần chạy sau 001 (user), 002 (product_variant, inventory), 003 (promotion).
+-- Tiền: DB lưu DECIMAL(12,2), service dùng số nguyên VND (docs/design/module-contracts.md).
+-- Khoá ngoại theo docs/design/erd.md (F2, F3, F4).
+
 CREATE TABLE IF NOT EXISTS shopping_cart (
   cart_id BIGINT NOT NULL AUTO_INCREMENT,
   user_id BIGINT NOT NULL,
@@ -37,11 +44,13 @@ CREATE TABLE IF NOT EXISTS orders (
   recipient_name VARCHAR(120) NOT NULL,
   shipping_address VARCHAR(500) NOT NULL,
   contact_phone VARCHAR(20) NOT NULL,
+  delivery_note VARCHAR(500) NULL,
   subtotal DECIMAL(12,2) NOT NULL,
   discount_amount DECIMAL(12,2) NOT NULL DEFAULT 0.00,
   shipping_fee DECIMAL(12,2) NOT NULL DEFAULT 0.00,
   total_amount DECIMAL(12,2) NOT NULL,
   order_status ENUM('PENDING','CONFIRMED','SHIPPING','DELIVERED','CANCELLED') NOT NULL DEFAULT 'PENDING',
+  -- Hết hạn giữ hàng: created_at + ORDER_EXPIRE_MINUTES (15 phút), xem docs/order-state-machine.md
   expires_at DATETIME NULL,
   cancelled_at DATETIME NULL,
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -49,8 +58,12 @@ CREATE TABLE IF NOT EXISTS orders (
   PRIMARY KEY (order_id),
   KEY idx_orders_user_created (user_id, created_at),
   KEY idx_orders_status_created (order_status, created_at),
-  KEY idx_orders_promotion (promotion_id), -- FK added by migration 004 after TV4 creates promotion
+  KEY idx_orders_promotion (promotion_id),
+  KEY idx_orders_status_expires (order_status, expires_at),
   CONSTRAINT fk_orders_user FOREIGN KEY (user_id) REFERENCES user(user_id)
+    ON UPDATE CASCADE ON DELETE RESTRICT,
+  -- F4: đơn đã lưu discount_amount; khuyến mãi chỉ bị tắt, không bị xoá
+  CONSTRAINT fk_orders_promotion FOREIGN KEY (promotion_id) REFERENCES promotion(promotion_id)
     ON UPDATE CASCADE ON DELETE RESTRICT,
   CONSTRAINT chk_orders_amounts CHECK (
     subtotal >= 0 AND discount_amount >= 0 AND shipping_fee >= 0
