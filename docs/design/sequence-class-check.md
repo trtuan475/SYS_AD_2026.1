@@ -96,7 +96,12 @@ Method trong 4.2.3: `getProducts()`, `searchProducts()`, `getProductDetails()`
 
 | # | Message trong sequence (3.4) | Từ → Đến | Method trong 4.2 (lớp.method) | Khớp |
 |:--:|---|---|---|:--:|
-| 1 | | | | |
+| 1 | `getProducts()` | V_ProductCatalogView → C_ProductController | `C_ProductController.getProducts()` | ✅ |
+| 2 | `retrieveProducts()` | C_ProductController → M_Product | `M_Product.retrieveProducts()` | ✅ |
+| 3 | `searchProducts(keywords, filters)` | V_ProductCatalogView → C_ProductController | `C_ProductController.searchProducts()` | ✅ |
+| 4 | `findMatchingProducts(keywords, filters)` | C_ProductController → M_Product | `M_Product.findMatchingProducts()` | ✅ |
+| 5 | `getProductDetails(product_id)` | V_ProductDetailView → C_ProductController | `C_ProductController.getProductDetails()` | ✅ |
+| 6 | `retrieveProductDetails(product_id)` | C_ProductController → M_Product | `M_Product.retrieveProductDetails()` | ✅ |
 
 ## U6: Manage shopping cart
 
@@ -166,7 +171,14 @@ Method trong 4.2.3: `getProductList()`, `getProduct()`, `validate()`, `saveProdu
 
 | # | Message trong sequence (3.4) | Từ → Đến | Method trong 4.2 (lớp.method) | Khớp |
 |:--:|---|---|---|:--:|
-| 1 | | | | |
+| 1 | `getProductList()` | V_ProductManagementForm → C_ProductController | `C_ProductController.getProductList()` | ✅ |
+| 2 | `findAllProducts()` | C_ProductController → M_Product | `M_Product.findAllProducts()` | ✅ |
+| 3 | `getProduct(product_id)` | V_ProductManagementForm → C_ProductController | `C_ProductController.getProduct()` | ✅ |
+| 4 | `saveProduct(product_data)` | V_ProductManagementForm → C_ProductController | `C_ProductController.saveProduct()` | ✅ |
+| 5 | `validate(product_data)` | C_ProductController → C_ProductController | `C_ProductController.validate()` | ✅ |
+| 6 | `saveProduct(product_data)` | C_ProductController → M_Product | `M_Product.saveProduct()` | ✅ |
+| 7 | `deactivateProduct(product_id)` | V_ProductManagementForm → C_ProductController | `C_ProductController.deactivateProduct()` | ✅ |
+| 8 | — (bổ sung ở CP1 cho upload ảnh) | V_ProductManagementForm → C_ProductController | `C_ProductController.uploadProductImage()` | ❌ (đã ghi changelog) |
 
 ## A2: Manage inventory
 
@@ -176,7 +188,13 @@ Method trong 4.2.3: `getStock()`, `validate()`, `updateStock()`, `updateAvailabi
 
 | # | Message trong sequence (3.4) | Từ → Đến | Method trong 4.2 (lớp.method) | Khớp |
 |:--:|---|---|---|:--:|
-| 1 | | | | |
+| 1 | `getStock(variant_id)` | V_InventoryManagementView → C_InventoryController | `C_InventoryController.getStock()` | ✅ |
+| 2 | `findStock(variant_id)` | C_InventoryController → M_Inventory | `M_Inventory.findStock()` | ✅ |
+| 3 | `updateStock(variant_id, qty)` | V_InventoryManagementView → C_InventoryController | `C_InventoryController.updateStock()` | ✅ |
+| 4 | `validate(qty)` | C_InventoryController → C_InventoryController | `C_InventoryController.validate()` | ✅ |
+| 5 | `saveStock(variant_id, qty)` | C_InventoryController → M_Inventory | `M_Inventory.saveStock()` | ✅ |
+| 6 | `updateAvailability(variant_id)` | C_InventoryController → M_Product | `M_Product.updateAvailability()` | ✅ |
+| 7 | — (bổ sung ở CP1 giao tiếp với Order) | C_OrderController → M_Inventory | `M_Inventory.releaseStock()`, `M_Inventory.commitStock()` | ❌ (đã ghi changelog) |
 
 ## A3: Process orders
 

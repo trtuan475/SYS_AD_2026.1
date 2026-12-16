@@ -13,14 +13,14 @@
 | 3 | LoginPage | `/login` | U2 | V_LoginForm | Trần Quốc Tuấn | ☑ |
 | 4 | Logout modal (AccountPage) | `—` | U3 | V_LogoutConfirmationDialog | Trần Quốc Tuấn | ☑ |
 | 5 | ProfilePage | `/profile` | U4 | V_ProfileForm | Trần Quốc Tuấn | ☑ |
-| 6 | ProductCatalogPage | `/products` | U5 | V_ProductCatalogView | Trần Ngọc Tuấn | ☐ |
-| 7 | ProductPage | `/products/:id` | U5, U10 | V_ProductDetailView, V_VisualTryOnView | Trần Ngọc Tuấn, Phan Hoàng Quân (VisualTryOn) | ☐ |
+| 6 | ProductCatalogPage | `/products` | U5 | V_ProductCatalogView | Trần Ngọc Tuấn | ☑ |
+| 7 | ProductPage | `/products/:id` | U5, U10 | V_ProductDetailView, V_VisualTryOnView | Trần Ngọc Tuấn, Phan Hoàng Quân (VisualTryOn) | ☑ |
 | 8 | ShoppingCartPage | `/cart` | U6 | V_ShoppingCartView | Nguyễn Thế Châu | ☐ |
 | 9 | CheckoutPage | `/checkout` | U7 | V_CheckoutForm | Nguyễn Thế Châu | ☐ |
 | 10 | OrderTrackingPage | `/orders` | U8 | V_OrderTrackingView | Nguyễn Thế Châu | ☐ |
 | 11 | ProductReviewPage | `/orders/:id/review` | U9 | V_ProductReviewForm | Lê Hoàng Việt | ☐ |
-| 12 | ProductManagementPage | `/manage/products` | A1 | V_ProductManagementForm | Trần Ngọc Tuấn | ☐ |
-| 13 | InventoryManagementPage | `/manage/inventory` | A2 | V_InventoryManagementView | Trần Ngọc Tuấn | ☐ |
+| 12 | ProductManagementPage | `/manage/products` | A1 | V_ProductManagementForm | Trần Ngọc Tuấn | ☑ |
+| 13 | InventoryManagementPage | `/manage/inventory` | A2 | V_InventoryManagementView | Trần Ngọc Tuấn | ☑ |
 | 14 | OrderManagementPage | `/manage/orders` | A3 | V_OrderManagementView | Nguyễn Thế Châu | ☐ |
 | 15 | PromotionManagementPage | `/manage/promotions` | A4 | V_PromotionManagementForm | Lê Hoàng Việt | ☐ |
 | 16 | SalesReportPage | `/manage/reports` | A5 | V_SalesReportView | Lê Hoàng Việt | ☐ |
@@ -307,3 +307,90 @@ ProfilePage
   - File sai loại hoặc quá 2 MB: báo lỗi ngay, không gửi lên server.
   - Hết phiên trong lúc sửa (401): xử lý 401 chung đưa về `/login`; dữ liệu chưa lưu sẽ mất (chấp nhận ở bản này).
 - **UI guideline:** card trắng `rounded-lg`, desktop 2 cột (avatar trái, form phải), mobile xếp dọc; ô email nền `#F9FAFB`, có `aria-readonly`; toast thành công dùng Sonner.
+
+## 6. ProductCatalogPage — `/products` (U5)
+
+**Người phụ trách:** Trần Ngọc Tuấn
+
+```text
+ProductCatalogPage
+└── StorefrontLayout                (dùng chung)
+    ├── CatalogHeader               (riêng — V_ProductCatalogView)
+    │   ├── SearchBar               (dùng chung)
+    │   └── ResultCount
+    ├── FilterSidebar / MobileDrawer(riêng)
+    │   ├── CategoryCheckboxGroup
+    │   ├── SizePillSelector
+    │   ├── ColorSwatchSelector
+    │   └── PriceRangeInputs        (Input dùng chung)
+    ├── ProductGrid
+    │   └── ProductCard[]           (dùng chung)
+    └── Pagination                  (dùng chung)
+```
+
+- **State:** `filters` `{ q, categoryId, size, color, minPrice, maxPrice, page }`, `products` ProductSummary[], `categories` Category[], `total` number, `loading` boolean, `error` string | null.
+- **API gọi:** `GET /categories` khi mount; `GET /products?...` khi mount hoặc đổi `filters` (đồng bộ với query string trên URL).
+- **Điều hướng:** Bấm vào `ProductCard` → `/products/:id`.
+- **Trạng thái đặc biệt:** Đang tải hiện `LoadingSpinner`; không có kết quả hiện `EmptyState` kèm nút xoá bộ lọc; `minPrice > maxPrice` hiện lỗi inline.
+
+## 7. ProductPage — `/products/:id` (U5, U6, U10)
+
+**Người phụ trách:** Trần Ngọc Tuấn
+
+```text
+ProductPage
+└── StorefrontLayout                (dùng chung)
+    ├── ProductGallery              (riêng — V_ProductDetailView)
+    ├── ProductInfoPanel            (riêng)
+    │   ├── ColorSwatches
+    │   ├── SizeRadioGroup
+    │   ├── SizeChartModal          (Modal dùng chung)
+    │   ├── QuantityStepper
+    │   ├── Button "Thêm vào giỏ"   (dùng chung)
+    │   └── Button "Thử đồ ảo"      (dùng chung)
+    ├── VisualTryOnPanel            (V_VisualTryOnView — Phan Hoàng Quân)
+    ├── ProductReviewList           (Lê Hoàng Việt)
+    └── RecommendationSection       (V_RecommendationSection — Phan Hoàng Quân)
+```
+
+- **State:** `product` ProductDetail | null, `selectedColor` string, `selectedSize` string, `selectedVariant` ProductVariant | null, `quantity` number, `showSizeChart` boolean, `showTryOn` boolean, `loading` boolean.
+- **API gọi:** `GET /products/:id` khi mount; `POST /activities` (ghi `VIEW` — Quân); `POST /cart/items` khi bấm Thêm vào giỏ (Châu).
+- **Điều hướng:** Khách (Guest) bấm Thêm vào giỏ → chuyển `/login` (kèm redirect về lại trang này).
+- **Trạng thái đặc biệt:** Sản phẩm không tồn tại/bị ẩn → hiện trang 404; biến thể hết hàng (`availableQuantity === 0`) → disable size tương ứng và khoá nút Thêm vào giỏ.
+
+## 12. ProductManagementPage — `/manage/products` (A1)
+
+**Người phụ trách:** Trần Ngọc Tuấn
+
+```text
+ProductManagementPage
+└── OperationsLayout                (dùng chung)
+    ├── PageToolbar                 (SearchBar + Button "Thêm sản phẩm")
+    ├── ProductTable                (Table + StatusTag + Pagination dùng chung)
+    └── ProductFormModal            (Modal dùng chung — V_ProductManagementForm)
+        ├── BasicInfoFields         (Input, Select, Textarea dùng chung)
+        ├── ImageUploader           (riêng)
+        └── VariantMatrixEditor     (riêng)
+```
+
+- **State:** `products` ProductSummary[], `categories` Category[], `editingProduct` ProductDetail | null, `isModalOpen` boolean, `formErrors` object, `submitting` boolean.
+- **API gọi:** `GET /products?includeInactive=true` khi mount; `POST /products/upload-image` khi chọn ảnh; `POST /products` / `PUT /products/:id` khi lưu form; `PATCH /products/:id/deactivate` khi ẩn sản phẩm.
+- **Điều hướng:** Chỉ `STAFF`, `ADMIN` được vào (Customer → 403, Guest → `/login`).
+- **Trạng thái đặc biệt:** Lỗi validate (trùng cặp size/màu, giá ≤ 0) hiển thị trực tiếp dưới từng trường; đang lưu khoá nút Submit.
+
+## 13. InventoryManagementPage — `/manage/inventory` (A2)
+
+**Người phụ trách:** Trần Ngọc Tuấn
+
+```text
+InventoryManagementPage
+└── OperationsLayout                (dùng chung)
+    ├── InventoryToolbar            (SearchSelect + Toggle "Sắp hết hàng")
+    └── InventoryTable              (Table + StatusTag + Pagination dùng chung — V_InventoryManagementView)
+        └── InlineStockRow          (Input số lượng + Button "Cập nhật")
+```
+
+- **State:** `inventoryList` InventoryItem[], `lowStockOnly` boolean, `draftQuantities` Record<variantId, number>, `updatingId` number | null, `error` string | null.
+- **API gọi:** `GET /inventory?lowStockOnly=...` khi mount/lọc; `PATCH /inventory/:variantId` khi bấm Cập nhật.
+- **Điều hướng:** Chỉ `STAFF`, `ADMIN` được vào (Customer → 403, Guest → `/login`).
+- **Trạng thái đặc biệt:** Nhập số âm → báo lỗi 400; nhập nhỏ hơn `reservedQuantity` → báo lỗi 409; tồn kho khả dụng ≤ 5 hiện `StatusTag` cảnh báo `LOW_STOCK`.

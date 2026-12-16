@@ -19,15 +19,15 @@
 | U2 Log in | Trần Quốc Tuấn | 10 | ☑ |
 | U3 Log out | Trần Quốc Tuấn | 6 | ☑ |
 | U4 Update profile | Trần Quốc Tuấn | 7 | ☑ |
-| U5 Browse and search product | Trần Ngọc Tuấn | | ☐ |
+| U5 Browse and search product | Trần Ngọc Tuấn | 3 | ☑ |
 | U6 Manage shopping cart | Nguyễn Thế Châu | 4 | ☑ |
 | U7 Place order and make payment | Nguyễn Thế Châu | 6 | ☑ |
 | U8 Track order | Nguyễn Thế Châu | 4 | ☑ |
 | U9 Submit product review | Lê Hoàng Việt | | ☐ |
 | U10 Visual Try-On | Phan Hoàng Quân | | ☐ |
 | U11 Receive personalized product recommendation | Phan Hoàng Quân | | ☐ |
-| A1 Manage products | Trần Ngọc Tuấn | | ☐ |
-| A2 Manage inventory | Trần Ngọc Tuấn | | ☐ |
+| A1 Manage products | Trần Ngọc Tuấn | 4 | ☑ |
+| A2 Manage inventory | Trần Ngọc Tuấn | 4 | ☑ |
 | A3 Process orders | Nguyễn Thế Châu | 5 | ☑ |
 | A4 Manage promotions | Lê Hoàng Việt | | ☐ |
 | A5 View sales reports | Lê Hoàng Việt | | ☐ |
@@ -96,8 +96,9 @@
 
 | Mã | Loại | Mức độ | Tiền điều kiện | Các bước | Dữ liệu | Kết quả mong đợi | Kết quả |
 |---|---|---|---|---|---|---|---|
-| TC-U5-01 | Chính | | | | | | |
-| TC-U5-02 | Lỗi | | | | | | |
+| TC-U5-01 | Chính | Critical | DB có sản phẩm `ACTIVE` | 1. Vào `/products`<br>2. Nhập từ khoá tiếng Việt và lọc giá, size | `q="áo"`, `size=M`, `minPrice=100000`, `maxPrice=500000` | Trả về `200 OK`, đúng các sản phẩm `ACTIVE` khớp điều kiện (tìm được từ 2 ký tự `"áo"` nhờ ngram) | |
+| TC-U5-02 | Lỗi | Medium | — | Gửi khoảng giá không hợp lệ | `minPrice=500000`, `maxPrice=100000` | Trả về `400 Bad Request` (`VALIDATION_ERROR`), không query DB | |
+| TC-U5-03 | NFR | High | DB có ≥ 30 sản phẩm | Đo thời gian phản hồi `GET /api/v1/products` có filter + search | 100 request đồng thời | 95% request phản hồi ≤ 2 giây | |
 
 ## U6: Manage shopping cart
 
@@ -170,8 +171,10 @@
 
 | Mã | Loại | Mức độ | Tiền điều kiện | Các bước | Dữ liệu | Kết quả mong đợi | Kết quả |
 |---|---|---|---|---|---|---|---|
-| TC-A1-01 | Chính | | | | | | |
-| TC-A1-02 | Lỗi | | | | | | |
+| TC-A1-01 | Chính | Critical | Đăng nhập tài khoản `STAFF` | 1. Vào `/manage/products`<br>2. Bấm Thêm sản phẩm, nhập thông tin + 2 biến thể<br>3. Lưu | Tên `"Áo sơ mi trắng"`, 2 variant `(M, Trắng)`, `(L, Trắng)` | `201 Created`; tạo sản phẩm, 2 variant và 2 bản ghi `inventory` tương ứng | |
+| TC-A1-02 | Lỗi | High | Đăng nhập `STAFF` | Tạo sản phẩm có 2 biến thể trùng `(size, color)` | 2 dòng đều `(M, Đen)` | `409 Conflict` hoặc `400 Bad Request`, không lưu dữ liệu dở dang | |
+| TC-A1-03 | Quyền | Critical | Đăng nhập `CUSTOMER` | Gọi `POST /api/v1/products` hoặc truy cập `/manage/products` | Payload sản phẩm hợp lệ | API trả `403 Forbidden`; giao diện hiển thị trang 403 | |
+| TC-A1-04 | Chính | High | Có sản phẩm `ACTIVE` | Bấm Ẩn sản phẩm (`PATCH /products/:id/deactivate`) | `productId = 10` | `200 OK`, `status = INACTIVE`, không còn xuất hiện trên `/products` công khai | |
 
 ## A2: Manage inventory
 
@@ -179,8 +182,10 @@
 
 | Mã | Loại | Mức độ | Tiền điều kiện | Các bước | Dữ liệu | Kết quả mong đợi | Kết quả |
 |---|---|---|---|---|---|---|---|
-| TC-A2-01 | Chính | | | | | | |
-| TC-A2-02 | Lỗi | | | | | | |
+| TC-A2-01 | Chính | Critical | Đăng nhập `STAFF`, variant có `reserved = 2` | Vào `/manage/inventory`, cập nhật `quantity` mới | `quantity = 50` | `200 OK`, `quantity = 50`, `availableQuantity = 48`, cập nhật ngay ở `GET /products/:id` | |
+| TC-A2-02 | Lỗi | High | Đăng nhập `STAFF` | Cập nhật `quantity` là số âm | `quantity = -5` | `400 Bad Request` (`VALIDATION_ERROR`), tồn kho không đổi | |
+| TC-A2-03 | Lỗi | Critical | Variant đang có `reserved_quantity = 5` | Cập nhật `quantity` thấp hơn số đang giữ | `quantity = 3` | `409 Conflict`, chặn cập nhật để không vi phạm `reserved_quantity <= quantity` | |
+| TC-A2-04 | NFR | Critical | Variant có `quantity = 1, reserved = 0` | 2 transaction gọi đồng thời `reserveStock(conn, [{ variantId, quantity: 1 }])` | 2 đơn đặt cùng lúc món cuối cùng | Đúng 1 đơn thành công (`reserved = 1`); đơn còn lại nhận `409 OUT_OF_STOCK`, không âm kho | |
 
 ## A3: Process orders
 
