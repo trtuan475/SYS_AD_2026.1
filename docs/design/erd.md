@@ -50,16 +50,17 @@ erDiagram
         VARCHAR phone_number
         VARCHAR shipping_address
         VARCHAR avatar
-        VARCHAR role
-        VARCHAR status
+        ENUM role
+        ENUM status
         DATETIME created_at
+        DATETIME updated_at
     }
     user_session {
         VARCHAR session_id PK
         BIGINT user_id FK
         DATETIME created_at
         DATETIME expiry_time
-        VARCHAR status
+        ENUM status
     }
     category {
         BIGINT category_id PK
