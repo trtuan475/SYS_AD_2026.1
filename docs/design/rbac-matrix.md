@@ -41,8 +41,34 @@ Quy tắc lỗi (theo Q3): chưa đăng nhập hoặc session hết hạn trả 
 | Endpoint | Người phụ trách | Guest | Customer | Staff | Admin | Ghi chú (ví dụ: chỉ được sửa dữ liệu của chính mình) |
 |---|---|:--:|:--:|:--:|:--:|---|
 | `GET /health` | Trần Quốc Tuấn | ✅ | ✅ | ✅ | ✅ | |
-| | Trần Quốc Tuấn | | | | | |
-| | Trần Ngọc Tuấn | | | | | |
+| `POST /auth/register` | Trần Quốc Tuấn | ✅ | ↪ | ↪ | ↪ | Đã đăng nhập thì frontend không hiện form; API không chặn |
+| `POST /auth/login` | Trần Quốc Tuấn | ✅ | ✅ | ✅ | ✅ | Đăng nhập lại thì huỷ session cũ |
+| `POST /auth/logout` | Trần Quốc Tuấn | ✅ | ✅ | ✅ | ✅ | Không có session vẫn trả 204 |
+| `GET /users/me` | Trần Quốc Tuấn | ❌ 401 | ✅ | ✅ | ✅ | Chỉ hồ sơ của chính mình |
+| `PUT /users/me` | Trần Quốc Tuấn | ❌ 401 | ✅ | ✅ | ✅ | Chỉ hồ sơ của chính mình; không đổi được username, email, role, status |
+| `POST /users/me/avatar` | Trần Quốc Tuấn | ❌ 401 | ✅ | ✅ | ✅ | Chỉ ảnh của chính mình; JPG, PNG, WEBP ≤ 2 MB |
+| `GET /categories` | Trần Ngọc Tuấn | ✅ | ✅ | ✅ | ✅ |  |
+| `POST /categories` | Trần Ngọc Tuấn | ❌ 401 | ❌ 403 | ✅ | ✅ |  |
+| `GET /products` | Trần Ngọc Tuấn | ✅ | ✅ | ✅ | ✅ |  |
+| `POST /products` | Trần Ngọc Tuấn | ❌ 401 | ❌ 403 | ✅ | ✅ |  |
+| `GET /products/{id}` | Trần Ngọc Tuấn | ✅ | ✅ | ✅ | ✅ |  |
+| `PUT /products/{id}` | Trần Ngọc Tuấn | ❌ 401 | ❌ 403 | ✅ | ✅ |  |
+| `PATCH /products/{id}/deactivate` | Trần Ngọc Tuấn | ❌ 401 | ❌ 403 | ✅ | ✅ |  |
+| `POST /products/upload-image` | Trần Ngọc Tuấn | ❌ 401 | ❌ 403 | ✅ | ✅ |  |
+| `GET /inventory` | Trần Ngọc Tuấn | ❌ 401 | ❌ 403 | ✅ | ✅ |  |
+| `GET /inventory/{id}` | Trần Ngọc Tuấn | ❌ 401 | ❌ 403 | ✅ | ✅ |  |
+| `PATCH /inventory/{id}` | Trần Ngọc Tuấn | ❌ 401 | ❌ 403 | ✅ | ✅ |  |
 | | Nguyễn Thế Châu | | | | | |
-| | Lê Hoàng Việt | | | | | |
-| | Phan Hoàng Quân | | | | | |
+| `GET /products/{id}/reviews` | Lê Hoàng Việt | ✅ | ✅ | ✅ | ✅ | Chỉ review `APPROVED`; không trả email người viết |
+| `GET /reviews/eligibility` | Lê Hoàng Việt | ❌ 401 | ✅ | ❌ 403 | ❌ 403 | Chỉ đơn của chính mình; đơn người khác trả 404 |
+| `POST /reviews` | Lê Hoàng Việt | ❌ 401 | ✅ | ❌ 403 | ❌ 403 | Chỉ sản phẩm trong đơn `DELIVERED` của chính mình; mỗi sản phẩm một lần |
+| `POST /promotions/validate` | Lê Hoàng Việt | ❌ 401 | ✅ | ❌ 403 | ❌ 403 | Server tự lấy giỏ của chính mình, không nhận số tiền từ client |
+| `GET /admin/promotions` | Lê Hoàng Việt | ❌ 401 | ❌ 403 | ❌ 403 | ✅ |  |
+| `POST /admin/promotions` | Lê Hoàng Việt | ❌ 401 | ❌ 403 | ❌ 403 | ✅ |  |
+| `GET /admin/promotions/{id}` | Lê Hoàng Việt | ❌ 401 | ❌ 403 | ❌ 403 | ✅ |  |
+| `PUT /admin/promotions/{id}` | Lê Hoàng Việt | ❌ 401 | ❌ 403 | ❌ 403 | ✅ |  |
+| `PATCH /admin/promotions/{id}/status` | Lê Hoàng Việt | ❌ 401 | ❌ 403 | ❌ 403 | ✅ | Không xoá cứng (F0) |
+| `GET /admin/reports/sales` | Lê Hoàng Việt | ❌ 401 | ❌ 403 | ❌ 403 | ✅ |  |
+| `POST /try-on` | Phan Hoàng Quân | ✅ | ✅ | ✅ | ✅ | Không lưu ảnh; user_id NULL nếu là Guest |
+| `GET /recommendations` | Phan Hoàng Quân | ✅ | ✅ | ✅ | ✅ | Guest nhận diện qua cookie `vid` |
+| `POST /activities` | Phan Hoàng Quân | ✅ | ✅ | ✅ | ✅ | Chỉ nhận `VIEW`; ADD_TO_CART, PURCHASE do backend ghi |
