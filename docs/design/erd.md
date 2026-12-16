@@ -181,20 +181,32 @@ erDiagram
     }
 ```
 
-## Khoá ngoại xuyên module (cần 2 bên cùng duyệt)
+## Khoá ngoại: hành vi khi xoá bảng cha (đã chốt 16/12/2026)
 
-| Bảng con (người phụ trách) | Cột | Bảng cha (người phụ trách) | Hành vi khi xoá cha | Đã chốt |
-|---|---|---|---|:--:|
-| user_session (Trần Quốc Tuấn) | user_id | user (Trần Quốc Tuấn) | CASCADE | ☐ |
-| shopping_cart (Nguyễn Thế Châu) | user_id | user (Trần Quốc Tuấn) | CASCADE | ☐ |
-| cart_item (Nguyễn Thế Châu) | variant_id | product_variant (Trần Ngọc Tuấn) | | ☐ |
-| orders (Nguyễn Thế Châu) | user_id | user (Trần Quốc Tuấn) | RESTRICT | ☐ |
-| orders (Nguyễn Thế Châu) | promotion_id | promotion (Lê Hoàng Việt) | SET NULL | ☐ |
-| order_item (Nguyễn Thế Châu) | variant_id | product_variant (Trần Ngọc Tuấn) | RESTRICT | ☐ |
-| promotion_product (Lê Hoàng Việt) | product_id | product (Trần Ngọc Tuấn) | CASCADE | ☐ |
-| review (Lê Hoàng Việt) | product_id | product (Trần Ngọc Tuấn) | | ☐ |
-| review (Lê Hoàng Việt) | user_id | user (Trần Quốc Tuấn) | | ☐ |
-| try_on_session (Phan Hoàng Quân) | user_id, product_id | user, product | SET NULL / CASCADE | ☐ |
-| customer_activity (Phan Hoàng Quân) | user_id, product_id | user, product | SET NULL / CASCADE | ☐ |
+**Nguyên tắc F0 — không xoá cứng dữ liệu nghiệp vụ.** `user`, `category`, `product`, `promotion` chỉ đổi trạng thái (`status = 'INACTIVE'`, `is_active = 0`), đúng với `deactivateProduct()` và `setActiveStatus()` trong báo cáo. Chỉ dữ liệu tạm (session, giỏ hàng) và dữ liệu cá nhân (Try-On, hoạt động) mới xoá theo bảng cha.
 
-Cột "Hành vi khi xoá cha" đang là đề xuất. Ô trống là chưa có đề xuất, người phụ trách bảng con điền.
+Mọi khoá ngoại dùng `ON UPDATE CASCADE`. Cột `ON DELETE` dưới đây là bắt buộc khi viết migration.
+
+| Mã | Bảng con (người phụ trách) | Cột | Bảng cha | ON DELETE | Lý do |
+|:--:|---|---|---|:--:|---|
+| F1 | user_session (Trần Quốc Tuấn) | user_id | user | CASCADE | Session là dữ liệu tạm |
+| F2 | shopping_cart (Nguyễn Thế Châu) | user_id | user | CASCADE | Giỏ hàng là dữ liệu tạm |
+| F2 | cart_item (Nguyễn Thế Châu) | cart_id | shopping_cart | CASCADE | |
+| F2 | cart_item (Nguyễn Thế Châu) | variant_id | product_variant | CASCADE | |
+| F3 | orders (Nguyễn Thế Châu) | user_id | user | RESTRICT | Giữ lịch sử đơn hàng, thanh toán để đối soát và báo cáo doanh thu |
+| F3 | order_item (Nguyễn Thế Châu) | order_id | orders | RESTRICT | |
+| F3 | order_item (Nguyễn Thế Châu) | variant_id | product_variant | RESTRICT | |
+| F3 | payment (Nguyễn Thế Châu) | order_id | orders | RESTRICT | |
+| F3 | shipment (Nguyễn Thế Châu) | order_id | orders | RESTRICT | |
+| F4 | orders (Nguyễn Thế Châu) | promotion_id | promotion | RESTRICT | Đơn đã lưu `discount_amount`; khuyến mãi chỉ bị tắt, không bị xoá |
+| F5 | product (Trần Ngọc Tuấn) | category_id | category | RESTRICT | Khớp PR #3 |
+| F5 | product_variant (Trần Ngọc Tuấn) | product_id | product | CASCADE | Khớp PR #3; biến thể đã có trong đơn vẫn được F3 chặn xoá |
+| F5 | inventory (Trần Ngọc Tuấn) | variant_id | product_variant | CASCADE | Khớp PR #3 |
+| F6 | promotion_product (Lê Hoàng Việt) | promotion_id | promotion | CASCADE | Bảng nối |
+| F6 | promotion_product (Lê Hoàng Việt) | product_id | product | CASCADE | Bảng nối |
+| F7 | review (Lê Hoàng Việt) | product_id | product | RESTRICT | Đánh giá là dữ liệu công khai, cần giữ |
+| F7 | review (Lê Hoàng Việt) | user_id | user | RESTRICT | |
+| F8 | try_on_session (Phan Hoàng Quân) | user_id | user | CASCADE | Dữ liệu cá nhân, xoá theo tài khoản (NFR 3.5, Nghị định bảo vệ dữ liệu cá nhân) |
+| F8 | try_on_session (Phan Hoàng Quân) | product_id | product | CASCADE | |
+| F8 | customer_activity (Phan Hoàng Quân) | user_id | user | CASCADE | Dữ liệu cá nhân, xoá theo tài khoản |
+| F8 | customer_activity (Phan Hoàng Quân) | product_id | product | CASCADE | |

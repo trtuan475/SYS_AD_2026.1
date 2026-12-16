@@ -6,5 +6,7 @@
 
 | Ngày | Mục báo cáo | Thay đổi | Lý do | Người đề xuất | Trạng thái |
 |---|---|---|---|---|---|
-| 15/12/2026 | 4.4.3 Screen Flow | Thêm route `/register` cho RegisterPage | Báo cáo chưa ghi route cho màn hình đăng ký | Trần Quốc Tuấn | Đề xuất |
+| 16/12/2026 | 4.3.2 Data Storage | Quy định hành vi `ON DELETE` cho 21 khoá ngoại; không xoá cứng user, category, product, promotion (chỉ đổi trạng thái) | Báo cáo chưa nêu hành vi khi xoá; cần giữ lịch sử đơn hàng và xoá được dữ liệu cá nhân | Trần Quốc Tuấn | Đã chốt (F0–F8, xem erd.md) |
+| 16/12/2026 | 4.4.3 Screen Flow | Staff, Admin không dùng các trang mua hàng; sai role hiện trang 403, Guest chuyển tới `/login` | Báo cáo chưa nêu cách xử lý khi vào trang sai quyền | Trần Quốc Tuấn | Đã chốt (Q2, Q3, xem rbac-matrix.md) |
+| 15/12/2026 | 4.4.3 Screen Flow | Thêm route `/register` cho RegisterPage | Báo cáo chưa ghi route cho màn hình đăng ký | Trần Quốc Tuấn | Đã chốt (16/12, Q1) |
 | 15/12/2026 | 4.3.2 Data Storage | Đổi kiểu dữ liệu sang MySQL: `DATETIME2` → `DATETIME`, `NVARCHAR(n)` → `VARCHAR(n)` (bảng mã utf8mb4) | Báo cáo dùng kiểu của SQL Server, nhóm dùng MySQL 8.4 (ADR 001) | Trần Quốc Tuấn | Đề xuất |
