@@ -41,7 +41,11 @@ Quy tắc lỗi (theo Q3): chưa đăng nhập hoặc session hết hạn trả 
 | Endpoint | Người phụ trách | Guest | Customer | Staff | Admin | Ghi chú (ví dụ: chỉ được sửa dữ liệu của chính mình) |
 |---|---|:--:|:--:|:--:|:--:|---|
 | `GET /health` | Trần Quốc Tuấn | ✅ | ✅ | ✅ | ✅ | |
-| | Trần Quốc Tuấn | | | | | |
+| `POST /auth/register` | Trần Quốc Tuấn | ✅ | ↪ | ↪ | ↪ | Đã đăng nhập thì frontend không hiện form; API không chặn |
+| `POST /auth/login` | Trần Quốc Tuấn | ✅ | ✅ | ✅ | ✅ | Đăng nhập lại thì huỷ session cũ |
+| `POST /auth/logout` | Trần Quốc Tuấn | ✅ | ✅ | ✅ | ✅ | Không có session vẫn trả 204 |
+| `GET /users/me` | Trần Quốc Tuấn | ❌ 401 | ✅ | ✅ | ✅ | Chỉ hồ sơ của chính mình |
+| `PUT /users/me` | Trần Quốc Tuấn | ❌ 401 | ✅ | ✅ | ✅ | Chỉ hồ sơ của chính mình; không đổi được username, email, role, status |
 | | Trần Ngọc Tuấn | | | | | |
 | | Nguyễn Thế Châu | | | | | |
 | | Lê Hoàng Việt | | | | | |

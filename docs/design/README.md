@@ -7,6 +7,7 @@ Thư mục này chứa sản phẩm của checkpoint CP1 (design freeze). Mỗi 
 | [../api/openapi.yaml](../api/openapi.yaml) | Đặc tả API: mỗi phương thức public của Controller ứng với một endpoint, có role | Mỗi người điền endpoint của module mình |
 | [erd.md](erd.md) | ERD tổng 17 bảng và khoá ngoại xuyên module | Trần Quốc Tuấn gộp; mỗi người kiểm tra bảng của mình |
 | `../../backend/db/migrations/` | File SQL tạo bảng (`NNN_<module>_<mô-tả>.sql`) | Mỗi người viết cho bảng của mình |
+| [auth-design.md](auth-design.md) | Thiết kế mật khẩu, session, middleware `requireAuth` / `requireRole` dùng chung (C1, đã chốt) | Trần Quốc Tuấn |
 | [rbac-matrix.md](rbac-matrix.md) | Ma trận phân quyền route và API theo role | Trần Quốc Tuấn; mỗi người điền API của mình |
 | [component-tree.md](component-tree.md) | Cây component, state, API gọi tới cho 16 màn hình | Mỗi người điền màn hình của mình |
 | [sequence-class-check.md](sequence-class-check.md) | Đối chiếu message trong sequence diagram với method của lớp | Mỗi người làm use case của mình |
