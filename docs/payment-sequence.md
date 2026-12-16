@@ -21,10 +21,11 @@ sequenceDiagram
     participant IPN as Payment IPN Controller
     participant Status as C_OrderController – payment status
     participant Worker as Order-expiry worker
+    participant Activity as M_CustomerActivity (Phan Hoàng Quân)
 
     Customer->>FE: Nhập thông tin giao hàng, mã giảm giá và chọn gateway
     FE->>Router: POST /orders
-    Router->>Auth: authenticateSession()
+    Router->>Auth: loadSession() + requireAuth() (C1)
     Auth-->>Router: req.currentUser.userId
     Router->>Router: requireRole(CUSTOMER)
     Router->>OC: placeOrder(details, gateway, idempotencyKey)
@@ -55,6 +56,7 @@ sequenceDiagram
                 end
             end
             OC->>Order: createPendingOrder(conn, details, totals)
+            Note over OC,Order: expires_at = now + ORDER_EXPIRE_MINUTES (15 phút); details gồm delivery_note
             Order-->>OC: order_id, total_amount, PENDING
             OC->>OrderItem: createOrderItems(conn, order_id, items, priceSnapshot)
             OrderItem-->>OC: Order items saved
@@ -80,7 +82,7 @@ sequenceDiagram
             FE-->>Customer: Hiển thị lỗi và nút Thanh toán lại
             Customer->>FE: Chọn Thanh toán lại
             FE->>Router: POST /orders/{id}/payment-retry
-            Router->>Auth: authenticateSession()
+            Router->>Auth: loadSession() + requireAuth() (C1)
             Auth-->>Router: req.currentUser.userId
             Router->>Router: requireRole(CUSTOMER)
             Router->>OC: retryPayment(orderId)
@@ -96,7 +98,7 @@ sequenceDiagram
             Gateway-->>FE: Browser Return URL → frontend /payment/result
             Note over FE,Status: Return URL không xác nhận thanh toán và không cập nhật order/payment.
             FE->>Router: GET /payments/{paymentId}/status
-            Router->>Auth: authenticateSession()
+            Router->>Auth: loadSession() + requireAuth() (C1)
             Auth-->>Router: req.currentUser.userId
             Router->>Router: requireRole(CUSTOMER)
             Router->>Status: getPaymentStatus(paymentId, req.currentUser.userId)
@@ -125,6 +127,8 @@ sequenceDiagram
                     IPN->>Stock: commitStock(conn, items)
                     IPN->>Cart: clearPurchasedItems(user_id, orderVariantIds)
                     Note over IPN,Cart: Chỉ xóa cart_item có variant_id thuộc đơn vừa thanh toán;<br/>không xóa các biến thể khách thêm trong lúc chờ thanh toán.
+                    IPN->>Activity: recordActivity(conn, {userId, productId, activityType: PURCHASE}) cho từng sản phẩm
+                    Note over IPN,Activity: C4 (docs/design/module-contracts.md): bọc try/catch, lỗi ghi hoạt động<br/>chỉ ghi log, không làm hỏng xác nhận thanh toán.
                     IPN->>IPN: COMMIT
                     IPN-->>Gateway: ACK thành công
                 else Thanh toán FAILED
@@ -148,6 +152,7 @@ sequenceDiagram
     end
 
     opt Order PENDING đã hết hạn
+        Note over Worker,Order: Chạy định kỳ (ví dụ mỗi phút), lấy đơn PENDING có expires_at < now (15 phút sau khi tạo).
         Worker->>Worker: BEGIN transaction + kiểm tra expires_at
         Worker->>Order: lockOrderForUpdate(order_id, conn)
         Worker->>Stock: releaseStock(conn, items)
