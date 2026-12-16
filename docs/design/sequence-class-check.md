@@ -149,7 +149,7 @@ Lifeline: `CartDatabase` = `M_ShoppingCart`, `ProductDatabase` = `M_ProductVaria
 | 9 | `savePayment(orderId, result)` | OrderController → PaymentDatabase | `M_Payment.savePayment()` | ✅ |
 | 10 | `confirmOrder(orderId)` | OrderController → OrderDatabase | `M_Order.confirmOrder()` | ✅ |
 | 11 | (không có trong sơ đồ) trừ kho thật | OrderController → Inventory | **Bổ sung** `M_Inventory.commitStock()` khi thanh toán thành công (C2). Thanh toán lỗi thì giữ nguyên chỗ giữ để khách thử lại; huỷ hoặc hết hạn mới `releaseStock()` | ✅ bổ sung |
-| 12 | `clearCart(customerId)` | OrderController → CartDatabase | `M_ShoppingCart.clearCart()` | ✅ |
+| 12 | `clearCart(customerId)` | OrderController → CartDatabase | **Đổi** thành `M_ShoppingCart.clearPurchasedItems(user_id, variantIds)`: chỉ xoá các món của đơn, món khách thêm trong lúc thanh toán vẫn giữ (chốt 17/12). Chạy trong transaction của IPN thành công | ✅ đổi |
 | 13 | (không có trong sơ đồ) ghi lượt mua | OrderController → CustomerActivity | **Bổ sung** `M_CustomerActivity.recordActivity(PURCHASE)` cho từng sản phẩm của đơn đã xác nhận (C4) | ✅ bổ sung |
 | 14 | — | — | `M_OrderItem.calculateSubtotal()`, `M_Promotion.applyDiscount()`: bước bên trong `createPendingOrder()` và `validatePromotion()` | ✅ |
 
@@ -286,7 +286,7 @@ Lifeline: `OrderDatabase` = `M_Order`, `NotificationService` là dịch vụ g�
 | 7 | `saveStatus(id, status)` | OrderController → OrderDatabase | `M_Order.saveStatus()` | ✅ |
 | 8 | (không có trong sơ đồ) cập nhật vận chuyển | OrderController → Shipment | **Bổ sung** `M_Shipment.createShipment()` khi chuyển sang `SHIPPING`, `M_Shipment.updateTrackingInfo()` khi giao xong | ✅ bổ sung |
 | 9 | (không có trong sơ đồ) trả hàng về kho khi huỷ | OrderController → Inventory | **Bổ sung** `M_Inventory.releaseStock()` khi huỷ đơn chưa thanh toán (C2) | ✅ bổ sung |
-| 10 | `notifyCustomer(id)` | OrderController → NotificationService | Không có method trong lớp nào. Nằm trong khối `opt [Notification enabled]`: **đề xuất không làm** trong phạm vi dự án (chờ leader duyệt) | ❌ chờ duyệt |
+| 10 | `notifyCustomer(id)` | OrderController → NotificationService | Không có method trong lớp nào. Nằm trong khối `opt [Notification enabled]`: **bỏ khỏi phạm vi** (chốt 17/12); khách xem trạng thái ở OrderTrackingPage | ➖ bỏ |
 
 ## A4: Manage promotions
 

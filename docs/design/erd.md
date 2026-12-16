@@ -112,6 +112,7 @@ erDiagram
         VARCHAR recipient_name
         VARCHAR shipping_address
         VARCHAR contact_phone
+        VARCHAR delivery_note
         DECIMAL discount_amount
         DECIMAL total_amount
         VARCHAR order_status
