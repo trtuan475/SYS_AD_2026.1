@@ -9,6 +9,10 @@ export default defineConfig({
   server: {
     host: true,
     port: 5173,
-    proxy: { '/api': { target: apiTarget, changeOrigin: true } },
+    proxy: {
+      '/api': { target: apiTarget, changeOrigin: true },
+      // Ảnh upload (avatar, ảnh sản phẩm) do backend phục vụ tại /uploads/...
+      '/uploads': { target: apiTarget, changeOrigin: true },
+    },
   },
 });

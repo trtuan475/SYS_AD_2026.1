@@ -19,6 +19,10 @@ class Settings:
     db_password: str = os.getenv("DB_PASSWORD", "shop")
     db_name: str = os.getenv("DB_NAME", "clothing_shop")
     order_expire_minutes: int = int(os.getenv("ORDER_EXPIRE_MINUTES", "15"))
+    # Thư mục lưu ảnh upload (avatar, ảnh sản phẩm), phục vụ tại /uploads/...
+    upload_dir: str = os.getenv("UPLOAD_DIR", "uploads")
+    # Bật job chạy định kỳ (huỷ đơn PENDING quá hạn...). Test đặt false.
+    run_scheduler: bool = os.getenv("RUN_SCHEDULER", "true").lower() == "true"
 
 
 settings = Settings()

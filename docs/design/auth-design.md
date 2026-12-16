@@ -125,7 +125,7 @@ Frontend chỉ chấp nhận `?redirect=` là đường dẫn nội bộ (bắt 
 
 ## 6. Tài khoản seed (CP2)
 
-File `backend/db/seeds/001_auth_seed.sql`, chỉ dùng cho môi trường dev. Mật khẩu ghi trong `backend/.env.example`, không ghi trong tài liệu này.
+File `backend/db/seeds/001_auth_seed.sql`, chỉ dùng cho môi trường dev. Mật khẩu ghi ở biến `SEED_ACCOUNT_PASSWORD` trong `backend/.env.example`, không ghi trong tài liệu này. Nạp bằng `python -m app.dbtool seed` (Docker tự chạy khi backend khởi động).
 
 | username | role |
 |---|---|

@@ -16,3 +16,7 @@ target-version = "py312"
 select = ["E", "F", "I", "B", "UP", "N"]
 # B008: FastAPI dùng Depends(...) làm giá trị mặc định của tham số
 ignore = ["B008"]
+
+[tool.coverage.run]
+# Công cụ dòng lệnh, không tính vào coverage của code nghiệp vụ
+omit = ["app/dbtool.py"]

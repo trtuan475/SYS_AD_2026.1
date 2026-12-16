@@ -11,6 +11,28 @@ jobs:
     defaults:
       run:
         working-directory: backend
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: clothing_shop
+          MYSQL_USER: shop
+          MYSQL_PASSWORD: shop
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd "mysqladmin ping -h localhost -u root -proot"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      DB_HOST: 127.0.0.1
+      DB_PORT: 3306
+      DB_NAME: clothing_shop
+      DB_USER: shop
+      DB_PASSWORD: shop
+      RUN_SCHEDULER: 'false'
+      # Test cần DB phải chạy thật trên CI, không được skip
+      REQUIRE_DB: '1'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -21,7 +43,9 @@ jobs:
       - run: pip install -r requirements-dev.txt
       - run: ruff check .
       - run: ruff format --check .
-      - run: pytest -q
+      - name: Tạo bảng và seed (migrations + seeds)
+        run: python -m app.dbtool reset
+      - run: pytest -q --cov=app --cov-report=term-missing
 
   frontend:
     runs-on: ubuntu-latest

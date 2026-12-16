@@ -37,9 +37,9 @@ Báo cáo Part 1–4 đã có:
 | Vai trò | Người phụ trách | Nội dung |
 |---|---|---|
 | Kiến trúc, repo, Docker, CI | Trần Quốc Tuấn | Khung dự án, docker-compose, lint, CI chạy test, merge PR |
-| RBAC & route guard | Trần Quốc Tuấn | Middleware phân quyền Customer/Staff/Admin, guard theo mục 4.4.3 |
+| RBAC & route guard | Trần Quốc Tuấn | Dependency phân quyền Customer/Staff/Admin (`require_auth`, `require_role`), guard theo mục 4.4.3 |
 | Design system UI | Trần Ngọc Tuấn | Bộ component dùng chung (Button, Form, Table, ProductCard), responsive, i18n VI/EN, format VND |
-| Tích hợp bên thứ ba | Nguyễn Thế Châu | Cổng thanh toán (VNPay/MoMo sandbox), email/notification |
+| Tích hợp bên thứ ba | Nguyễn Thế Châu | Cổng thanh toán (VNPay/MoMo sandbox). Email/notification đã bỏ khỏi phạm vi (17/12) |
 | Test plan & NFR | Phan Hoàng Quân | Kế hoạch kiểm thử, test E2E, kiểm tra hiệu năng (2s search, 5s order), bảo mật (XSS, SQLi) |
 | Báo cáo & tài liệu | Lê Hoàng Việt | Gộp tài liệu, cập nhật report, viết Part 5 (có đóng góp của cả nhóm) |
 
@@ -48,11 +48,11 @@ Báo cáo Part 1–4 đã có:
 | Giao điểm | Bên cung cấp → Bên dùng | Nội dung cần chốt |
 |---|---|---|
 | Xác thực | Trần Quốc Tuấn → tất cả | Định dạng token/session, cách lấy `currentUser`, role |
-| Giữ hàng (reserve stock) | Trần Ngọc Tuấn → Nguyễn Thế Châu | Hàm `reserveStock` / `releaseStock` / `commitStock` chạy trong **một transaction** khi tạo đơn (NFR chống oversell) |
-| Áp mã giảm giá | Lê Hoàng Việt → Nguyễn Thế Châu | `validatePromotion(code, cart)` trả về số tiền giảm |
-| Quyền đánh giá | Nguyễn Thế Châu → Lê Hoàng Việt | Chỉ review khi đơn `DELIVERED` có chứa sản phẩm đó |
-| Dữ liệu báo cáo | Nguyễn Thế Châu → Lê Hoàng Việt | Truy vấn đơn và thanh toán `PAID` để tổng hợp doanh thu |
-| Hoạt động khách hàng | Trần Ngọc Tuấn, Nguyễn Thế Châu → Phan Hoàng Quân | Ghi `customer_activity` khi view, add-to-cart, purchase |
+| Giữ hàng (reserve stock) | Trần Ngọc Tuấn → Nguyễn Thế Châu | Hàm `reserve_stock` / `release_stock` / `commit_stock` chạy trong **một transaction** khi tạo đơn (NFR chống oversell). Đã chốt C2, xem `docs/design/catalog-design.md` |
+| Áp mã giảm giá | Lê Hoàng Việt → Nguyễn Thế Châu | `validate_promotion(conn, code, items, subtotal)` trả về số tiền giảm. Đã chốt C3, xem `docs/design/module-contracts.md` |
+| Quyền đánh giá | Nguyễn Thế Châu → Lê Hoàng Việt | `has_delivered_purchase(conn, user_id, product_id)`: chỉ review khi đơn `DELIVERED` có chứa sản phẩm đó (C4) |
+| Dữ liệu báo cáo | Nguyễn Thế Châu → Lê Hoàng Việt | Report đọc thẳng `orders`, `order_item`, `payment`; doanh thu tính đơn `CONFIRMED`, `SHIPPING`, `DELIVERED` (C4) |
+| Hoạt động khách hàng | Trần Ngọc Tuấn, Nguyễn Thế Châu → Phan Hoàng Quân | `record_activity(...)` ghi `customer_activity` khi view, add-to-cart, purchase (C4) |
 | Dữ liệu sản phẩm | Trần Ngọc Tuấn → Lê Hoàng Việt, Phan Hoàng Quân | API lấy sản phẩm/biến thể dùng cho promotion, recommendation, try-on |
 
 ---
@@ -77,8 +77,8 @@ Báo cáo Part 1–4 đã có:
 ### CP0: Khởi động & chốt kỹ thuật (14/12 → 15/12)
 
 **Cả nhóm**
-- [ ] Chốt tech stack (ghi thành ADR). Đề xuất: **React + Vite** (FE), **Node.js/Express** hoặc **Spring Boot** (BE), **MySQL 8** (khớp MySQL Workbench trong mục 2.4.2), Docker Compose.
-- [ ] Chốt quy ước: đặt tên API (`/api/v1/...`), format lỗi chung, quy tắc branch (`feature/<module>-<mô tả>`), PR cần 1 người review.
+- [x] Chốt tech stack (ghi thành ADR): **React + Vite** (FE), **Python + FastAPI** (BE, đổi từ Node.js ngày 17/12), **MySQL 8.4**, Docker Compose. Xem `docs/adr/001-tech-stack.md`.
+- [x] Chốt quy ước: đặt tên API (`/api/v1/...`), format lỗi chung, quy tắc branch (`feature/<module>-<mô tả>`), PR cần 1 người review.
 
 | Thành viên | Việc riêng | Deliverable |
 |:--:|---|---|
@@ -137,13 +137,13 @@ Báo cáo Part 1–4 đã có:
 
 | Thành viên | Deliverable |
 |:--:|---|
-| Trần Quốc Tuấn | API đăng ký, đăng nhập, đăng xuất, profile; middleware auth và RBAC; seed tài khoản 3 role; validate input phía server dùng chung |
+| Trần Quốc Tuấn | API đăng ký, đăng nhập, đăng xuất, profile; dependency xác thực và phân quyền (`require_auth`, `require_role`); seed tài khoản 3 role (đã có `001_auth_seed.sql`); validate input phía server dùng chung |
 | Trần Ngọc Tuấn | CRUD category, product, variant; API search/filter có phân trang; API inventory (điều chỉnh, giữ hàng, nhả hàng) |
 | Nguyễn Thế Châu | API cart; tạo đơn có transaction giữ hàng; tích hợp sandbox thanh toán (callback cập nhật payment và order); API cập nhật trạng thái đơn cho Staff |
 | Lê Hoàng Việt | CRUD promotion, hàm validate mã; API gửi review có kiểm tra điều kiện; API báo cáo (truy vấn tổng hợp) |
-| Phan Hoàng Quân | API ghi activity; API recommendation bản đầu (rule-based); khung C_TryOn; dựng bộ test API (Postman/Jest) chạy được trong CI |
+| Phan Hoàng Quân | API ghi activity; API recommendation bản đầu (rule-based); khung C_TryOn; dựng bộ test API (pytest + `TestClient`, dùng fixture `db_client`) chạy được trong CI |
 
-**Tiêu chí đạt CP2:** toàn bộ endpoint trong OpenAPI trả về đúng schema · unit test cho Model/Controller đạt **≥ 60% coverage** module lõi · CI xanh · seed data đủ demo (≥ 30 sản phẩm, 3 role, vài đơn mẫu).
+**Tiêu chí đạt CP2:** toàn bộ endpoint trong OpenAPI trả về đúng schema · unit test cho Model/Controller đạt **≥ 60% coverage** module lõi (CI in coverage bằng `pytest --cov`) · CI xanh · seed data đủ demo (≥ 30 sản phẩm, 3 role, vài đơn mẫu; mỗi module một file `backend/db/seeds/NNN_<module>_seed.sql`).
 
 ---
 
@@ -167,8 +167,8 @@ Báo cáo Part 1–4 đã có:
 |:--:|---|
 | Trần Quốc Tuấn | Hardening bảo mật: HTTPS ở môi trường deploy, cookie flags, rate-limit login; review code toàn bộ |
 | Trần Ngọc Tuấn | Hoàn thiện i18n VI/EN, bảng size, cảnh báo tồn kho thấp |
-| Nguyễn Thế Châu | Notification (email/in-app) khi đổi trạng thái đơn; huỷ hoặc sửa đơn theo trạng thái; xử lý thanh toán thất bại hoặc timeout |
-| Lê Hoàng Việt | Promotion áp vào checkout chạy đầy đủ; dashboard báo cáo có biểu đồ; duyệt review |
+| Nguyễn Thế Châu | Huỷ hoặc sửa đơn theo trạng thái; xử lý thanh toán thất bại hoặc timeout (job huỷ đơn `PENDING` quá 15 phút đăng ký trong `backend/app/jobs.py`). Notification đã bỏ khỏi phạm vi (17/12) |
+| Lê Hoàng Việt | Promotion áp vào checkout chạy đầy đủ; dashboard báo cáo có biểu đồ (review tự duyệt khi lưu, không có màn hình duyệt) |
 | Phan Hoàng Quân | **Visual Try-On** hoạt động (≤ 10s, không lưu ảnh); recommendation dùng lịch sử thật (≤ 2s) |
 
 **Tiêu chí đạt CP4:** 16/16 use case demo được · không còn bug mức Critical/High (theo dõi bằng GitHub Issues).
@@ -179,7 +179,7 @@ Báo cáo Part 1–4 đã có:
 
 | Thành viên | Deliverable |
 |:--:|---|
-| Trần Quốc Tuấn | Deploy (cloud hoặc VPS bằng Docker); script backup DB hằng ngày; README cài đặt |
+| Trần Quốc Tuấn | Deploy (cloud hoặc VPS bằng Docker; backend chạy uvicorn không `--reload`, chỉ cài `requirements.txt`, không chạy seed tài khoản mẫu); script backup DB hằng ngày (`mysqldump`); README cài đặt |
 | Trần Ngọc Tuấn | Kiểm tra hiệu năng search/filter (đạt 95% request ≤ 2s); kiểm tra accessibility cơ bản (WCAG) |
 | Nguyễn Thế Châu | Kiểm thử luồng thanh toán: thành công, thất bại, huỷ, tranh chấp tồn kho (2 người mua món cuối cùng) |
 | Lê Hoàng Việt | Viết **Part 5 Conclusion & Future Work**, gộp báo cáo cuối, references; slide thuyết trình |

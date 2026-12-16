@@ -76,7 +76,7 @@ Trả các dòng giỏ của user với giá hiện tại của biến thể: `[
 SELECT 1 FROM orders o
 JOIN order_item oi ON oi.order_id = o.order_id
 JOIN product_variant pv ON pv.variant_id = oi.variant_id
-WHERE o.user_id = ? AND o.order_status = 'DELIVERED' AND pv.product_id = ?
+WHERE o.user_id = %s AND o.order_status = 'DELIVERED' AND pv.product_id = %s
 LIMIT 1;
 ```
 

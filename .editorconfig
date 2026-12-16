@@ -10,3 +10,7 @@ trim_trailing_whitespace = true
 
 [*.md]
 trim_trailing_whitespace = false
+
+# Python theo PEP 8 và ruff format: thụt lề 4 khoảng trắng
+[*.py]
+indent_size = 4

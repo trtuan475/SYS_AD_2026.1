@@ -64,23 +64,32 @@ docker compose up --build
 - Frontend: http://localhost:5173
 - Backend: http://localhost:4000/api/v1/health
 - MySQL: `localhost:3306` (user `shop`, mật khẩu `shop`, DB `clothing_shop`)
+- Tài khoản mẫu: `customer1`, `staff1`, `admin1` (mật khẩu ở `SEED_ACCOUNT_PASSWORD` trong `backend/.env.example`)
 
 Trang chủ hiển thị trạng thái Backend và Database. Cả hai báo **up** là môi trường đã chạy đúng.
 
 Nếu máy đã có MySQL dùng cổng 3306, đổi `DB_HOST_PORT` trong `.env`.
 
-Migration trong `backend/db/migrations/` chỉ tự chạy khi DB được tạo lần đầu. Thêm migration mới thì reset DB:
+Migration trong `backend/db/migrations/` chỉ tự chạy khi DB được tạo lần đầu; seed trong `backend/db/seeds/` chạy lại mỗi lần backend khởi động. Pull về có migration mới thì tạo lại bảng (xoá dữ liệu cũ, nạp lại seed):
 
 ```bash
-docker compose down -v && docker compose up --build
+docker compose exec backend python -m app.dbtool reset
 ```
+
+Xem thêm [backend/db/README.md](backend/db/README.md).
 
 ### Cách 2: Chạy trực tiếp
 
 Yêu cầu: Python 3.12, Node.js 22 (cho frontend) và một MySQL 8 đang chạy.
 
+Trong `backend/.env`, sửa `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME` theo MySQL của bạn (DB phải tạo sẵn, user có toàn quyền trên DB đó).
+
 ```bash
-cd backend && cp .env.example .env && python3.12 -m venv .venv && source .venv/bin/activate && pip install -r requirements-dev.txt && uvicorn app.main:app --reload --port 4000
+cd backend && cp .env.example .env && python3.12 -m venv .venv && source .venv/bin/activate && pip install -r requirements-dev.txt
+```
+
+```bash
+python -m app.dbtool reset && uvicorn app.main:app --reload --port 4000
 ```
 
 Trên Windows thay `source .venv/bin/activate` bằng `.venv\Scripts\activate`.
@@ -94,7 +103,9 @@ cd frontend && npm install && npm run dev
 | Thư mục | Lệnh | Tác dụng |
 |---|---|---|
 | `backend/` | `uvicorn app.main:app --reload --port 4000` | Chạy API, tự reload khi sửa code. Tài liệu API tự sinh: http://localhost:4000/api/v1/docs |
-| `backend/` | `pytest` | Chạy test |
+| `backend/` | `pytest` | Chạy test. Test cần DB tự bỏ qua (skip) nếu chưa chạy MySQL; chạy `docker compose up -d db` để chạy đủ |
+| `backend/` | `pytest --cov=app` | Chạy test và xem coverage (CP2 yêu cầu ≥ 60%) |
+| `backend/` | `python -m app.dbtool reset` | Tạo lại bảng và nạp seed |
 | `backend/` | `ruff check . && ruff format --check .` | Kiểm tra code style (`ruff format .` để tự sửa) |
 | `frontend/` | `npm run dev` | Chạy giao diện |
 | `frontend/` | `npm run build` | Build bản production |

@@ -31,6 +31,10 @@ services:
       DB_USER: ${DB_USER:-shop}
       DB_PASSWORD: ${DB_PASSWORD:-shop}
       ORDER_EXPIRE_MINUTES: ${ORDER_EXPIRE_MINUTES:-15}
+    # Nạp seed (chạy lại được) rồi mới chạy API. Seed lỗi chỉ in ra log, API vẫn chạy.
+    command: >-
+      sh -c "python -m app.dbtool seed || echo 'SEED FAILED, xem lỗi ở trên';
+      exec uvicorn app.main:app --host 0.0.0.0 --port 4000 --reload"
     ports:
       - "4000:4000"
     volumes:

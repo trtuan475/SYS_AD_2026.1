@@ -7,15 +7,19 @@ Quy ước (docs/design/module-contracts.md):
 - Câu SQL luôn dùng tham số `%s`, không nối chuỗi.
 """
 
+import itertools
 from collections.abc import Iterator
 from contextlib import contextmanager
 from decimal import ROUND_HALF_UP, Decimal
 
 import pymysql
 from pymysql.connections import Connection
+from pymysql.constants import SERVER_STATUS
 from pymysql.cursors import DictCursor
 
 from app.config import settings
+
+_savepoint_ids = itertools.count(1)
 
 
 def connect() -> Connection:
@@ -43,9 +47,32 @@ def get_conn() -> Iterator[Connection]:
         conn.close()
 
 
+def _in_transaction(conn: Connection) -> bool:
+    return bool(conn.server_status & SERVER_STATUS.SERVER_STATUS_IN_TRANS)
+
+
 @contextmanager
 def transaction(conn: Connection) -> Iterator[Connection]:
-    """Chạy khối lệnh trong một transaction: lỗi thì rollback, không lỗi thì commit."""
+    """Chạy khối lệnh trong một transaction: lỗi thì rollback, không lỗi thì commit.
+
+    Nếu `conn` đang ở trong một transaction (ví dụ test bọc cả request trong transaction để
+    rollback sau khi chạy), khối lệnh dùng SAVEPOINT thay vì mở transaction mới.
+    """
+    if _in_transaction(conn):
+        name = f"sp_{next(_savepoint_ids)}"
+        with conn.cursor() as cur:
+            cur.execute(f"SAVEPOINT {name}")
+        try:
+            yield conn
+        except BaseException:
+            with conn.cursor() as cur:
+                cur.execute(f"ROLLBACK TO SAVEPOINT {name}")
+            raise
+        else:
+            with conn.cursor() as cur:
+                cur.execute(f"RELEASE SAVEPOINT {name}")
+        return
+
     conn.begin()
     try:
         yield conn

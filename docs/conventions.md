@@ -2,7 +2,8 @@
 
 ## Git
 
-- `main` luôn chạy được. Không push thẳng vào `main`; mọi thay đổi qua Pull Request.
+- `main` luôn chạy được. Không push thẳng vào `main`; mọi thay đổi qua Pull Request. Ngoại lệ: Leader được commit thẳng các thay đổi hạ tầng và tài liệu chung, sau đó thông báo cho nhóm.
+- Commit và mở PR bằng `git` (hoặc GitHub Desktop, VS Code), không dùng "Upload files" trên web, để commit có message đúng quy ước và giữ nguyên cấu trúc thư mục.
 - Tên branch: `feature/<module>-<mô-tả>`, `fix/<module>-<mô-tả>`, `docs/<mô-tả>`. Ví dụ `feature/auth-login`, `fix/order-stock-reserve`.
 - Module: `auth`, `catalog`, `inventory`, `cart`, `order`, `payment`, `promotion`, `review`, `report`, `tryon`, `recommendation`, `infra`.
 - Commit message: `<type>(<module>): <mô tả>`; type là `feat`, `fix`, `docs`, `test`, `refactor`, `chore`. Ví dụ `feat(auth): add login API`.
@@ -38,7 +39,10 @@ Backend: Python 3.12 + FastAPI ([ADR 001](adr/001-tech-stack.md)). Tên file, h�
 - Endpoint viết bằng `def` (không `async def`) vì PyMySQL là thư viện chặn.
 - Lấy DB connection bằng `conn: Connection = Depends(get_conn)`. Nhiều câu SQL cần cùng thành công thì bọc `with transaction(conn):`. Hàm service nhận `conn`, không tự commit (`backend/app/db.py`).
 - Mỗi router mới thêm một dòng `include_router` trong `backend/app/routers/__init__.py`.
-- Test đặt ở `backend/tests/test_<module>.py`, chạy bằng `pytest`.
+- Test đặt ở `backend/tests/test_<module>.py`, chạy bằng `pytest`. Fixture có sẵn trong `tests/conftest.py`: `client` (không cần DB), `db_conn` và `db_client` (cần MySQL, tự rollback sau mỗi test nên DB dev không bị bẩn). CI chạy MySQL thật, nạp migration và seed, rồi chạy toàn bộ test kèm coverage.
+- Dữ liệu mẫu: mỗi module thêm `backend/db/seeds/NNN_<module>_seed.sql`, chạy lại được nhiều lần (xem `backend/db/README.md`).
+- Ảnh upload (avatar, ảnh sản phẩm) lưu vào `settings.upload_dir/<loại>/<tên ngẫu nhiên>` và lưu DB đường dẫn `/uploads/<loại>/<tên>`; backend phục vụ thư mục này tại `/uploads`.
+- Việc chạy định kỳ (huỷ đơn quá hạn) đăng ký trong `backend/app/jobs.py`, không tự tạo thread hay vòng lặp riêng.
 - Migration: `backend/db/migrations/NNN_<module>_<mô-tả>.sql`.
 
 ## Bảo mật (theo NFR mục 3.5)
