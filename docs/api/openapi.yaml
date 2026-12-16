@@ -536,7 +536,7 @@ paths:
                 $ref: '#/components/schemas/Cart'
         '401':
           $ref: '#/components/responses/Unauthorized'
-      description: Server xác định chủ giỏ hàng duy nhất từ req.currentUser.userId; không nhận userId từ body/query.
+      description: Server xác định chủ giỏ hàng duy nhất từ current_user.user_id; không nhận userId từ body/query.
         Không cho phép truy cập hoặc sửa giỏ/cart item của khách hàng khác; tài nguyên không tồn tại hoặc không
         thuộc người dùng hiện tại trả 404.
     delete:
@@ -553,7 +553,7 @@ paths:
           description: Đã xóa giỏ hàng
         '401':
           $ref: '#/components/responses/Unauthorized'
-      description: Server xác định chủ giỏ hàng duy nhất từ req.currentUser.userId; không nhận userId từ body/query.
+      description: Server xác định chủ giỏ hàng duy nhất từ current_user.user_id; không nhận userId từ body/query.
         Không cho phép truy cập hoặc sửa giỏ/cart item của khách hàng khác; tài nguyên không tồn tại hoặc không
         thuộc người dùng hiện tại trả 404.
   /cart/items:
@@ -595,7 +595,7 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '409':
           $ref: '#/components/responses/Conflict'
-      description: Server xác định chủ giỏ hàng duy nhất từ req.currentUser.userId; không nhận userId từ body/query.
+      description: Server xác định chủ giỏ hàng duy nhất từ current_user.user_id; không nhận userId từ body/query.
         Không cho phép truy cập hoặc sửa giỏ/cart item của khách hàng khác; tài nguyên không tồn tại hoặc không
         thuộc người dùng hiện tại trả 404.
   /cart/items/{id}:
@@ -637,10 +637,10 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
-      description: 'Chỉ thao tác trên cart item thuộc giỏ của req.currentUser.userId; item không tồn tại hoặc thuộc
+      description: 'Chỉ thao tác trên cart item thuộc giỏ của current_user.user_id; item không tồn tại hoặc thuộc
         khách hàng khác đều trả 404.
 
-        Server xác định chủ giỏ hàng duy nhất từ req.currentUser.userId; không nhận userId từ body/query. Không
+        Server xác định chủ giỏ hàng duy nhất từ current_user.user_id; không nhận userId từ body/query. Không
         cho phép truy cập hoặc sửa giỏ/cart item của khách hàng khác; tài nguyên không tồn tại hoặc không thuộc
         người dùng hiện tại trả 404.'
     delete:
@@ -663,10 +663,10 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
-      description: 'Chỉ thao tác trên cart item thuộc giỏ của req.currentUser.userId; item không tồn tại hoặc thuộc
+      description: 'Chỉ thao tác trên cart item thuộc giỏ của current_user.user_id; item không tồn tại hoặc thuộc
         khách hàng khác đều trả 404.
 
-        Server xác định chủ giỏ hàng duy nhất từ req.currentUser.userId; không nhận userId từ body/query. Không
+        Server xác định chủ giỏ hàng duy nhất từ current_user.user_id; không nhận userId từ body/query. Không
         cho phép truy cập hoặc sửa giỏ/cart item của khách hàng khác; tài nguyên không tồn tại hoặc không thuộc
         người dùng hiện tại trả 404.'
 
@@ -676,7 +676,7 @@ paths:
       tags:
       - Orders
       summary: Kiểm tra giỏ hàng, giữ tồn kho, tạo đơn PENDING và khởi tạo thanh toán
-      description: 'Server lấy userId từ req.currentUser.userId; không nhận userId từ body hoặc query.
+      description: 'Server lấy userId từ current_user.user_id; không nhận userId từ body hoặc query.
 
         Server tự tính subtotal từ giá hiện tại của từng variant và tự tính discountAmount
 
@@ -790,9 +790,9 @@ paths:
       tags:
       - Orders
       summary: Xem chi tiết đơn hàng thuộc khách hàng hiện tại
-      description: 'Chỉ truy vấn order của req.currentUser.userId; order của khách hàng khác trả 404.
+      description: 'Chỉ truy vấn order của current_user.user_id; order của khách hàng khác trả 404.
 
-        Người dùng được xác định duy nhất từ req.currentUser.userId; không nhận userId từ body/query. Tài nguyên
+        Người dùng được xác định duy nhất từ current_user.user_id; không nhận userId từ body/query. Tài nguyên
         thuộc khách hàng khác được trả 404.'
       operationId: getCustomerOrder
       x-roles:
@@ -858,7 +858,7 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
-      description: Chỉ cập nhật thông tin giao hàng của đơn thuộc req.currentUser.userId khi trạng thái là PENDING
+      description: Chỉ cập nhật thông tin giao hàng của đơn thuộc current_user.user_id khi trạng thái là PENDING
         và đơn chưa hết hạn. Không nhận userId từ body/query; đơn của khách hàng khác trả 404.
   /orders/{id}/payment-retry:
     parameters:
@@ -906,7 +906,7 @@ paths:
       tags:
       - Orders
       summary: Khách hàng hủy đơn PENDING của chính mình và giải phóng tồn kho đã giữ
-      description: Chỉ cho phép hủy khi order thuộc req.currentUser.userId và trạng thái hiện tại là PENDING; giải
+      description: Chỉ cho phép hủy khi order thuộc current_user.user_id và trạng thái hiện tại là PENDING; giải
         phóng tồn kho bằng releaseStock trong cùng transaction.
       operationId: cancelCustomerOrder
       x-roles:
@@ -933,9 +933,9 @@ paths:
       tags:
       - Orders
       summary: Theo dõi trạng thái đơn hàng và thông tin vận chuyển
-      description: 'Chỉ truy vấn order của req.currentUser.userId; order của khách hàng khác trả 404.
+      description: 'Chỉ truy vấn order của current_user.user_id; order của khách hàng khác trả 404.
 
-        Người dùng được xác định duy nhất từ req.currentUser.userId; không nhận userId từ body/query. Tài nguyên
+        Người dùng được xác định duy nhất từ current_user.user_id; không nhận userId từ body/query. Tài nguyên
         thuộc khách hàng khác được trả 404.'
       operationId: trackCustomerOrder
       x-roles:
@@ -960,9 +960,9 @@ paths:
       summary: Lấy trạng thái thanh toán được gọi từ frontend /payment/result
       description: 'Provider redirect trình duyệt trực tiếp về frontend /payment/result; trang này gọi endpoint
         để lấy trạng thái đã xác minh từ backend. Browser redirect không tự xác nhận thanh toán. Chỉ trả dữ liệu
-        nếu payment thuộc req.currentUser.userId; nếu không tìm thấy hoặc không thuộc người dùng thì trả 404.
+        nếu payment thuộc current_user.user_id; nếu không tìm thấy hoặc không thuộc người dùng thì trả 404.
 
-        Người dùng được xác định duy nhất từ req.currentUser.userId; không nhận userId từ body/query. Tài nguyên
+        Người dùng được xác định duy nhất từ current_user.user_id; không nhận userId từ body/query. Tài nguyên
         thuộc khách hàng khác được trả 404.'
       operationId: getPaymentStatus
       x-roles:

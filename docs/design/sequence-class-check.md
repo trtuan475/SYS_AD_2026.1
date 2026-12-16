@@ -61,7 +61,7 @@ Lifeline trong sơ đồ ứng với lớp: `UserDatabase` = `M_User`, `UserSess
 | 2 | `invalidateSession(userId)` | SessionController → UserSession | `M_UserSession.invalidateSession()`. **Sửa đầu vào** từ `user_id` thành `session_id`, khớp `C_SessionController.invalidateSession(session_id)` và cho phép đăng nhập nhiều thiết bị (C1) | ✅ đã sửa |
 | 3 | `clearAuthenticationData()` | SessionController → chính nó | `C_SessionController.clearAuthenticationData()`: trả `Set-Cookie: sid=; Max-Age=0` | ✅ |
 | 4 | — | — | `C_SessionController.invalidateSession()`: bước trung gian của message 2; cũng dùng khi đăng nhập lại (U2 dòng 7) | ✅ |
-| 5 | — | — | `C_SessionController.validateSession()` → `M_UserSession.validateSession()`: chạy ở middleware `loadSession` cho mọi request, không thuộc riêng U3 | ✅ |
+| 5 | — | — | `C_SessionController.validateSession()` → `M_UserSession.validateSession()`: chạy ở dependency `load_session` cho mọi request, không thuộc riêng U3 | ✅ |
 | 6 | (không có trong sơ đồ) gia hạn session khi còn hoạt động | middleware → UserSession | **Bổ sung** `M_UserSession.refreshExpiry(session_id)`: đẩy `expiry_time` thêm 30 phút; `validateSession()` đổi session quá hạn sang `EXPIRED` | ✅ bổ sung |
 | 7 | (không có trong sơ đồ) huỷ mọi session của tài khoản | → UserSession | **Bổ sung** `M_UserSession.invalidateUserSessions(user_id)`: dùng khi tài khoản bị khoá (`M_User.updateStatus()`) | ✅ bổ sung |
 
@@ -77,7 +77,7 @@ Lifeline trong sơ đồ ứng với lớp: `UserDatabase` = `M_User`, `UserSess
 
 | # | Message trong sequence (3.4) | Từ → Đến | Method trong 4.2 (lớp.method) | Khớp |
 |:--:|---|---|---|:--:|
-| 1 | `getProfile(userId)` | ProfilePage → ProfileController | `C_ProfileController.getProfile()`; `userId` lấy từ `req.currentUser`, không lấy từ request | ✅ |
+| 1 | `getProfile(userId)` | ProfilePage → ProfileController | `C_ProfileController.getProfile()`; `user_id` lấy từ `current_user` (dependency `require_auth`), không lấy từ request | ✅ |
 | 2 | `findUser(userId)` | ProfileController → UserDatabase | `M_User.findUser()` | ✅ |
 | 3 | `updateProfile(data)` | ProfilePage → ProfileController | `C_ProfileController.updateProfile(user_id, user_profile)`; `user_id` lấy từ session | ✅ |
 | 4 | `validateProfile(data)` | ProfileController → chính nó | `C_ProfileController.validateProfile()` | ✅ |

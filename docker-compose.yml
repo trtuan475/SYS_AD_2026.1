@@ -22,7 +22,7 @@ services:
   backend:
     build: ./backend
     environment:
-      NODE_ENV: development
+      APP_ENV: development
       PORT: 4000
       CORS_ORIGIN: http://localhost:5173
       DB_HOST: db
@@ -30,12 +30,11 @@ services:
       DB_NAME: ${DB_NAME:-clothing_shop}
       DB_USER: ${DB_USER:-shop}
       DB_PASSWORD: ${DB_PASSWORD:-shop}
-      DB_ALLOW_PUBLIC_KEY_RETRIEVAL: "true"
+      ORDER_EXPIRE_MINUTES: ${ORDER_EXPIRE_MINUTES:-15}
     ports:
       - "4000:4000"
     volumes:
       - ./backend:/app
-      - /app/node_modules
     depends_on:
       db:
         condition: service_healthy

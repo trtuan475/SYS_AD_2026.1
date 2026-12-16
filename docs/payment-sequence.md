@@ -7,7 +7,7 @@ sequenceDiagram
     autonumber
     actor Customer as Khách hàng
     participant FE as React CheckoutPage
-    participant Router as Express Router
+    participant Router as FastAPI Router
     participant Auth as Middleware auth (Trần Quốc Tuấn)
     participant OC as C_OrderController
     participant Cart as M_ShoppingCart / MySQL
@@ -25,9 +25,9 @@ sequenceDiagram
 
     Customer->>FE: Nhập thông tin giao hàng, mã giảm giá và chọn gateway
     FE->>Router: POST /orders
-    Router->>Auth: loadSession() + requireAuth() (C1)
-    Auth-->>Router: req.currentUser.userId
-    Router->>Router: requireRole(CUSTOMER)
+    Router->>Auth: load_session + require_auth (C1)
+    Auth-->>Router: current_user.user_id
+    Router->>Router: require_role("CUSTOMER")
     Router->>OC: placeOrder(details, gateway, idempotencyKey)
 
     Note over OC,Stock: checkProductAvailability() nếu được gọi ở bước preflight chỉ mang tính sơ bộ.<br/>Trong transaction, reserveStock() mới là bước kiểm tra cuối cùng và khóa dòng inventory.
@@ -39,7 +39,7 @@ sequenceDiagram
         rect rgb(235, 245, 255)
             Note over OC,Payment: Transaction tạo đơn – dùng cùng connection/transaction
             OC->>OC: BEGIN
-            OC->>Cart: getCartItems(conn, req.currentUser.userId)
+            OC->>Cart: getCartItems(conn, current_user.user_id)
             Cart-->>OC: Cart items mới nhất + subtotal
             opt Khách nhập mã khuyến mãi
                 OC->>Promo: validatePromotion(conn, {code, items, subtotal})
@@ -82,9 +82,9 @@ sequenceDiagram
             FE-->>Customer: Hiển thị lỗi và nút Thanh toán lại
             Customer->>FE: Chọn Thanh toán lại
             FE->>Router: POST /orders/{id}/payment-retry
-            Router->>Auth: loadSession() + requireAuth() (C1)
-            Auth-->>Router: req.currentUser.userId
-            Router->>Router: requireRole(CUSTOMER)
+            Router->>Auth: load_session + require_auth (C1)
+            Auth-->>Router: current_user.user_id
+            Router->>Router: require_role("CUSTOMER")
             Router->>OC: retryPayment(orderId)
             OC->>Order: Kiểm tra ownership, PENDING và chưa hết hạn
             OC->>Payment: createPaymentAttempt(order_id, gateway, new merchant_transaction_ref)
@@ -98,10 +98,10 @@ sequenceDiagram
             Gateway-->>FE: Browser Return URL → frontend /payment/result
             Note over FE,Status: Return URL không xác nhận thanh toán và không cập nhật order/payment.
             FE->>Router: GET /payments/{paymentId}/status
-            Router->>Auth: loadSession() + requireAuth() (C1)
-            Auth-->>Router: req.currentUser.userId
-            Router->>Router: requireRole(CUSTOMER)
-            Router->>Status: getPaymentStatus(paymentId, req.currentUser.userId)
+            Router->>Auth: load_session + require_auth (C1)
+            Auth-->>Router: current_user.user_id
+            Router->>Router: require_role("CUSTOMER")
+            Router->>Status: getPaymentStatus(paymentId, current_user.user_id)
             Status-->>FE: Trạng thái payment/order đã lưu (PENDING/SUCCESS/FAILED)
             FE-->>Customer: Hiển thị kết quả đã xác minh từ backend
         and Luồng server-to-server – IPN là nguồn xác nhận

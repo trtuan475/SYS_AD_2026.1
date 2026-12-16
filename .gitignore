@@ -8,3 +8,11 @@ coverage/
 .DS_Store
 .vscode/
 .idea/
+
+# Python (backend, ADR 002)
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/

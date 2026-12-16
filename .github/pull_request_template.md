@@ -12,7 +12,7 @@
 
 ## Checklist
 
-- [ ] Chạy `npm run lint` và `npm test` ở thư mục đã sửa
+- [ ] Backend: chạy `ruff check .`, `ruff format --check .` và `pytest` trong `backend/`. Frontend: `npm run lint` trong `frontend/`
 - [ ] Có test cho logic mới
 - [ ] Đổi API hoặc bảng DB thì đã cập nhật `docs/` và báo người dùng API đó
 - [ ] Không commit `.env` hay mật khẩu thật

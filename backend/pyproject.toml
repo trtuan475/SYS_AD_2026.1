@@ -1,0 +1,18 @@
+[project]
+name = "clothing-shop-backend"
+version = "0.2.0"
+requires-python = ">=3.12"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+# E/F: lỗi cơ bản, I: sắp xếp import, B: lỗi hay gặp, UP: cú pháp Python mới, N: đặt tên PEP 8
+select = ["E", "F", "I", "B", "UP", "N"]
+# B008: FastAPI dùng Depends(...) làm giá trị mặc định của tham số
+ignore = ["B008"]

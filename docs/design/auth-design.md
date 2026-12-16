@@ -17,7 +17,7 @@ Mọi module dùng chung phần này. Ai cần biết "người đang gọi API 
 
 | Mục | Quyết định |
 |---|---|
-| Token | 32 byte ngẫu nhiên (`crypto.randomBytes(32)`), mã hoá base64url, gửi trong cookie `sid` |
+| Token | 32 byte ngẫu nhiên (`secrets.token_urlsafe(32)`), dạng base64url, gửi trong cookie `sid` |
 | Lưu trong DB | `user_session.session_id` = SHA-256 (hex) của token. Lộ bảng session cũng không đăng nhập được |
 | Cookie | `HttpOnly; SameSite=Lax; Path=/`; thêm `Secure` khi chạy HTTPS (CP4). Không đặt `Max-Age`: đóng trình duyệt là mất cookie |
 | Hết hạn | **30 phút không hoạt động**. `expiry_time` = lần gọi API hợp lệ gần nhất + 30 phút |
@@ -47,38 +47,56 @@ Cookie `SameSite=Lax` không được gửi kèm request `POST/PUT/PATCH/DELETE`
 
 Riêng IPN của VNPay, MoMo không dùng cookie mà xác thực bằng chữ ký (xem [payment-integration.md](../payment-integration.md)).
 
-## 4. Middleware dùng chung (hợp đồng cho các module)
+## 4. Dependency xác thực dùng chung (hợp đồng cho các module)
 
-File: `backend/src/middlewares/auth.js` (Trần Quốc Tuấn viết ở CP2).
+File: `backend/app/dependencies/auth.py` (Trần Quốc Tuấn viết ở CP2). Backend dùng FastAPI ([ADR 001](../adr/001-tech-stack.md)), nên "middleware" của bản thiết kế là các dependency:
 
-```js
-import { loadSession, requireAuth, requireRole } from '../middlewares/auth.js';
+| Dependency | Tương ứng bản Node cũ | Hành vi |
+|---|---|---|
+| `load_session` | `loadSession` | Chạy cho mọi request cần biết người dùng, **không chặn**. Có session hợp lệ thì trả `CurrentUser`, không có thì trả `None` (Guest) |
+| `require_auth` | `requireAuth` | Không có session → 401 `UNAUTHENTICATED`; hết hạn → 401 `SESSION_EXPIRED`. Trả `CurrentUser` |
+| `require_role(*roles)` | `requireRole(...roles)` | Như `require_auth`, thêm sai role → 403 `FORBIDDEN` |
 
-// app.js: chạy cho mọi request, KHÔNG chặn request nào.
-// Có session hợp lệ thì gắn req.currentUser, không có thì req.currentUser = null (Guest).
-app.use(loadSession);
+```python
+from fastapi import APIRouter, Depends
 
-// Route chỉ cần đăng nhập: thiếu session → 401 UNAUTHENTICATED
-router.get('/users/me', requireAuth, profileController.getProfile);
+from app.dependencies.auth import CurrentUser, load_session, require_auth, require_role
 
-// Route cần role: chưa đăng nhập → 401 UNAUTHENTICATED; sai role → 403 FORBIDDEN
-router.get('/cart', requireRole('CUSTOMER'), cartController.getCart);
-router.patch('/admin/orders/:id/status', requireRole('STAFF', 'ADMIN'), orderController.updateStatus);
-router.get('/reports/sales', requireRole('ADMIN'), reportController.getSalesReport);
+router = APIRouter()
+
+# Chỉ cần đăng nhập
+@router.get("/users/me")
+def get_profile(user: CurrentUser = Depends(require_auth)): ...
+
+# Cần role: chưa đăng nhập → 401 UNAUTHENTICATED; sai role → 403 FORBIDDEN
+@router.get("/cart")
+def get_cart(user: CurrentUser = Depends(require_role("CUSTOMER"))): ...
+
+@router.patch("/admin/orders/{order_id}/status")
+def update_status(order_id: int, user: CurrentUser = Depends(require_role("STAFF", "ADMIN"))): ...
+
+# Guest vẫn dùng được, nhưng cần biết có đăng nhập hay không
+@router.get("/recommendations")
+def get_recommendations(user: CurrentUser | None = Depends(load_session)): ...
 ```
 
-Dữ liệu gắn vào request:
+Dữ liệu người dùng hiện tại:
 
-```js
-req.currentUser = { userId: 12, role: 'CUSTOMER', username: 'tuantq' } // hoặc null nếu là Guest
+```python
+@dataclass(frozen=True)
+class CurrentUser:
+    user_id: int      # 12
+    role: str         # "CUSTOMER" | "STAFF" | "ADMIN"
+    username: str     # "tuantq"
 ```
 
 Quy tắc khi dùng:
 
-- **Luôn lấy `userId` từ `req.currentUser`**, không bao giờ nhận `userId` từ body hay query. Ví dụ giỏ hàng, đơn hàng của "tôi" thì lọc theo `req.currentUser.userId`.
+- **Luôn lấy `user_id` từ `current_user`** (giá trị dependency trả về), không bao giờ nhận `userId` từ body hay query. Ví dụ giỏ hàng, đơn hàng của "tôi" thì lọc theo `current_user.user_id`.
 - Truy cập tài nguyên của người khác (đơn, giỏ, đánh giá) thì trả **404**, không trả 403, để không lộ tài nguyên đó có tồn tại.
-- `requireRole` đã gồm `requireAuth`, không cần gọi cả hai.
-- Viết test: dùng helper `loginAs(agent, role)` trong `backend/tests/helpers/auth.js` (CP2) để lấy cookie của tài khoản seed.
+- `require_role` đã gồm `require_auth`, không cần dùng cả hai.
+- Viết test: dùng helper `login_as(client, role)` trong `backend/tests/helpers.py` (CP2) để lấy cookie của tài khoản seed.
+- Thư viện: `bcrypt` (hash mật khẩu), `secrets` và `hashlib` có sẵn trong Python (tạo token, SHA-256).
 
 Mã lỗi xác thực dùng chung (theo Q3 trong [rbac-matrix.md](rbac-matrix.md)):
 

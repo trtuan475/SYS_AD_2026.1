@@ -16,21 +16,25 @@ Hệ thống phục vụ 3 vai trò Customer, Staff và Admin, với các chức
 
 ## Tech stack
 
-React 19 + Vite · Node.js 22 + Express 5 · MySQL 8.4 · Docker Compose · GitHub Actions
+React 19 + Vite · Python 3.12 + FastAPI · MySQL 8.4 · Docker Compose · GitHub Actions
+
+Backend đổi từ Node.js sang Python ngày 17/12/2026, xem [ADR 001](docs/adr/001-tech-stack.md).
 
 ## Cấu trúc thư mục
 
 ```
 .
 ├── backend/              # API (Controller + Model trong MVC)
-│   ├── src/
-│   │   ├── routes/       # Khai báo endpoint /api/v1/...
-│   │   ├── controllers/  # C_* : nhận request, trả response
-│   │   ├── services/     # Logic nghiệp vụ
-│   │   ├── models/       # M_* : truy vấn DB
-│   │   ├── middlewares/  # Auth, RBAC, xử lý lỗi
-│   │   ├── config/       # Biến môi trường, kết nối DB
-│   │   └── utils/
+│   ├── app/
+│   │   ├── main.py       # Tạo ứng dụng FastAPI, gắn router dưới /api/v1
+│   │   ├── routers/      # C_* : khai báo endpoint, nhận request, trả response
+│   │   ├── services/     # Logic nghiệp vụ, hàm giao tiếp giữa module
+│   │   ├── models/       # M_* : câu SQL (PyMySQL)
+│   │   ├── schemas/      # Dữ liệu vào/ra API (Pydantic, JSON camelCase)
+│   │   ├── dependencies/ # Xác thực, phân quyền (require_auth, require_role)
+│   │   ├── config.py     # Biến môi trường
+│   │   ├── db.py         # Kết nối DB, transaction
+│   │   └── errors.py     # AppError và format lỗi chung
 │   ├── db/migrations/    # SQL tạo bảng (tự chạy khi DB khởi tạo lần đầu)
 │   ├── db/seeds/         # Dữ liệu mẫu
 │   └── tests/
@@ -73,11 +77,13 @@ docker compose down -v && docker compose up --build
 
 ### Cách 2: Chạy trực tiếp
 
-Yêu cầu: Node.js 22 và một MySQL 8 đang chạy.
+Yêu cầu: Python 3.12, Node.js 22 (cho frontend) và một MySQL 8 đang chạy.
 
 ```bash
-cd backend && cp .env.example .env && npm install && npm run dev
+cd backend && cp .env.example .env && python3.12 -m venv .venv && source .venv/bin/activate && pip install -r requirements-dev.txt && uvicorn app.main:app --reload --port 4000
 ```
+
+Trên Windows thay `source .venv/bin/activate` bằng `.venv\Scripts\activate`.
 
 ```bash
 cd frontend && npm install && npm run dev
@@ -87,9 +93,9 @@ cd frontend && npm install && npm run dev
 
 | Thư mục | Lệnh | Tác dụng |
 |---|---|---|
-| `backend/` | `npm run dev` | Chạy API, tự reload khi sửa code |
-| `backend/` | `npm test` | Chạy test |
-| `backend/` | `npm run lint` | Kiểm tra code style |
+| `backend/` | `uvicorn app.main:app --reload --port 4000` | Chạy API, tự reload khi sửa code. Tài liệu API tự sinh: http://localhost:4000/api/v1/docs |
+| `backend/` | `pytest` | Chạy test |
+| `backend/` | `ruff check . && ruff format --check .` | Kiểm tra code style (`ruff format .` để tự sửa) |
 | `frontend/` | `npm run dev` | Chạy giao diện |
 | `frontend/` | `npm run build` | Build bản production |
 | `frontend/` | `npm run lint` | Kiểm tra code style |
@@ -97,7 +103,7 @@ cd frontend && npm install && npm run dev
 ## Quy trình đóng góp
 
 1. Tạo branch từ `main`: `feature/<module>-<mô-tả>`.
-2. Code, viết test, chạy `npm run lint` và `npm test`.
+2. Code, viết test. Backend chạy `ruff check .`, `ruff format --check .`, `pytest`; frontend chạy `npm run lint`.
 3. Mở Pull Request theo template, cần 1 người review và CI xanh.
 4. Merge vào `main`.
 

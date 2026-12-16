@@ -41,6 +41,7 @@ Quy tắc lỗi (theo Q3): chưa đăng nhập hoặc session hết hạn trả 
 | Endpoint | Người phụ trách | Guest | Customer | Staff | Admin | Ghi chú (ví dụ: chỉ được sửa dữ liệu của chính mình) |
 |---|---|:--:|:--:|:--:|:--:|---|
 | `GET /health` | Trần Quốc Tuấn | ✅ | ✅ | ✅ | ✅ | |
+| `GET /health/db` | Trần Quốc Tuấn | ✅ | ✅ | ✅ | ✅ | Kiểm tra kết nối DB cho trang chủ; DB lỗi trả 503 |
 | `POST /auth/register` | Trần Quốc Tuấn | ✅ | ↪ | ↪ | ↪ | Đã đăng nhập thì frontend không hiện form; API không chặn |
 | `POST /auth/login` | Trần Quốc Tuấn | ✅ | ✅ | ✅ | ✅ | Đăng nhập lại thì huỷ session cũ |
 | `POST /auth/logout` | Trần Quốc Tuấn | ✅ | ✅ | ✅ | ✅ | Không có session vẫn trả 204 |

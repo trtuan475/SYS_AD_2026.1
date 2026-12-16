@@ -16,7 +16,7 @@
 10. Trình duyệt được chuyển hướng về trang kết quả. Frontend phải truy vấn backend để lấy trạng thái payment/order thực tế đã được lưu.
 
 ```text
-Khách hàng     Frontend       Express API       Database       VNPay / MoMo
+Khách hàng     Frontend       FastAPI           Database       VNPay / MoMo
     |              |               |                |                |
     |-- Checkout ->|               |                |                |
     |              |-- POST ------>|                |                |
@@ -126,27 +126,21 @@ VNPay sử dụng HMAC có khóa để bảo vệ các tham số thanh toán. V�
 - Message: query string chuẩn hóa từ các tham số `vnp_*` phù hợp, được sắp xếp theo tên tham số.
 - Output: digest dạng hexadecimal, gửi trong `vnp_SecureHash`.
 
-Triển khai bằng Node.js:
+Triển khai bằng Python (thư viện có sẵn `hmac`, `hashlib`):
 
-```javascript
-import crypto from 'node:crypto';
+```python
+import hashlib
+import hmac
 
-const signature = crypto
-  .createHmac('sha512', hashSecret)
-  .update(signingData, 'utf8')
-  .digest('hex');
+signature = hmac.new(hash_secret.encode("utf-8"), signing_data.encode("utf-8"), hashlib.sha512).hexdigest()
 ```
 
 Khi xác minh callback, so sánh chữ ký theo thời gian hằng định sau khi kiểm tra hai giá trị có cùng độ dài byte:
 
-```javascript
-function safeHexEqual(expectedHex, receivedHex) {
-  const expected = Buffer.from(expectedHex, 'hex');
-  const received = Buffer.from(receivedHex, 'hex');
-
-  return expected.length === received.length &&
-    crypto.timingSafeEqual(expected, received);
-}
+```python
+def safe_hex_equal(expected_hex: str, received_hex: str) -> bool:
+    # compare_digest so sánh theo thời gian hằng định; độ dài khác nhau trả False
+    return hmac.compare_digest(expected_hex.lower(), received_hex.lower())
 ```
 
 Đoạn code trên chỉ tính HMAC. Tích hợp VNPay chính xác còn phụ thuộc vào việc tạo `signingData` đúng theo sample API 2.1.0: lọc tham số, sắp xếp tăng dần, mã hóa UTF-8 và quy tắc URL-encoding phải nhất quán. Không ký một JSON serialization tùy ý hoặc toàn bộ URL cuối cùng.
@@ -279,15 +273,13 @@ accessKey={accessKey}
 
 Chuỗi thực tế phải được nối thành một dòng, không có ký tự xuống dòng. Sử dụng đúng tên trường, giá trị và thứ tự theo tài liệu của nhà cung cấp. Không ký JSON body dưới dạng JSON serialization.
 
-Triển khai bằng Node.js (HMAC-SHA256 với `secretKey` của MoMo):
+Triển khai bằng Python (HMAC-SHA256 với `secretKey` của MoMo):
 
-```javascript
-import crypto from 'node:crypto';
+```python
+import hashlib
+import hmac
 
-const signature = crypto
-  .createHmac('sha256', secretKey)
-  .update(rawSignature, 'utf8')
-  .digest('hex');
+signature = hmac.new(secret_key.encode("utf-8"), raw_signature.encode("utf-8"), hashlib.sha256).hexdigest()
 ```
 
 `rawSignature` phải là chuỗi canonical chính xác như trên, được nối không có xuống dòng và theo đúng thứ tự trường trong tài liệu. Không sử dụng thuật toán HMAC-SHA512 của VNPay hoặc `vnp_HashSecret` cho MoMo.
@@ -374,54 +366,54 @@ Khách hàng có thể đóng trình duyệt hoặc mất kết nối trước k
 | Xác nhận callback | JSON `RspCode` và `Message` | HTTP `204 No Content` |
 | Mã giao dịch chính | `vnp_TxnRef` | `orderId` (đồng thời kiểm tra `requestId`) |
 
-## 5. Đề xuất triển khai bằng Node.js / Express
+## 5. Đề xuất triển khai bằng Python / FastAPI
 
-Tách logic riêng của từng nhà cung cấp thông qua một gateway interface JavaScript chung. Order service có thể khởi tạo thanh toán mà không phụ thuộc vào chi tiết riêng của VNPay hoặc MoMo.
+Tách logic riêng của từng nhà cung cấp thông qua một gateway interface Python chung (lớp trừu tượng). Order service có thể khởi tạo thanh toán mà không phụ thuộc vào chi tiết riêng của VNPay hoặc MoMo.
 
 Cấu trúc file đề xuất, theo cách tổ chức theo tầng của repo (xem `docs/conventions.md`):
 
 ```text
-backend/src/
-├── routes/
-│   ├── payment.routes.js            # mount tại /api/v1/payments
-│   └── devPayment.routes.js         # mock, chỉ mount khi DEV_MOCK_PAYMENTS=true
-├── controllers/
-│   └── payment.controller.js
+backend/app/
+├── routers/
+│   ├── payments.py                  # prefix /payments, gắn dưới /api/v1
+│   └── dev_payments.py              # mock, chỉ gắn khi DEV_MOCK_PAYMENTS=true
+├── schemas/
+│   └── payment.py                   # dữ liệu vào/ra API, kiểm tra tham số callback
 ├── services/
-│   ├── payment.service.js
-│   ├── paymentSignature.js          # HMAC và so sánh chữ ký constant-time
+│   ├── payment_service.py
+│   ├── payment_signature.py         # HMAC và so sánh chữ ký constant-time
 │   └── gateways/
-│       ├── payment-gateway.js
-│       ├── vnpay.gateway.js
-│       └── momo.gateway.js
-├── middlewares/
-│   └── validatePaymentCallback.js
+│       ├── base.py                  # PaymentGateway
+│       ├── vnpay.py
+│       └── momo.py
 └── models/
-    └── payment.model.js             # câu SQL của bảng payment
+    └── payment_model.py             # câu SQL của bảng payment
 ```
 
 Gateway contract đề xuất:
 
-```javascript
-// services/gateways/payment-gateway.js
-export class PaymentGateway {
-  async createPayment(order, payment) {
-    throw new Error('createPayment() must be implemented');
-  }
+```python
+# app/services/gateways/base.py
+from abc import ABC, abstractmethod
 
-  verifyCallback(payload) {
-    throw new Error('verifyCallback() must be implemented');
-  }
 
-  parseCallback(payload) {
-    throw new Error('parseCallback() must be implemented');
-  }
-}
+class PaymentGateway(ABC):
+    @abstractmethod
+    def create_payment(self, order: dict, payment: dict) -> str:
+        """Trả về paymentUrl để frontend chuyển khách sang cổng thanh toán."""
+
+    @abstractmethod
+    def verify_callback(self, payload: dict) -> bool:
+        """Kiểm tra chữ ký của IPN/return."""
+
+    @abstractmethod
+    def parse_callback(self, payload: dict) -> dict:
+        """Đọc mã giao dịch, số tiền, kết quả từ IPN/return."""
 ```
 
-Các adapter VNPay và MoMo cần triển khai contract này nhưng vẫn giữ riêng logic parse callback và tạo chữ ký đặc thù của từng provider. Sử dụng `node:crypto` cho HMAC và `crypto.timingSafeEqual()` để so sánh chữ ký theo thời gian hằng định.
+Các adapter VNPay và MoMo cần triển khai contract này nhưng vẫn giữ riêng logic parse callback và tạo chữ ký đặc thù của từng provider. Sử dụng `hmac` + `hashlib` cho HMAC và `hmac.compare_digest()` để so sánh chữ ký theo thời gian hằng định.
 
-Các Express route đề xuất (cần thống nhất đường dẫn với frontend và các thành viên khác):
+Các route đề xuất (cần thống nhất đường dẫn với frontend và các thành viên khác):
 
 | Endpoint | Method | Mục đích |
 |---|---|---|
@@ -455,7 +447,7 @@ MOMO_IPN_URL=
 DEV_MOCK_PAYMENTS=false
 ```
 
-`VNPAY_IPN_URL` và `MOMO_IPN_URL` lấy từ URL tunnel ở mục 6.1. Đọc các biến này trong `backend/src/config/env.js` cùng chỗ với cấu hình database.
+`VNPAY_IPN_URL` và `MOMO_IPN_URL` lấy từ URL tunnel ở mục 6.1. Đọc các biến này trong `backend/app/config.py` cùng chỗ với cấu hình database.
 
 ### 5.2. Các trường cần lưu trong database
 
@@ -506,39 +498,44 @@ Cập nhật cấu hình merchant/request Sandbox của provider mỗi khi URL t
 
 Mock payment chỉ phục vụ kiểm thử UI và luồng order ở local. Nó không chứng minh chữ ký VNPay/MoMo, redirect của provider hoặc IPN thực tế hoạt động đúng. Mặc định phải tắt mock và từ chối hoạt động trong production.
 
-Ví dụ route chỉ dành cho development bằng Express:
+Ví dụ route chỉ dành cho development bằng FastAPI:
 
-```javascript
-// routes/devPayment.routes.js
-import { Router } from 'express';
-import * as paymentService from '../services/payment.service.js';
+```python
+# app/routers/dev_payments.py
+import os
+from typing import Literal
 
-const router = Router();
+from fastapi import APIRouter, Depends
+from pymysql.connections import Connection
 
-// Chỉ mount khi NODE_ENV !== 'production' và DEV_MOCK_PAYMENTS=true.
-// Thêm middleware xác thực/phân quyền thông thường của dự án trước handler này.
-router.post('/dev/mock-payments/:paymentId/complete', async (req, res, next) => {
-  try {
-    if (process.env.NODE_ENV === 'production' ||
-        process.env.DEV_MOCK_PAYMENTS !== 'true') {
-      return res.sendStatus(404);
-    }
+from app.config import settings
+from app.db import get_conn
+from app.dependencies.auth import CurrentUser, require_auth
+from app.errors import AppError
+from app.schemas.base import CamelModel
+from app.services import payment_service
 
-    const result = await paymentService.completeMockPayment({
-      paymentId: req.params.paymentId,
-      outcome: req.body.outcome // "SUCCESS" hoặc "FAILED"
-    });
+router = APIRouter(prefix="/dev/mock-payments", tags=["Dev"])
 
-    return res.status(200).json(result);
-  } catch (error) {
-    next(error);
-  }
-});
 
-export default router;
+class MockOutcome(CamelModel):
+    outcome: Literal["SUCCESS", "FAILED"]
+
+
+# Chỉ gắn router này khi APP_ENV != "production" và DEV_MOCK_PAYMENTS=true.
+@router.post("/{payment_id}/complete")
+def complete_mock_payment(
+    payment_id: int,
+    body: MockOutcome,
+    user: CurrentUser = Depends(require_auth),
+    conn: Connection = Depends(get_conn),
+):
+    if settings.app_env == "production" or os.getenv("DEV_MOCK_PAYMENTS") != "true":
+        raise AppError(404, "NOT_FOUND", "Not found")
+    return payment_service.complete_mock_payment(conn, payment_id, body.outcome)
 ```
 
-`completeMockPayment()` phải tải payment từ database, xác minh payment vẫn ở trạng thái `PENDING`, sau đó cập nhật payment/order trong database transaction và áp dụng cùng quy tắc idempotency/tồn kho như callback thật. Không nhận số tiền hoặc `user_id` từ request body. Giới hạn route cho developer/test role, tuyệt đối không đăng ký route này trong production và phải kiểm thử riêng luồng chữ ký/IPN thật của provider trước khi release.
+`complete_mock_payment()` phải tải payment từ database, xác minh payment vẫn ở trạng thái `PENDING`, sau đó cập nhật payment/order trong database transaction và áp dụng cùng quy tắc idempotency/tồn kho như callback thật. Không nhận số tiền hoặc `user_id` từ request body. Giới hạn route cho developer/test role, tuyệt đối không đăng ký route này trong production và phải kiểm thử riêng luồng chữ ký/IPN thật của provider trước khi release.
 
 Ví dụ gọi local (`<session-id>` là giá trị cookie `sid` nhận được sau khi đăng nhập):
 
