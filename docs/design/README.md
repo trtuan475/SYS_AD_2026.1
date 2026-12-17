@@ -12,7 +12,7 @@ Thư mục này chứa sản phẩm của checkpoint CP1 (design freeze). Mỗi 
 | [rbac-matrix.md](rbac-matrix.md) | Ma trận phân quyền route và API theo role | Trần Quốc Tuấn; mỗi người điền API của mình |
 | [component-tree.md](component-tree.md) | Cây component, state, API gọi tới cho 16 màn hình | Mỗi người điền màn hình của mình |
 | [sequence-class-check.md](sequence-class-check.md) | Đối chiếu message trong sequence diagram với method của lớp | Mỗi người làm use case của mình |
-| [test-cases.md](test-cases.md) | Test case cho 16 use case | Mỗi người viết; Phan Hoàng Quân gộp vào Test Plan |
+| [test-cases.md](test-cases.md) | Test case cho 16 use case | Mỗi người viết; Phan Hoàng Quân gộp vào [Test Plan](../test-plan.md) |
 | [design-changelog.md](design-changelog.md) | Các thay đổi so với báo cáo Part 1–4 | Ai thay đổi thì ghi |
 
 ## Phần việc của từng người

@@ -1,6 +1,6 @@
 # Test case (16 use case)
 
-> Hạn: CP1 (16/12/2026). Mỗi người viết test case cho use case của mình. Phan Hoàng Quân gộp vào Test Plan tổng.
+> Hạn: CP1 (16/12/2026). Mỗi người viết test case cho use case của mình. Phan Hoàng Quân gộp vào [Test Plan tổng](../test-plan.md) (cấp độ kiểm thử, NFR, tiêu chí đạt, quản lý lỗi).
 >
 > Nguồn: luồng chính trong mục 3.2 và các nhánh lỗi trong activity diagram mục 3.3 của [báo cáo](../report/SYSAD_Report_Part1-4.md).
 

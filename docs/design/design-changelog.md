@@ -6,6 +6,7 @@
 
 | Ngày | Mục báo cáo | Thay đổi | Lý do | Người đề xuất | Trạng thái |
 |---|---|---|---|---|---|
+| 17/12/2026 | 2.3.1 (Advanced Features Risk), 3.2 U10 | Visual Try-On dùng ghép ảnh 2D tự động theo dáng người (MediaPipe Pose + Pillow) trên CPU, không dùng AR hay mô hình AI sinh ảnh; ảnh xử lý trong bộ nhớ, không lưu | Đạt ≤ 10 giây không cần GPU, không gửi ảnh ra bên thứ ba (NFR 3.5); xem advanced-features-research.md | Trần Quốc Tuấn (thay Phan Hoàng Quân) | Đã chốt hướng; T1–T4 chốt ở CP4 |
 | 17/12/2026 | 2.3.1, 2.4.2 (công nghệ), 4.1 MVC | Backend đổi từ Node.js + Express sang **Python 3.12 + FastAPI**, truy cập MySQL bằng PyMySQL (SQL thuần). Frontend, DB, API, migration không đổi. Tên hàm trong code dùng snake_case (`validate_promotion` ↔ `validatePromotion` trong sơ đồ) | Nhóm quen Python hơn; backend mới có khung nên đổi trước CP2 tốn ít nhất | Trần Quốc Tuấn | Đã chốt (ADR 001, mục Lịch sử) |
 | 17/12/2026 | 3.4 A3, 4.2.3.7 | Bỏ message `notifyCustomer(id)` (khối `opt [Notification enabled]`) khỏi phạm vi: không gửi email hay SMS; khách xem trạng thái ở OrderTrackingPage | Không có lớp hay dịch vụ gửi thông báo nào trong thiết kế; giảm phạm vi để kịp 22/12 | Trần Quốc Tuấn | Đã chốt (17/12) |
 | 17/12/2026 | 3.2 U7, 4.2.3.7 | Đơn `PENDING` giữ hàng tối đa 15 phút kể từ lúc tạo (`orders.expires_at`, biến `ORDER_EXPIRE_MINUTES`); hết hạn thì worker huỷ đơn và `releaseStock()`. Thanh toán lại không kéo dài thời hạn | Báo cáo chưa nêu thời gian giữ hàng; 15 phút khớp thời hạn link thanh toán VNPay, MoMo | Trần Quốc Tuấn | Đã chốt (17/12) |

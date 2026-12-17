@@ -112,7 +112,7 @@ Yêu cầu: trả trong 2 giây (NFR 3.5). Dùng các index trong `005_tryon_act
 
 ## U10. Visual Try-On
 
-Cách sinh ảnh preview chốt khi bắt đầu U10 (làm cuối, CP4). Những điểm đã cố định:
+Cách sinh ảnh preview chốt khi bắt đầu U10 (làm cuối, CP4); đã chốt hướng B (ghép ảnh 2D theo dáng người, xử lý trong bộ nhớ) ở [advanced-features-research.md](../advanced-features-research.md); chi tiết T1–T4 chốt ở CP4. Những điểm đã cố định:
 - API `POST /try-on` như trong openapi.yaml; frontend như VisualTryOnPanel trong component-tree.md.
 - Không lưu ảnh người dùng hay ảnh preview ở DB, ổ đĩa hay log; chỉ ghi `try_on_session`.
 - Quá 10 giây thì trả 504 `TRYON_TIMEOUT` và ghi `FAILED`.

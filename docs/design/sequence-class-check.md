@@ -109,7 +109,7 @@ Method trong 4.2.3: `getProducts()`, `searchProducts()`, `getProductDetails()`
 
 Method trong 4.2.3: `addToCart()`, `checkProductAvailability()`, `updateCart()`, `calculateCartTotal()`
 
-Bản nháp do leader soạn ở CP1 để kịp design freeze; Nguyễn Thế Châu kiểm tra lại và sửa nếu sơ đồ của bạn khác.
+Bản nháp do leader soạn ở CP1; Nguyễn Thế Châu đã xác nhận ngày 17/12/2026.
 
 Lifeline: `ProductDatabase` = `M_ProductVariant` (kiểm tra tồn kho theo biến thể), `CartDatabase` = `M_ShoppingCart`. Message trả về (nét đứt) và message tới View không ghi.
 
@@ -132,7 +132,7 @@ Lifeline: `ProductDatabase` = `M_ProductVariant` (kiểm tra tồn kho theo bi�
 
 Method trong 4.2.3: `validateCart()`, `placeOrder()`, `processPayment()`
 
-Bản nháp do leader soạn ở CP1 để kịp design freeze; Nguyễn Thế Châu kiểm tra lại và sửa nếu sơ đồ của bạn khác.
+Bản nháp do leader soạn ở CP1; Nguyễn Thế Châu đã xác nhận ngày 17/12/2026.
 
 Lifeline: `CartDatabase` = `M_ShoppingCart`, `ProductDatabase` = `M_ProductVariant`, `OrderDatabase` = `M_Order`, `PaymentDatabase` = `M_Payment`, `PaymentGateway` là cổng thanh toán sandbox bên ngoài ([payment-integration.md](../payment-integration.md)). Message trả về (nét đứt) và message tới View không ghi.
 
@@ -159,7 +159,7 @@ Lifeline: `CartDatabase` = `M_ShoppingCart`, `ProductDatabase` = `M_ProductVaria
 
 Method trong 4.2.3: `getCustomerOrders()`, `trackOrder()`
 
-Bản nháp do leader soạn ở CP1 để kịp design freeze; Nguyễn Thế Châu kiểm tra lại và sửa nếu sơ đồ của bạn khác.
+Bản nháp do leader soạn ở CP1; Nguyễn Thế Châu đã xác nhận ngày 17/12/2026.
 
 Lifeline: `OrderDatabase` = `M_Order`, `ShipmentDatabase` = `M_Shipment`. Message trả về (nét đứt) và message tới View không ghi.
 
@@ -271,7 +271,7 @@ Method trong 4.2.3: `getStock()`, `validate()`, `updateStock()`, `updateAvailabi
 
 Method trong 4.2.3: `getOrderList()`, `getOrder()`, `updateStatus()`, `validateTransition()`
 
-Bản nháp do leader soạn ở CP1 để kịp design freeze; Nguyễn Thế Châu kiểm tra lại và sửa nếu sơ đồ của bạn khác.
+Bản nháp do leader soạn ở CP1; Nguyễn Thế Châu đã xác nhận ngày 17/12/2026.
 
 Lifeline: `OrderDatabase` = `M_Order`, `NotificationService` là dịch vụ gửi thông báo bên ngoài. Message trả về (nét đứt) và message tới View không ghi.
 

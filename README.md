@@ -13,6 +13,9 @@ Hệ thống phục vụ 3 vai trò Customer, Staff và Admin, với các chức
 | [Thành viên](team.md) | Danh sách nhóm và công việc |
 | [Tech stack (ADR 001)](docs/adr/001-tech-stack.md) | Lựa chọn công nghệ và lý do |
 | [Quy ước](docs/conventions.md) | Git, API, cấu trúc code, bảo mật |
+| [Thiết kế chi tiết](docs/design/README.md) | OpenAPI, ERD, RBAC, component tree, test case, hợp đồng giữa module |
+| [Test Plan](docs/test-plan.md) | Cấp độ kiểm thử, công cụ, dữ liệu, NFR, tiêu chí đạt từng checkpoint |
+| [Khảo sát Try-On & Recommendation](docs/advanced-features-research.md) | Phương án U10, U11 và lựa chọn |
 
 ## Tech stack
 
