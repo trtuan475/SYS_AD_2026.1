@@ -15,14 +15,23 @@ class AppError(Exception):
     """Lỗi nghiệp vụ có mã HTTP và mã lỗi cố định. Ném từ router hoặc service.
 
     Ví dụ: raise AppError(409, "OUT_OF_STOCK", "Sản phẩm đã hết hàng", {"variantId": 5})
+    `headers`: header thêm vào response lỗi, ví dụ Set-Cookie để xoá cookie session hết hạn.
     """
 
-    def __init__(self, status: int, code: str, message: str, details: Any = None) -> None:
+    def __init__(
+        self,
+        status: int,
+        code: str,
+        message: str,
+        details: Any = None,
+        headers: dict[str, str] | None = None,
+    ) -> None:
         super().__init__(message)
         self.status = status
         self.code = code
         self.message = message
         self.details = details
+        self.headers = headers
 
 
 def error_body(code: str, message: str, details: Any = None) -> dict:
@@ -30,6 +39,15 @@ def error_body(code: str, message: str, details: Any = None) -> dict:
     if details is not None:
         error["details"] = details
     return {"error": error}
+
+
+def _validation_message(err: dict) -> str:
+    if err["type"] == "missing":
+        return "Bắt buộc"
+    if err["type"] == "value_error":
+        # Lỗi do validator tự viết: bỏ tiền tố "Value error, " của Pydantic
+        return str(err["ctx"]["error"])
+    return err["msg"]
 
 
 _HTTP_CODES = {
@@ -44,12 +62,20 @@ _HTTP_CODES = {
 def register_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(AppError)
     def handle_app_error(_request: Request, exc: AppError) -> JSONResponse:
-        return JSONResponse(status_code=exc.status, content=error_body(exc.code, exc.message, exc.details))
+        return JSONResponse(
+            status_code=exc.status,
+            content=error_body(exc.code, exc.message, exc.details),
+            headers=exc.headers,
+        )
 
     @app.exception_handler(RequestValidationError)
     def handle_validation_error(_request: Request, exc: RequestValidationError) -> JSONResponse:
-        # Dữ liệu sai kiểu/thiếu trường: trả 400 (không dùng 422 mặc định của FastAPI)
-        details = [{"field": ".".join(str(p) for p in err["loc"][1:]), "message": err["msg"]} for err in exc.errors()]
+        # Dữ liệu sai kiểu/thiếu trường: trả 400 (không dùng 422 mặc định của FastAPI).
+        # details: { "<tên trường camelCase>": "<lỗi đầu tiên của trường>" } (openapi.yaml, ErrorResponse)
+        details: dict[str, str] = {}
+        for err in exc.errors():
+            field = ".".join(str(p) for p in err["loc"][1:]) or "body"
+            details.setdefault(field, _validation_message(err))
         return JSONResponse(status_code=400, content=error_body("VALIDATION_ERROR", "Dữ liệu không hợp lệ", details))
 
     @app.exception_handler(StarletteHTTPException)

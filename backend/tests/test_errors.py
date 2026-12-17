@@ -44,7 +44,8 @@ def test_validation_error_returns_400():
     assert res.status_code == 400
     body = res.json()["error"]
     assert body["code"] == "VALIDATION_ERROR"
-    assert {d["field"] for d in body["details"]} == {"userId", "fullName"}
+    assert set(body["details"]) == {"userId", "fullName"}
+    assert body["details"]["fullName"] == "Bắt buộc"
 
 
 def test_json_is_camel_case():

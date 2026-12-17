@@ -15,7 +15,9 @@ api_router.include_router(recommendations.router) # Phan Hoàng Quân – U11: /
 
 from fastapi import APIRouter
 
-from app.routers import health
+from app.routers import auth, health, users
 
 api_router = APIRouter()
 api_router.include_router(health.router)
+api_router.include_router(auth.router)
+api_router.include_router(users.router)
