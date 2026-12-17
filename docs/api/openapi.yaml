@@ -1776,7 +1776,7 @@ components:
         email: { type: string, format: email, example: tuan@example.com }
         fullName: { type: [string, 'null'], example: Trần Quốc Tuấn }
         phoneNumber: { type: [string, 'null'], example: '0912345678' }
-        shippingAddress: { type: [string, 'null'], example: 1 Đại Cồ Việt, Hai Bà Trưng, Hà Nội }
+        shippingAddress: { type: [string, 'null'], example: '1 Đại Cồ Việt, Hai Bà Trưng, Hà Nội' }
         avatar: { type: [string, 'null'], description: Đường dẫn ảnh đại diện }
         role: { $ref: '#/components/schemas/Role' }
         status: { type: string, enum: [ACTIVE, INACTIVE] }

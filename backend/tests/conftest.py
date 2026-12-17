@@ -5,12 +5,16 @@
   ROLLBACK khi test xong, nên DB dev không bị bẩn. Không kết nối được thì test bị bỏ qua (skip);
   trên CI đặt REQUIRE_DB=1 để báo lỗi thay vì bỏ qua.
 - `db_client`: như `client` nhưng mọi request dùng chung `db_conn`, nên test thấy được dữ liệu
-  API vừa ghi và tất cả được rollback sau test.
+  API vừa ghi và tất cả được rollback sau test. Đăng nhập: `login_as(db_client, "CUSTOMER")`
+  trong tests/helpers.py.
 """
 
 import os
+import tempfile
 
 os.environ.setdefault("RUN_SCHEDULER", "false")
+# Ảnh upload trong test ghi vào thư mục tạm, không lẫn vào backend/uploads
+os.environ.setdefault("UPLOAD_DIR", tempfile.mkdtemp(prefix="test-uploads-"))
 
 from collections.abc import Iterator  # noqa: E402
 
@@ -20,8 +24,6 @@ from pymysql.connections import Connection  # noqa: E402
 
 from app.db import connect, get_conn  # noqa: E402
 from app.main import app  # noqa: E402
-
-SEED_PASSWORD = os.getenv("SEED_ACCOUNT_PASSWORD", "Demo1234")
 
 
 @pytest.fixture

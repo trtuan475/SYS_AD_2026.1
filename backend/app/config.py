@@ -23,6 +23,9 @@ class Settings:
     upload_dir: str = os.getenv("UPLOAD_DIR", "uploads")
     # Bật job chạy định kỳ (huỷ đơn PENDING quá hạn...). Test đặt false.
     run_scheduler: bool = os.getenv("RUN_SCHEDULER", "true").lower() == "true"
+    # Session (C1): hết hạn sau số phút không hoạt động; cookie Secure khi chạy HTTPS
+    session_idle_minutes: int = int(os.getenv("SESSION_IDLE_MINUTES", "30"))
+    cookie_secure: bool = os.getenv("COOKIE_SECURE", "false").lower() == "true"
 
 
 settings = Settings()
