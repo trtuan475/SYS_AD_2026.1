@@ -10,8 +10,11 @@
 """
 
 import os
+import tempfile
 
 os.environ.setdefault("RUN_SCHEDULER", "false")
+# Ảnh upload trong test ghi vào thư mục tạm, không lẫn vào backend/uploads
+os.environ.setdefault("UPLOAD_DIR", tempfile.mkdtemp(prefix="test-uploads-"))
 
 from collections.abc import Iterator  # noqa: E402
 

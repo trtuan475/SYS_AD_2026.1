@@ -10,6 +10,8 @@ from app.schemas.base import CamelModel
 
 USERNAME_RE = re.compile(r"^[A-Za-z0-9_]{3,50}$")
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+# Số Việt Nam 10 số bắt đầu bằng 0, hoặc số quốc tế +<mã nước><số> (openapi.yaml, UpdateProfileRequest)
+PHONE_RE = re.compile(r"^(0[0-9]{9}|\+[1-9][0-9]{7,14})$")
 PASSWORD_RULE = "Mật khẩu 8–72 ký tự, gồm chữ hoa, chữ thường và số"
 
 
@@ -71,6 +73,43 @@ class LoginRequest(CamelModel):
     def _password(cls, value: str) -> str:
         if not value or len(value.encode("utf-8")) > 72:
             raise ValueError("Nhập mật khẩu")
+        return value
+
+
+class UpdateProfileRequest(CamelModel):
+    """U4. Chỉ 3 trường này; userId, email, role, status gửi kèm bị bỏ qua (TC-U4-05).
+    Trường tuỳ chọn gửi null hoặc chuỗi rỗng thì xoá giá trị."""
+
+    full_name: str
+    phone_number: str | None = None
+    shipping_address: str | None = None
+
+    @field_validator("full_name")
+    @classmethod
+    def _full_name(cls, value: str) -> str:
+        value = value.strip()
+        if not 2 <= len(value) <= 120:
+            raise ValueError("Họ tên 2–120 ký tự")
+        return value
+
+    @field_validator("phone_number")
+    @classmethod
+    def _phone_number(cls, value: str | None) -> str | None:
+        value = (value or "").strip()
+        if not value:
+            return None
+        if not PHONE_RE.fullmatch(value):
+            raise ValueError("Số điện thoại gồm 10 số bắt đầu bằng 0, hoặc dạng +84...")
+        return value
+
+    @field_validator("shipping_address")
+    @classmethod
+    def _shipping_address(cls, value: str | None) -> str | None:
+        value = (value or "").strip()
+        if not value:
+            return None
+        if len(value) > 500:
+            raise ValueError("Địa chỉ tối đa 500 ký tự")
         return value
 
 
