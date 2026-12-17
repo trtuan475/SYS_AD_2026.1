@@ -177,8 +177,6 @@ Lifeline: `OrderDatabase` = `M_Order`, `ShipmentDatabase` = `M_Shipment`. Messag
 
 Method trong 4.2.3: `checkReviewEligibility()`, `validateReview()`, `submitReview()`
 
-Bản nháp do leader soạn ở CP1 để kịp design freeze; Lê Hoàng Việt kiểm tra lại và sửa nếu sơ đồ của bạn khác.
-
 Lifeline: `OrderDatabase` = `M_Order`, `ReviewDatabase` = `M_Review`. Message trả về (nét đứt) và message tới View không ghi.
 
 | # | Message trong sequence (3.4) | Từ → Đến | Method trong 4.2 (lớp.method) | Khớp |
@@ -294,8 +292,6 @@ Lifeline: `OrderDatabase` = `M_Order`, `NotificationService` là dịch vụ g�
 
 Method trong 4.2.3: `getPromotionList()`, `getPromotion()`, `validate()`, `savePromotion()`, `setActiveStatus()`
 
-Bản nháp do leader soạn ở CP1 để kịp design freeze; Lê Hoàng Việt kiểm tra lại và sửa nếu sơ đồ của bạn khác.
-
 Lifeline: `PromotionDatabase` = `M_Promotion`. Message trả về (nét đứt) và message tới View không ghi.
 
 | # | Message trong sequence (3.4) | Từ → Đến | Method trong 4.2 (lớp.method) | Khớp |
@@ -315,8 +311,6 @@ Lifeline: `PromotionDatabase` = `M_Promotion`. Message trả về (nét đứt) 
 **Người phụ trách:** Lê Hoàng Việt · **Controller:** C_ReportController
 
 Method trong 4.2.3: `getReport()`, `getOrders()`, `getPayments()`, `calculateMetrics()`
-
-Bản nháp do leader soạn ở CP1 để kịp design freeze; Lê Hoàng Việt kiểm tra lại và sửa nếu sơ đồ của bạn khác.
 
 Lifeline: `OrderDatabase` = `M_Order`, `PaymentDatabase` = `M_Payment`. Message trả về (nét đứt) và message tới View không ghi.
 
