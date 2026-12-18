@@ -37,7 +37,7 @@ CREATE TABLE IF NOT EXISTS promotion (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
  
 -- Sản phẩm mà khuyến mãi áp dụng. Không có dòng nào nghĩa là áp dụng cho mọi sản phẩm (C3).
--- Sửa khuyến mãi thì thay toàn bộ danh sách; sản phẩm còn nằm trong một khuyến mãi thì không xoá được.
+-- Sửa khuyến mãi thì thay toàn bộ danh sách; xoá sản phẩm hoặc khuyến mãi thì xoá các dòng nối (F6).
 CREATE TABLE IF NOT EXISTS promotion_product (
   promotion_id BIGINT NOT NULL,
   product_id BIGINT NOT NULL,
@@ -47,7 +47,7 @@ CREATE TABLE IF NOT EXISTS promotion_product (
   CONSTRAINT fk_promotion_product_promotion FOREIGN KEY (promotion_id) REFERENCES promotion(promotion_id)
     ON UPDATE CASCADE ON DELETE CASCADE,
   CONSTRAINT fk_promotion_product_product FOREIGN KEY (product_id) REFERENCES product(product_id)
-    ON UPDATE CASCADE ON DELETE RESTRICT
+    ON UPDATE CASCADE ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
  
 -- Đánh giá sản phẩm của khách (U9). Review tự duyệt: lưu APPROVED ngay khi qua kiểm tra
