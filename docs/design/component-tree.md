@@ -540,7 +540,7 @@ OrderTrackingPage
 
 ## 11. ProductReviewPage — `/orders/:id/review` (U9)
 
-**Người phụ trách:** Lê Hoàng Việt (bản nháp do leader soạn, Việt kiểm tra lại) · **Đặc tả:** mục 4.4.2.11 · **Guard:** `RequireRole roles={['CUSTOMER']}`
+**Người phụ trách:** Lê Hoàng Việt (đã kiểm tra lại 17/12/2026) · **Đặc tả:** mục 4.4.2.11 · **Guard:** `RequireRole roles={['CUSTOMER']}`
 
 ```text
 ProductReviewPage
@@ -567,6 +567,8 @@ ProductReviewPage
   - Vào từ OrderTrackingPage (Nguyễn Thế Châu): nút "Đánh giá" chỉ hiện với đơn `DELIVERED`.
   - Bấm tên sản phẩm → `/products/:id`.
 - **Trạng thái đặc biệt:**
+  - Đang tải eligibility: ReviewableItemList hiện skeleton. Lỗi tải (mạng, 5xx): ErrorMessage kèm nút "Thử lại", không hiện form.
+  - Không đủ quyền: Guest → `/login`; Staff, Admin → ForbiddenPage (Q2).
   - Đơn không tồn tại hoặc của người khác (404) → NotFoundPage.
   - Chưa chọn sao → lỗi "Vui lòng chọn số sao" dưới StarRatingInput, không gọi API.
   - 409 `REVIEW_NOT_ELIGIBLE` → `showEligibilityError()`: toast lỗi, tải lại eligibility. 409 `REVIEW_ALREADY_EXISTS` → chuyển dòng sang "Đã đánh giá".
@@ -682,7 +684,7 @@ OrderManagementPage
 
 ## 15. PromotionManagementPage — `/manage/promotions` (A4)
 
-**Người phụ trách:** Lê Hoàng Việt (bản nháp do leader soạn, Việt kiểm tra lại) · **Đặc tả:** mục 4.4.2.15 · **Guard:** `RequireRole roles={['ADMIN']}`
+**Người phụ trách:** Lê Hoàng Việt (đã kiểm tra lại 17/12/2026) · **Đặc tả:** mục 4.4.2.15 · **Guard:** `RequireRole roles={['ADMIN']}`
 
 ```text
 PromotionManagementPage
@@ -719,6 +721,8 @@ PromotionManagementPage
 - **Điều hướng:** Không rời trang; Staff vào → ForbiddenPage (Q1: A4 chỉ Admin), OpsSidebar của Staff không có mục này.
 - **Trạng thái đặc biệt:**
   - Validate ở form trước khi gửi: PERCENTAGE 1–100, FIXED_AMOUNT > 0, endDate > startDate → `displayErrors()`.
+  - Đang tải danh sách: TableSkeleton. Danh sách rỗng: EmptyState "Chưa có khuyến mãi nào" kèm nút "+ Tạo khuyến mãi". Lỗi tải: ErrorMessage kèm nút "Thử lại".
+  - Lưu thành công (201 hoặc 200): đóng modal, toast "Đã lưu khuyến mãi" (`showSaveSuccess()`), tải lại danh sách.
   - 409 `PROMO_CODE_TAKEN` → lỗi dưới ô mã.
   - Gạt Switch lỗi → trả Switch về trạng thái cũ, toast lỗi.
   - Sửa mã đang chạy: cảnh báo "Thay đổi chỉ áp dụng cho đơn đặt sau thời điểm lưu".
@@ -726,7 +730,7 @@ PromotionManagementPage
 
 ## 16. SalesReportPage — `/manage/reports` (A5)
 
-**Người phụ trách:** Lê Hoàng Việt (bản nháp do leader soạn, Việt kiểm tra lại) · **Đặc tả:** mục 4.4.2.16 · **Guard:** `RequireRole roles={['ADMIN']}` · Trang đích sau khi Admin đăng nhập.
+**Người phụ trách:** Lê Hoàng Việt (đã kiểm tra lại 17/12/2026) · **Đặc tả:** mục 4.4.2.16 · **Guard:** `RequireRole roles={['ADMIN']}` · Trang đích sau khi Admin đăng nhập.
 
 ```text
 SalesReportPage
@@ -753,9 +757,10 @@ SalesReportPage
 - **API gọi:** `GET /admin/reports/sales?type=&startDate=&endDate=&groupBy=` khi mount (mặc định REVENUE_SUMMARY, 7 ngày) và khi bấm "Tạo báo cáo" (`adjustFilters()`). Bộ lọc lưu trên query string để tải lại trang không mất.
 - **Điều hướng:** Bấm tên sản phẩm ở TOP_PRODUCTS → `/manage/products?q=<tên>`. Staff vào → ForbiddenPage (Q1).
 - **Trạng thái đặc biệt:**
-  - startDate > endDate hoặc quá 366 ngày → lỗi ngay dưới DateRangePicker, không gọi API.
+  - startDate > endDate hoặc quá 366 ngày → lỗi ngay dưới DateRangePicker, không gọi API. Nếu server vẫn trả 400 `VALIDATION_ERROR` thì hiện lỗi ở chỗ đó.
+  - Lỗi API (mạng, 5xx): ErrorMessage kèm nút "Thử lại", giữ nguyên bộ lọc.
   - Chỉ tính đơn đã thanh toán (CONFIRMED, SHIPPING, DELIVERED); ghi chú này hiện dưới tiêu đề.
-- **UI guideline:** biểu đồ có tiêu đề trục và tooltip số tiền `formatVND()`; MetricCard lưới 2 cột (mobile), 4 cột từ `lg`; màu dùng token của OperationsLayout.
+- **UI guideline:** ngày lọc tính theo múi giờ Asia/Ho_Chi_Minh (hợp đồng C4); TOP_PRODUCTS lấy 10 dòng đầu (`limit` mặc định); biểu đồ có tiêu đề trục và tooltip số tiền `formatVND()`; MetricCard lưới 2 cột (mobile), 4 cột từ `lg`; màu dùng token của OperationsLayout.
 
 ## Thành phần dùng trong nhiều màn hình (Lê Hoàng Việt, Phan Hoàng Quân)
 
