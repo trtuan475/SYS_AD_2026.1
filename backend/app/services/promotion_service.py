@@ -1,29 +1,29 @@
 """Logic khuyến mãi (hợp đồng C3, docs/design/module-contracts.md). Module: Lê Hoàng Việt.
- 
+
 Ứng với C_PromotionController trong báo cáo. Order (Nguyễn Thế Châu) gọi `validate_promotion`
 khi đặt hàng; `POST /promotions/validate` gọi cùng hàm này để hiển thị trước số tiền giảm.
 """
- 
+
 from datetime import datetime
- 
+
 from pymysql.connections import Connection
- 
+
 from app.db import to_vnd
 from app.errors import AppError
 from app.models import promotion_model
- 
+
 # Dòng giỏ: {"product_id", "variant_id", "quantity", "unit_price"}; tiền là số nguyên VND.
 CartItem = dict[str, int]
- 
- 
+
+
 def _iso_utc(value: datetime) -> str:
     """DB lưu DATETIME theo UTC; API trả ISO 8601."""
     return value.strftime("%Y-%m-%dT%H:%M:%SZ")
- 
- 
+
+
 def validate_promotion(conn: Connection, code: str, items: list[CartItem], subtotal: int) -> dict:
     """Kiểm tra mã khuyến mãi và tính số tiền giảm (`validatePromotion` trong báo cáo).
- 
+
     Trả về `{"promotion_id", "code", "discount_type", "discount_amount", "eligible_subtotal"}`.
     Kiểm tra theo thứ tự của C3 và dừng ở lỗi đầu tiên; mọi lỗi là `AppError(400, "PROMO_*")`.
     Hàm chỉ đọc, không begin, commit hay rollback, không khoá dòng `promotion`.
@@ -47,7 +47,7 @@ def validate_promotion(conn: Connection, code: str, items: list[CartItem], subto
             "Mã khuyến mãi đã hết hạn",
             {"endDate": _iso_utc(promotion["end_date"])},
         )
- 
+
     # So với cả giỏ, không chỉ các dòng được áp dụng
     min_order_value = to_vnd(promotion["min_order_value"])
     if subtotal < min_order_value:
@@ -57,7 +57,7 @@ def validate_promotion(conn: Connection, code: str, items: list[CartItem], subto
             "Đơn hàng chưa đạt giá trị tối thiểu để dùng mã",
             {"minOrderValue": min_order_value, "subtotal": subtotal},
         )
- 
+
     # Không có dòng nào trong promotion_product thì mọi dòng giỏ đều được áp dụng
     product_ids = set(promotion_model.list_product_ids(conn, promotion["promotion_id"]))
     if product_ids:
@@ -66,14 +66,14 @@ def validate_promotion(conn: Connection, code: str, items: list[CartItem], subto
             raise AppError(400, "PROMO_NOT_APPLICABLE", "Mã khuyến mãi không áp dụng cho sản phẩm trong giỏ hàng")
     else:
         eligible_items = items
- 
+
     eligible_subtotal = sum(item["unit_price"] * item["quantity"] for item in eligible_items)
     discount_value = to_vnd(promotion["discount_value"])
     if promotion["discount_type"] == "PERCENTAGE":
         discount_amount = eligible_subtotal * discount_value // 100  # làm tròn xuống
     else:
         discount_amount = min(discount_value, eligible_subtotal)  # không giảm quá tiền hàng được áp dụng
- 
+
     return {
         "promotion_id": promotion["promotion_id"],
         "code": promotion["code"],
