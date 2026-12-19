@@ -23,14 +23,14 @@
 | U6 Manage shopping cart | Nguyễn Thế Châu | 4 | ☑ |
 | U7 Place order and make payment | Nguyễn Thế Châu | 6 | ☑ |
 | U8 Track order | Nguyễn Thế Châu | 4 | ☑ |
-| U9 Submit product review | Lê Hoàng Việt | 6 | ☑ |
+| U9 Submit product review | Lê Hoàng Việt | 10 | ☑ |
 | U10 Visual Try-On | Phan Hoàng Quân | 4 | ☑ |
 | U11 Receive personalized product recommendation | Phan Hoàng Quân | 5 | ☑ |
 | A1 Manage products | Trần Ngọc Tuấn | 4 | ☑ |
 | A2 Manage inventory | Trần Ngọc Tuấn | 4 | ☑ |
 | A3 Process orders | Nguyễn Thế Châu | 5 | ☑ |
-| A4 Manage promotions | Lê Hoàng Việt | 6 | ☑ |
-| A5 View sales reports | Lê Hoàng Việt | 5 | ☑ |
+| A4 Manage promotions | Lê Hoàng Việt | 11 | ☑ |
+| A5 View sales reports | Lê Hoàng Việt | 6 | ☑ |
 
 ## U1: Register
 
@@ -140,7 +140,7 @@
 
 ## U9: Submit product review
 
-**Người phụ trách:** Lê Hoàng Việt (bản nháp do leader soạn, Việt kiểm tra lại)
+**Người phụ trách:** Lê Hoàng Việt (đã kiểm tra lại 17/12/2026)
 
 | Mã | Loại | Mức độ | Tiền điều kiện | Các bước | Dữ liệu | Kết quả mong đợi | Kết quả |
 |---|---|---|---|---|---|---|---|
@@ -148,8 +148,12 @@
 | TC-U9-02 | Lỗi | High | Đơn chứa P đang `SHIPPING` | Gọi thẳng `POST /api/v1/reviews` cho P | `{ productId: P, rating: 5 }` | 409 `REVIEW_NOT_ELIGIBLE`; không tạo review. Trên giao diện dòng P hiện "Chỉ đánh giá được khi đơn đã giao" | |
 | TC-U9-03 | Lỗi | Medium | Như TC-U9-01, đã đánh giá P một lần | Gửi đánh giá P lần nữa | rating 5 | 409 `REVIEW_ALREADY_EXISTS`; vẫn chỉ có 1 review của `customer1` cho P | |
 | TC-U9-04 | Lỗi | Medium | Như TC-U9-01 | 1. Không chọn sao, bấm Gửi<br>2. Gọi thẳng API với rating ngoài 1–5 hoặc comment > 1.000 ký tự | rating `0`, `6`; comment 1.001 ký tự | Bước 1: lỗi "Vui lòng chọn số sao", không gửi request. Bước 2: 400 `VALIDATION_ERROR` | |
-| TC-U9-05 | NFR | Critical | Như TC-U9-01 | Gửi comment chứa mã HTML, rồi mở ProductPage của P | `<script>alert(1)</script>Đẹp` | Không có hộp alert; comment lưu đã bỏ thẻ HTML (`Đẹp`) hoặc hiển thị dạng chữ thuần | |
+| TC-U9-05 | NFR | Critical | Như TC-U9-01 | Gửi comment chứa mã HTML, rồi mở ProductPage của P | `<b>Đẹp</b><script>alert(1)</script>` | Không có hộp alert ở ProductPage hay trang nào khác; comment lưu không còn thẻ HTML (không còn `<b>` hay `<script>`) | |
 | TC-U9-06 | Quyền | High | `customer2` không mua P; `staff1` đã đăng nhập | 1. `customer2` mở `/orders/<đơn của customer1>/review`<br>2. `staff1` gọi `POST /api/v1/reviews` | — | Bước 1: 404 (không lộ đơn của người khác). Bước 2: 403 `FORBIDDEN` | |
+| TC-U9-07 | Quyền | High | Chưa đăng nhập | Gọi `POST /api/v1/reviews` và `GET /api/v1/reviews/eligibility?orderId=1` | `{ productId: 1, rating: 5 }` | Cả hai trả 401 `UNAUTHENTICATED`; không tạo review | |
+| TC-U9-08 | Chính | High | Sản phẩm P có 12 review `APPROVED` (6 review 5 sao, 4 review 4 sao, 2 review 3 sao) và 1 review `REJECTED` | Guest mở `/products/:id` của P, xem ProductReviewList, sang trang 2 | — | Điểm trung bình 4,3 và "(12 đánh giá)"; các thanh tỉ lệ khớp `ratingCounts`; mỗi trang 10 review, trang 2 có 2 review; review `REJECTED` không hiện; response chỉ có `authorName`, không có email | |
+| TC-U9-09 | Lỗi | Medium | Như TC-U9-01 | Gửi 2 request `POST /api/v1/reviews` cùng lúc cho P | rating 5 | Một request 201, request còn lại 409 `REVIEW_ALREADY_EXISTS` (ràng buộc UNIQUE `user_id, product_id`); không có lỗi 500; DB chỉ có 1 review | |
+| TC-U9-10 | Chính | Low | `customer1` có đơn A `DELIVERED` và đơn B `PENDING` đều chứa P, chưa đánh giá P | 1. Mở `/orders/<B>/review`<br>2. Gọi `POST /api/v1/reviews` cho P | rating 5 | Bước 1: dòng P hiện "Chỉ đánh giá được khi đơn đã giao" (`ORDER_NOT_DELIVERED`). Bước 2: 201, vì khách có đơn `DELIVERED` khác chứa P (hợp đồng C4 kiểm tra theo sản phẩm) | |
 
 ## U10: Visual Try-On
 
@@ -211,25 +215,31 @@
 
 ## A4: Manage promotions
 
-**Người phụ trách:** Lê Hoàng Việt (bản nháp do leader soạn, Việt kiểm tra lại)
+**Người phụ trách:** Lê Hoàng Việt (đã kiểm tra lại 17/12/2026)
 
 | Mã | Loại | Mức độ | Tiền điều kiện | Các bước | Dữ liệu | Kết quả mong đợi | Kết quả |
 |---|---|---|---|---|---|---|---|
-| TC-A4-01 | Chính | Critical | `admin1` đã đăng nhập | 1. Vào `/manage/promotions`<br>2. Bấm "+ Tạo khuyến mãi"<br>3. Nhập thông tin hợp lệ, bấm Lưu | mã `sale10` (tự thành `SALE10`), 10%, đơn tối thiểu 200.000 ₫, hôm nay → +7 ngày, áp dụng mọi sản phẩm | 201; khuyến mãi hiện trong bảng với trạng thái `RUNNING`; Customer dùng `SALE10` ở Checkout được giảm 10% | |
+| TC-A4-01 | Chính | Critical | `admin1` đã đăng nhập | 1. Vào `/manage/promotions`<br>2. Bấm "+ Tạo khuyến mãi"<br>3. Nhập thông tin hợp lệ, bấm Lưu | mã `sale10` (tự thành `SALE10`), 10%, đơn tối thiểu 200.000 ₫, hôm nay → +7 ngày, áp dụng mọi sản phẩm | 201; khuyến mãi hiện trong bảng với trạng thái `RUNNING`; Customer có giỏ từ 200.000 ₫ dùng `SALE10` ở Checkout được giảm 10% | |
 | TC-A4-02 | Lỗi | High | Như TC-A4-01 | Nhập khoảng ngày hoặc giá trị sai, bấm Lưu | endDate trước startDate; PERCENTAGE 150; mã `AB` | Lỗi hiện dưới từng trường (`displayErrors`), không lưu. Gọi thẳng API: 400 `VALIDATION_ERROR` | |
 | TC-A4-03 | Lỗi | Medium | Đã có mã `SALE10` | Tạo khuyến mãi mới với mã `SALE10` | — | 409 `PROMO_CODE_TAKEN`, lỗi dưới ô mã | |
-| TC-A4-04 | Chính | High | `SALE10` đang chạy | Gạt Switch tắt `SALE10`, rồi Customer áp mã ở Checkout | — | Trạng thái thành `INACTIVE`; áp mã trả 400 `PROMO_INACTIVE` | |
+| TC-A4-04 | Chính | High | `SALE10` đang chạy | Gạt Switch tắt `SALE10`, rồi Customer áp mã ở Checkout | — | Trạng thái thành `INACTIVE`; áp mã trả 400 `PROMO_INACTIVE`; đơn đã đặt trước đó giữ nguyên số tiền giảm | |
 | TC-A4-05 | Chính | High | Khuyến mãi `JEAN50K` chỉ áp dụng sản phẩm Quần jean, FIXED_AMOUNT 50.000 ₫ | Customer có giỏ chỉ gồm Áo thun áp mã `JEAN50K`; sau đó thêm Quần jean rồi áp lại | — | Lần 1: 400 `PROMO_NOT_APPLICABLE`. Lần 2: giảm 50.000 ₫ (không quá tổng tiền Quần jean trong giỏ) | |
 | TC-A4-06 | Quyền | Critical | `staff1` đã đăng nhập | 1. Mở `/manage/promotions`<br>2. Gọi thẳng `POST /api/v1/admin/promotions` | — | Bước 1: ForbiddenPage, OpsSidebar không có mục Khuyến mãi. Bước 2: 403 `FORBIDDEN` | |
+| TC-A4-07 | Chính | Medium | `SALE10` đang chạy (đơn tối thiểu 200.000 ₫); giỏ của `customer1` từ 200.000 ₫ | `customer1` nhập ` sale10 ` (chữ thường, có khoảng trắng đầu cuối) ở Checkout, bấm "Áp dụng" | ` sale10 ` | 200; áp dụng như `SALE10` (so khớp không phân biệt hoa thường, bỏ khoảng trắng đầu cuối) | |
+| TC-A4-08 | Lỗi | High | `SALE10` có đơn tối thiểu 200.000 ₫; giỏ của `customer1` 150.000 ₫ | Áp `SALE10` ở Checkout | — | 400 `PROMO_MIN_ORDER` kèm `minOrderValue = 200000`, `subtotal = 150000`; không giảm giá | |
+| TC-A4-09 | Lỗi | High | `OLD10` có `endDate` hôm qua, `NEW10` có `startDate` ngày mai, cả hai đang bật | Customer lần lượt áp `OLD10` rồi `NEW10` | — | `OLD10`: 400 `PROMO_EXPIRED`. `NEW10`: 400 `PROMO_NOT_STARTED`. Bảng quản lý hiện `EXPIRED` và `SCHEDULED` tương ứng | |
+| TC-A4-10 | Chính | Medium | `SALE10` (10%) đang chạy, không có đơn tối thiểu | Giỏ 3 sản phẩm giá 111.111 ₫ (tổng 333.333 ₫), áp `SALE10`, đặt hàng | — | `discountAmount = 33.333` (làm tròn xuống, không phải 33.334); đơn lưu `discount_amount = 33.333`; phí vận chuyển không bị giảm | |
+| TC-A4-11 | Chính | Medium | `JEAN50K` đang áp dụng cho sản phẩm Quần jean | 1. `admin1` bấm Sửa `JEAN50K`, bỏ hết sản phẩm trong ProductMultiSelect, bấm Lưu<br>2. Customer có giỏ chỉ gồm Áo thun áp `JEAN50K` | — | Bước 1: 200, `productIds = []`. Bước 2: áp thành công (mã áp cho mọi sản phẩm nên không còn `PROMO_NOT_APPLICABLE`) | |
 
 ## A5: View sales reports
 
-**Người phụ trách:** Lê Hoàng Việt (bản nháp do leader soạn, Việt kiểm tra lại)
+**Người phụ trách:** Lê Hoàng Việt (đã kiểm tra lại 17/12/2026)
 
 | Mã | Loại | Mức độ | Tiền điều kiện | Các bước | Dữ liệu | Kết quả mong đợi | Kết quả |
 |---|---|---|---|---|---|---|---|
 | TC-A5-01 | Chính | Critical | Seed: 3 đơn `DELIVERED`/`CONFIRMED` tổng 1.500.000 ₫ và 1 đơn `CANCELLED` 400.000 ₫ trong 01–07/12/2026 | 1. `admin1` vào `/manage/reports`<br>2. Chọn REVENUE_SUMMARY, 01/12–07/12<br>3. Bấm "Tạo báo cáo" | — | Doanh thu 1.500.000 ₫, 3 đơn, giá trị TB 500.000 ₫; đơn huỷ không được tính; biểu đồ có đủ 7 ngày (ngày không có đơn là 0) | |
 | TC-A5-02 | Lỗi | High | Như TC-A5-01 | Chọn startDate sau endDate, hoặc khoảng hơn 366 ngày | 07/12 → 01/12 | Lỗi dưới DateRangePicker, không gửi request. Gọi thẳng API: 400 `VALIDATION_ERROR` | |
-| TC-A5-03 | Chính | High | Như TC-A5-01 | Chọn TOP_PRODUCTS rồi CATEGORY_BREAKDOWN | — | TOP_PRODUCTS xếp theo số lượng bán giảm dần; CATEGORY_BREAKDOWN có tổng tỉ trọng 100%; số liệu khớp với REVENUE_SUMMARY | |
+| TC-A5-03 | Chính | High | Như TC-A5-01 | Chọn TOP_PRODUCTS rồi CATEGORY_BREAKDOWN | — | TOP_PRODUCTS xếp theo số lượng bán giảm dần; CATEGORY_BREAKDOWN có tổng tỉ trọng xấp xỉ 100% (lệch do làm tròn, tối đa 0,1 mỗi dòng); số liệu khớp với REVENUE_SUMMARY | |
 | TC-A5-04 | Lỗi | Medium | Không có đơn đã thanh toán trong khoảng chọn | Tạo báo cáo 01/01–02/01/2026 | — | Hiện EmptyState "Không có đơn đã thanh toán trong khoảng này", không lỗi | |
-| TC-A5-05 | Quyền | Critical | `staff1` đã đăng nhập | 1. Mở `/manage/reports`<br>2. Gọi thẳng `GET /api/v1/admin/reports/sales` | — | Bước 1: ForbiddenPage. Bước 2: 403 `FORBIDDEN` | |
+| TC-A5-05 | Quyền | Critical | `staff1` đã đăng nhập | 1. Mở `/manage/reports`<br>2. Gọi thẳng `GET /api/v1/admin/reports/sales`<br>3. Chưa đăng nhập, gọi thẳng cùng API | — | Bước 1: ForbiddenPage. Bước 2: 403 `FORBIDDEN`. Bước 3: 401 `UNAUTHENTICATED` | |
+| TC-A5-06 | Chính | High | Đơn X tạo lúc 23:30 giờ Việt Nam ngày 07/12/2026 (16:30 UTC) và đơn Y tạo lúc 00:30 giờ Việt Nam ngày 08/12/2026 (17:30 UTC ngày 07/12), cả hai `CONFIRMED`, mỗi đơn 100.000 ₫ | Tạo REVENUE_SUMMARY cho 07/12–07/12 | — | Chỉ đơn X được tính (1 đơn, 100.000 ₫); đơn Y thuộc ngày 08/12 theo giờ Việt Nam dù vẫn là ngày 07/12 theo UTC | |

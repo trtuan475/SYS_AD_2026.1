@@ -1293,6 +1293,10 @@ paths:
         C_ReviewController.checkReviewEligibility() cho từng sản phẩm của đơn. Được đánh giá khi
         đơn thuộc khách hiện tại, đơn ở trạng thái `DELIVERED` và khách chưa đánh giá sản phẩm đó
         (hợp đồng C4: `hasDeliveredPurchase`). Đơn của người khác trả 404.
+
+        Kiểm tra theo từng đơn để ProductReviewPage (`/orders/:id/review`) hiển thị. `POST /reviews`
+        kiểm tra theo sản phẩm (khách có đơn `DELIVERED` bất kỳ chứa sản phẩm), nên sản phẩm báo
+        `ORDER_NOT_DELIVERED` ở đơn này vẫn gửi được nếu khách đã nhận hàng ở một đơn khác.
       x-roles: [CUSTOMER]
       security: [{ sessionCookie: [] }]
       parameters:
@@ -2306,11 +2310,15 @@ components:
 
     PromotionValidation:
       type: object
-      required: [promotionId, code, discountAmount, subtotal, totalBeforeShipping]
+      required: [promotionId, code, discountType, discountAmount, eligibleSubtotal, subtotal, totalBeforeShipping]
       properties:
         promotionId: { type: integer }
         code: { type: string, example: SALE10 }
+        discountType: { type: string, enum: [PERCENTAGE, FIXED_AMOUNT] }
         discountAmount: { $ref: '#/components/schemas/Money' }
+        eligibleSubtotal:
+          description: Tổng tiền các dòng được áp mã (hợp đồng C3); bằng `subtotal` khi mã áp cho mọi sản phẩm
+          $ref: '#/components/schemas/Money'
         subtotal: { $ref: '#/components/schemas/Money' }
         totalBeforeShipping: { $ref: '#/components/schemas/Money' }
 
