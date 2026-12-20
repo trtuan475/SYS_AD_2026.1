@@ -335,6 +335,7 @@ def update_shipping(conn: Connection, order_id: int, carrier: str | None, tracki
             (order_id, carrier, tracking, status, status, status),
         )
 
+
 def has_delivered_purchase(conn: Connection, user_id: int, product_id: int) -> bool:
     """Kiểm tra khách hàng đã nhận sản phẩm thành công."""
     with conn.cursor() as cur:
