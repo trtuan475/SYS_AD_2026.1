@@ -1,6 +1,6 @@
-
-from urllib.parse import parse_qs, urlparse
 from dataclasses import replace
+from urllib.parse import parse_qs, urlparse
+
 from app.services import payment_gateways
 
 
@@ -19,10 +19,7 @@ def test_vnpay_create_url_contains_valid_signature(monkeypatch):
     )
 
     url = payment_gateways.vnpay_create_url("SHOP101ABC", 200000, "Test order")
-    params = {
-        key: value[0]
-        for key, value in parse_qs(urlparse(url).query).items()
-    }
+    params = {key: value[0] for key, value in parse_qs(urlparse(url).query).items()}
 
     assert params["vnp_TxnRef"] == "SHOP101ABC"
     assert params["vnp_Amount"] == "20000000"
@@ -31,11 +28,11 @@ def test_vnpay_create_url_contains_valid_signature(monkeypatch):
 
 def test_vnpay_invalid_signature_is_rejected(monkeypatch):
     monkeypatch.setattr(
-    payment_gateways,
-    "settings",
-    replace(
-        payment_gateways.settings,
-        vnpay_hash_secret="test-secret",
+        payment_gateways,
+        "settings",
+        replace(
+            payment_gateways.settings,
+            vnpay_hash_secret="test-secret",
         ),
     )
 
@@ -65,10 +62,7 @@ def test_vnpay_tampered_amount_invalidates_signature(monkeypatch):
     )
 
     url = payment_gateways.vnpay_create_url("SHOP101ABC", 200000, "Test order")
-    params = {
-        key: value[0]
-        for key, value in parse_qs(urlparse(url).query).items()
-    }
+    params = {key: value[0] for key, value in parse_qs(urlparse(url).query).items()}
 
     params["vnp_Amount"] = "1"
 

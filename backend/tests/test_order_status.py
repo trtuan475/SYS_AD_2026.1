@@ -1,4 +1,3 @@
-
 from contextlib import nullcontext
 from unittest.mock import MagicMock
 
@@ -8,7 +7,6 @@ from app.dependencies.auth import CurrentUser
 from app.errors import AppError
 from app.routers import orders
 from app.schemas.checkout import OrderStatusUpdate
-
 
 STAFF = CurrentUser(user_id=2, role="STAFF", username="staff1")
 
@@ -41,9 +39,7 @@ def test_a3_02_confirmed_to_shipping(monkeypatch):
     )
 
     mark_mock.assert_called_once_with(conn, 101, "SHIPPING")
-    shipping_mock.assert_called_once_with(
-        conn, 101, "GHN", "GHN123456", "SHIPPED"
-    )
+    shipping_mock.assert_called_once_with(conn, 101, "GHN", "GHN123456", "SHIPPED")
     assert result["order_status"] == "CONFIRMED"  # Mock trả lại dữ liệu ban đầu.
 
 
@@ -75,9 +71,7 @@ def test_a3_03_shipping_to_delivered(monkeypatch):
     )
 
     mark_mock.assert_called_once_with(conn, 101, "DELIVERED")
-    shipping_mock.assert_called_once_with(
-        conn, 101, "GHN", "GHN123456", "DELIVERED"
-    )
+    shipping_mock.assert_called_once_with(conn, 101, "GHN", "GHN123456", "DELIVERED")
 
 
 def test_a3_04_pending_cannot_move_to_shipping(monkeypatch):

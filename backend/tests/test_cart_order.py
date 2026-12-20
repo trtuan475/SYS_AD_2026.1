@@ -1,16 +1,14 @@
-
-from contextlib import nullcontext
-from unittest.mock import MagicMock, call
+from unittest.mock import MagicMock
 
 import pytest
 
 from app.errors import AppError
 from app.services import cart_service, order_service
 
-
 # =========================================================
 # U6 - MANAGE SHOPPING CART
 # =========================================================
+
 
 def test_u6_01_add_item_success(monkeypatch):
     conn = MagicMock()
@@ -111,6 +109,7 @@ def test_u6_update_quantity_exceeds_stock(monkeypatch):
 # U7 - PLACE ORDER
 # =========================================================
 
+
 def valid_order_data():
     return {
         "recipient_name": "Test Customer",
@@ -146,9 +145,7 @@ def test_u7_01_create_order_success(monkeypatch):
     monkeypatch.setattr(order_service.model, "clear_cart", clear_cart_mock)
     monkeypatch.setattr(order_service.secrets, "token_hex", lambda _n: "ABC123")
 
-    order_id, payment_id, ref, total = order_service.create_order(
-        conn, 10, valid_order_data()
-    )
+    order_id, payment_id, ref, total = order_service.create_order(conn, 10, valid_order_data())
 
     assert order_id == 101
     assert payment_id == 201
@@ -175,7 +172,7 @@ def test_u7_empty_cart_rejected(monkeypatch):
         "get_cart_rows_for_checkout",
         MagicMock(return_value=[]),
     )
-    
+
     reserve_mock = MagicMock()
     monkeypatch.setattr(
         order_service.inventory_service,
@@ -227,6 +224,7 @@ def test_u7_02_insufficient_stock_does_not_create_order(monkeypatch):
 # U7 - CANCEL PENDING ORDER
 # =========================================================
 
+
 class FakeCursor:
     def __init__(self, fetchone_values=None):
         self.fetchone_values = list(fetchone_values or [])
@@ -260,9 +258,7 @@ def test_cancel_pending_order_releases_reserved_stock(monkeypatch):
     conn = FakeConnection(cursor)
 
     items = [{"variant_id": 1, "quantity": 2}]
-    monkeypatch.setattr(
-        order_service.model, "order_items_stock", MagicMock(return_value=items)
-    )
+    monkeypatch.setattr(order_service.model, "order_items_stock", MagicMock(return_value=items))
     release_mock = MagicMock()
     monkeypatch.setattr(order_service.inventory_service, "release_stock", release_mock)
 
@@ -295,6 +291,7 @@ def test_cannot_cancel_confirmed_order(monkeypatch):
 # U7 - PAYMENT CALLBACK PROCESSING
 # =========================================================
 
+
 def test_u7_05_duplicate_success_callback_is_idempotent(monkeypatch):
     cursor = FakeCursor([{"payment_status": "SUCCESS"}])
     conn = FakeConnection(cursor)
@@ -308,9 +305,7 @@ def test_u7_05_duplicate_success_callback_is_idempotent(monkeypatch):
         "order_status": "PENDING",
     }
 
-    result = order_service.process_payment_success(
-        conn, payment, "PROVIDER-001", "00", "Payment success"
-    )
+    result = order_service.process_payment_success(conn, payment, "PROVIDER-001", "00", "Payment success")
 
     assert result == "DUPLICATE"
     commit_mock.assert_not_called()
@@ -333,9 +328,7 @@ def test_u7_06_late_success_callback_does_not_revive_order(monkeypatch):
     commit_mock = MagicMock()
     monkeypatch.setattr(order_service.inventory_service, "commit_stock", commit_mock)
 
-    result = order_service.process_payment_success(
-        conn, payment, "PROVIDER-LATE", "00", "Late payment"
-    )
+    result = order_service.process_payment_success(conn, payment, "PROVIDER-LATE", "00", "Late payment")
 
     assert result == "LATE"
     update_mock.assert_called_once()
@@ -355,9 +348,7 @@ def test_u7_success_callback_commits_stock_and_confirms_order(monkeypatch):
     }
     items = [{"variant_id": 1, "quantity": 2}]
 
-    monkeypatch.setattr(
-        order_service.model, "order_items_stock", MagicMock(return_value=items)
-    )
+    monkeypatch.setattr(order_service.model, "order_items_stock", MagicMock(return_value=items))
     commit_mock = MagicMock()
     monkeypatch.setattr(order_service.inventory_service, "commit_stock", commit_mock)
 
@@ -366,9 +357,7 @@ def test_u7_success_callback_commits_stock_and_confirms_order(monkeypatch):
     monkeypatch.setattr(order_service.model, "update_payment_result", update_mock)
     monkeypatch.setattr(order_service.model, "mark_order_status", mark_mock)
 
-    result = order_service.process_payment_success(
-        conn, payment, "PROVIDER-001", "00", "Payment success"
-    )
+    result = order_service.process_payment_success(conn, payment, "PROVIDER-001", "00", "Payment success")
 
     assert result == "SUCCESS"
     commit_mock.assert_called_once_with(conn, items)
