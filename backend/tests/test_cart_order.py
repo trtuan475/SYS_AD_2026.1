@@ -14,7 +14,7 @@ def test_u6_01_add_item_success(monkeypatch):
     conn = MagicMock()
     expected_cart = {
         "cart_id": 1,
-        "items": [{"variant_id": 1, "quantity": 2, "unit_price": 100000}],
+        "items": [{"product_id": 11, "variant_id": 1, "quantity": 2, "unit_price": 100000}],
         "subtotal": 200000,
     }
 
@@ -124,13 +124,13 @@ def valid_order_data():
 def test_u7_01_create_order_success(monkeypatch):
     conn = MagicMock()
     rows = [
-        {"variant_id": 1, "quantity": 2, "unit_price": 100000},
-        {"variant_id": 2, "quantity": 1, "unit_price": 200000},
+        {"product_id": 11, "variant_id": 1, "quantity": 2, "unit_price": 100000},
+        {"product_id": 12, "variant_id": 2, "quantity": 1, "unit_price": 200000},
     ]
 
     monkeypatch.setattr(
-        order_service.model,
-        "get_cart_rows_for_checkout",
+        order_service.cart_service,
+        "get_cart_items",
         MagicMock(return_value=rows),
     )
     reserve_mock = MagicMock()
@@ -168,8 +168,8 @@ def test_u7_empty_cart_rejected(monkeypatch):
     conn = MagicMock()
 
     monkeypatch.setattr(
-        order_service.model,
-        "get_cart_rows_for_checkout",
+        order_service.cart_service,
+        "get_cart_items",
         MagicMock(return_value=[]),
     )
 
@@ -190,11 +190,11 @@ def test_u7_empty_cart_rejected(monkeypatch):
 
 def test_u7_02_insufficient_stock_does_not_create_order(monkeypatch):
     conn = MagicMock()
-    rows = [{"variant_id": 1, "quantity": 4, "unit_price": 100000}]
+    rows = [{"product_id": 11, "variant_id": 1, "quantity": 4, "unit_price": 100000}]
 
     monkeypatch.setattr(
-        order_service.model,
-        "get_cart_rows_for_checkout",
+        order_service.cart_service,
+        "get_cart_items",
         MagicMock(return_value=rows),
     )
     monkeypatch.setattr(
@@ -365,3 +365,72 @@ def test_u7_success_callback_commits_stock_and_confirms_order(monkeypatch):
     assert update_mock.call_args.args[2] == "SUCCESS"
     mark_mock.assert_called_once_with(conn, 101, "CONFIRMED")
     assert any("INSERT INTO shipment" in sql for sql, _ in cursor.executed)
+
+
+def test_u7_promotion_uses_c3_contract_and_preserves_promo_error(monkeypatch):
+    conn = MagicMock()
+    rows = [{"product_id": 7, "variant_id": 3, "quantity": 2, "unit_price": 200000}]
+    monkeypatch.setattr(order_service.cart_service, "get_cart_items", MagicMock(return_value=rows))
+    validate = MagicMock(return_value={"promotion_id": 15, "discount_amount": 60000})
+    monkeypatch.setattr(order_service.promotion_service, "validate_promotion", validate)
+    monkeypatch.setattr(order_service.inventory_service, "reserve_stock", MagicMock())
+    monkeypatch.setattr(order_service.model, "create_order_rows", MagicMock(return_value=701))
+    monkeypatch.setattr(order_service.model, "create_payment", MagicMock(return_value=801))
+    monkeypatch.setattr(order_service.model, "clear_cart", MagicMock())
+
+    _, _, _, total = order_service.create_order(
+        conn, 10, {**valid_order_data(), "promotion_code": "SALE15"}
+    )
+
+    validate.assert_called_once_with(
+        conn,
+        "SALE15",
+        [{"product_id": 7, "variant_id": 3, "quantity": 2, "unit_price": 200000}],
+        400000,
+    )
+    # 400k - 60k + 30k shipping
+    assert total == 370000
+
+
+def test_u7_promotion_error_is_not_rewritten(monkeypatch):
+    conn = MagicMock()
+    rows = [{"product_id": 7, "variant_id": 3, "quantity": 1, "unit_price": 400000}]
+    monkeypatch.setattr(order_service.cart_service, "get_cart_items", MagicMock(return_value=rows))
+    promo_error = AppError(400, "PROMO_EXPIRED", "Mã đã hết hạn")
+    monkeypatch.setattr(
+        order_service.promotion_service, "validate_promotion", MagicMock(side_effect=promo_error)
+    )
+
+    with pytest.raises(AppError) as exc:
+        order_service.create_order(conn, 10, {**valid_order_data(), "promotion_code": "OLD10"})
+    assert exc.value.code == "PROMO_EXPIRED"
+
+
+def test_u7_free_shipping_from_500k_after_discount(monkeypatch):
+    conn = MagicMock()
+    rows = [{"product_id": 7, "variant_id": 3, "quantity": 1, "unit_price": 550000}]
+    monkeypatch.setattr(order_service.cart_service, "get_cart_items", MagicMock(return_value=rows))
+    monkeypatch.setattr(order_service.inventory_service, "reserve_stock", MagicMock())
+    create_order = MagicMock(return_value=702)
+    monkeypatch.setattr(order_service.model, "create_order_rows", create_order)
+    monkeypatch.setattr(order_service.model, "create_payment", MagicMock(return_value=802))
+    monkeypatch.setattr(order_service.model, "clear_cart", MagicMock())
+
+    _, _, _, total = order_service.create_order(conn, 10, valid_order_data())
+
+    assert total == 550000
+    assert create_order.call_args.args[6] == 0  # shipping fee
+
+
+def test_c3_get_cart_items_returns_promotion_contract(monkeypatch):
+    conn = MagicMock()
+    rows = [
+        {"product_id": 8, "variant_id": 3, "quantity": 2, "unit_price": 150000},
+        {"product_id": 9, "variant_id": 4, "quantity": 1, "unit_price": 200000},
+    ]
+    monkeypatch.setattr(cart_service.model, "get_cart_rows_for_checkout", MagicMock(return_value=rows))
+
+    result = cart_service.get_cart_items(conn, 10)
+
+    assert result == rows
+    assert all(set(item) == {"product_id", "variant_id", "quantity", "unit_price"} for item in result)
