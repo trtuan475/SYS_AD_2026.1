@@ -1,6 +1,69 @@
+import { Navigate, Route, Routes } from 'react-router';
+import { ROLE_HOME, useAuth } from './auth/AuthContext.jsx';
+import AuthLayout from './layouts/AuthLayout.jsx';
+import OperationsLayout from './layouts/OperationsLayout.jsx';
+import StorefrontLayout from './layouts/StorefrontLayout.jsx';
 import HomePage from './pages/HomePage.jsx';
+import NotFoundPage from './pages/NotFoundPage.jsx';
+import PlaceholderPage from './pages/PlaceholderPage.jsx';
+import ProfilePage from './pages/ProfilePage.jsx';
+import LoginPage from './pages/auth/LoginPage.jsx';
+import RegisterPage from './pages/auth/RegisterPage.jsx';
+import { GuestOnlyRoute, RequireAuth, RequireRole } from './routes/guards.jsx';
 
-// Routing (react-router) and route guards from report section 4.4.3 are added in src/routes/.
+/**
+ * 16 màn hình (docs/design/component-tree.md) và guard theo docs/design/rbac-matrix.md.
+ * Màn hình chưa làm đang dùng <PlaceholderPage>: người phụ trách chỉ cần thay `element` của route đó.
+ */
+const todo = (title, useCase, owner, route) => <PlaceholderPage title={title} useCase={useCase} owner={owner} route={route} />;
+
+function ManageIndex() {
+  const { currentUser } = useAuth();
+  return <Navigate to={ROLE_HOME[currentUser.role]} replace />;
+}
+
 export default function App() {
-  return <HomePage />;
+  return (
+    <Routes>
+      <Route element={<GuestOnlyRoute />}>
+        <Route element={<AuthLayout />}>
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/register" element={<RegisterPage />} />
+        </Route>
+      </Route>
+
+      <Route element={<StorefrontLayout />}>
+        <Route index element={<HomePage />} />
+        <Route path="/products" element={todo('Sản phẩm', 'U5 · ProductCatalogPage', 'Trần Ngọc Tuấn', '/products')} />
+        <Route path="/products/:id" element={todo('Chi tiết sản phẩm', 'U5, U10 · ProductPage', 'Trần Ngọc Tuấn, Phan Hoàng Quân', '/products/:id')} />
+
+        <Route element={<RequireAuth />}>
+          <Route path="/profile" element={<ProfilePage />} />
+        </Route>
+
+        <Route element={<RequireRole roles={['CUSTOMER']} />}>
+          <Route path="/cart" element={todo('Giỏ hàng', 'U6 · ShoppingCartPage', 'Nguyễn Thế Châu', '/cart')} />
+          <Route path="/checkout" element={todo('Thanh toán', 'U7 · CheckoutPage', 'Nguyễn Thế Châu', '/checkout')} />
+          <Route path="/orders" element={todo('Đơn hàng của tôi', 'U8 · OrderTrackingPage', 'Nguyễn Thế Châu', '/orders')} />
+          <Route path="/orders/:id/review" element={todo('Đánh giá sản phẩm', 'U9 · ProductReviewPage', 'Lê Hoàng Việt', '/orders/:id/review')} />
+        </Route>
+
+        <Route path="*" element={<NotFoundPage />} />
+      </Route>
+
+      <Route element={<RequireRole roles={['STAFF', 'ADMIN']} />}>
+        <Route path="/manage" element={<OperationsLayout />}>
+          <Route index element={<ManageIndex />} />
+          <Route path="orders" element={todo('Đơn hàng', 'A3 · OrderManagementPage', 'Nguyễn Thế Châu', '/manage/orders')} />
+          <Route path="products" element={todo('Sản phẩm', 'A1 · ProductManagementPage', 'Trần Ngọc Tuấn', '/manage/products')} />
+          <Route path="inventory" element={todo('Tồn kho', 'A2 · InventoryManagementPage', 'Trần Ngọc Tuấn', '/manage/inventory')} />
+          <Route element={<RequireRole roles={['ADMIN']} />}>
+            <Route path="promotions" element={todo('Khuyến mãi', 'A4 · PromotionManagementPage', 'Lê Hoàng Việt', '/manage/promotions')} />
+            <Route path="reports" element={todo('Báo cáo bán hàng', 'A5 · SalesReportPage', 'Lê Hoàng Việt', '/manage/reports')} />
+          </Route>
+          <Route path="*" element={<NotFoundPage />} />
+        </Route>
+      </Route>
+    </Routes>
+  );
 }
