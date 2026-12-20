@@ -61,6 +61,7 @@ class PaymentRetry(CamelModel):
 
 
 class OrderItemOut(CamelModel):
+    order_item_id: int | None = None
     variant_id: int
     product_name: str
     size: str
@@ -71,26 +72,76 @@ class OrderItemOut(CamelModel):
 
 
 class PaymentOut(CamelModel):
-    gateway: str
+    payment_id: int | None = None
+    gateway: str = Field(serialization_alias="paymentGateway")
     amount: int
     payment_status: str
     merchant_transaction_ref: str
+    provider_transaction_ref: str | None = None
     created_at: datetime
+    paid_at: datetime | None = None
+
+
+class ShipmentOut(CamelModel):
+    shipment_id: int | None = None
+    carrier: str | None = None
+    tracking_number: str | None = None
+    delivery_status: str | None = None
+    estimated_delivery: datetime | None = None
+    shipped_at: datetime | None = None
+    delivered_at: datetime | None = None
 
 
 class OrderOut(CamelModel):
     order_id: int
+    user_id: int | None = None
     recipient_name: str
     shipping_address: str
     contact_phone: str
-    delivery_note: str | None
+    delivery_note: str | None = None
     subtotal: int
     discount_amount: int
     shipping_fee: int
     total_amount: int
     order_status: str
-    expires_at: datetime | None
+    payment_status: str = "PENDING"
+    expires_at: datetime | None = None
     created_at: datetime
-    items: list[OrderItemOut] = []
-    payments: list[PaymentOut] = []
-    shipment: dict | None = None
+    updated_at: datetime | None = None
+    items: list[OrderItemOut] = Field(default_factory=list)
+    payments: list[PaymentOut] = Field(default_factory=list)
+    shipment: ShipmentOut | None = None
+
+
+class PageMeta(CamelModel):
+    page: int
+    limit: int
+    total: int
+
+
+class OrderPage(CamelModel):
+    items: list[OrderOut]
+    meta: PageMeta
+
+
+class CheckoutResponse(CamelModel):
+    order: OrderOut
+    payment_url: str
+
+
+class PaymentRetryResponse(CamelModel):
+    payment_url: str
+    merchant_transaction_ref: str
+
+
+class OrderTrackingResponse(CamelModel):
+    order: OrderOut
+    shipment: ShipmentOut | None = None
+
+
+class PaymentStatusOut(CamelModel):
+    merchant_transaction_ref: str
+    payment_status: str
+    order_status: str
+    provider_transaction_ref: str | None = None
+    amount: int
