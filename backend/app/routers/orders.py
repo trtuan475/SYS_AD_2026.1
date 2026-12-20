@@ -1,3 +1,5 @@
+from datetime import UTC, datetime
+
 from fastapi import APIRouter, Depends, Query
 from pymysql.connections import Connection
 
@@ -5,7 +7,17 @@ from app.db import get_conn, transaction
 from app.dependencies.auth import CurrentUser, require_role
 from app.errors import AppError
 from app.models import checkout_model as model
-from app.schemas.checkout import OrderCreate, OrderStatusUpdate, OrderUpdate, PaymentRetry
+from app.schemas.checkout import (
+    CheckoutResponse,
+    OrderCreate,
+    OrderOut,
+    OrderPage,
+    OrderStatusUpdate,
+    OrderTrackingResponse,
+    OrderUpdate,
+    PaymentRetry,
+    PaymentRetryResponse,
+)
 from app.services import order_service
 
 router = APIRouter(tags=["Orders"])
@@ -13,7 +25,7 @@ orders = APIRouter(prefix="/orders")
 admin = APIRouter(prefix="/admin/orders")
 
 
-@orders.post("", status_code=201)
+@orders.post("", status_code=201, response_model=CheckoutResponse, response_model_by_alias=True)
 def create_order(
     body: OrderCreate, user: CurrentUser = Depends(require_role("CUSTOMER")), conn: Connection = Depends(get_conn)
 ):
@@ -28,7 +40,7 @@ def create_order(
     return {"order": model.get_order(conn, oid, user.user_id), "paymentUrl": url}
 
 
-@orders.get("")
+@orders.get("", response_model=OrderPage, response_model_by_alias=True)
 def list_my_orders(
     page: int = Query(1, ge=1),
     limit: int = Query(20, ge=1, le=100),
@@ -36,10 +48,10 @@ def list_my_orders(
     conn: Connection = Depends(get_conn),
 ):
     data, total = model.list_orders(conn, user.user_id, page, limit)
-    return {"data": data, "page": page, "limit": limit, "total": total}
+    return {"items": data, "meta": {"page": page, "limit": limit, "total": total}}
 
 
-@orders.get("/{order_id}")
+@orders.get("/{order_id}", response_model=OrderOut, response_model_by_alias=True)
 def get_my_order(
     order_id: int, user: CurrentUser = Depends(require_role("CUSTOMER")), conn: Connection = Depends(get_conn)
 ):
@@ -49,7 +61,7 @@ def get_my_order(
     return row
 
 
-@orders.patch("/{order_id}")
+@orders.patch("/{order_id}", response_model=OrderOut, response_model_by_alias=True)
 def edit_pending_order(
     order_id: int,
     body: OrderUpdate,
@@ -77,7 +89,7 @@ def edit_pending_order(
     return model.get_order(conn, order_id, user.user_id)
 
 
-@orders.post("/{order_id}/cancel")
+@orders.post("/{order_id}/cancel", response_model=OrderOut, response_model_by_alias=True)
 def cancel_order(
     order_id: int, user: CurrentUser = Depends(require_role("CUSTOMER")), conn: Connection = Depends(get_conn)
 ):
@@ -89,7 +101,12 @@ def cancel_order(
     return model.get_order(conn, order_id, user.user_id)
 
 
-@orders.post("/{order_id}/payment-retry", status_code=201)
+@orders.post(
+    "/{order_id}/payment-retry",
+    status_code=201,
+    response_model=PaymentRetryResponse,
+    response_model_by_alias=True,
+)
 def retry_payment(
     order_id: int,
     body: PaymentRetry,
@@ -103,7 +120,7 @@ def retry_payment(
         if (
             row["order_status"] != "PENDING"
             or not row["expires_at"]
-            or row["expires_at"] <= __import__("datetime").datetime.now(__import__("datetime").UTC).replace(tzinfo=None)
+            or row["expires_at"] <= datetime.now(UTC)
         ):
             raise AppError(409, "ORDER_NOT_PAYABLE", "Đơn hàng không còn trong thời gian thanh toán")
         import secrets
@@ -125,17 +142,17 @@ def retry_payment(
     return {"paymentUrl": url, "merchantTransactionRef": ref}
 
 
-@orders.get("/{order_id}/tracking")
+@orders.get("/{order_id}/tracking", response_model=OrderTrackingResponse, response_model_by_alias=True)
 def tracking(
     order_id: int, user: CurrentUser = Depends(require_role("CUSTOMER")), conn: Connection = Depends(get_conn)
 ):
     row = model.get_order(conn, order_id, user.user_id)
     if not row:
         raise AppError(404, "NOT_FOUND", "Không tìm thấy đơn hàng")
-    return {"orderId": order_id, "shipment": row["shipment"]}
+    return {"order": row, "shipment": row["shipment"]}
 
 
-@admin.get("")
+@admin.get("", response_model=OrderPage, response_model_by_alias=True)
 def admin_list(
     status: str | None = None,
     page: int = Query(1, ge=1),
@@ -144,10 +161,10 @@ def admin_list(
     conn: Connection = Depends(get_conn),
 ):
     data, total = model.list_orders(conn, None, page, limit, status)
-    return {"data": data, "page": page, "limit": limit, "total": total}
+    return {"items": data, "meta": {"page": page, "limit": limit, "total": total}}
 
 
-@admin.get("/{order_id}")
+@admin.get("/{order_id}", response_model=OrderOut, response_model_by_alias=True)
 def admin_detail(
     order_id: int, user: CurrentUser = Depends(require_role("STAFF", "ADMIN")), conn: Connection = Depends(get_conn)
 ):
@@ -157,7 +174,7 @@ def admin_detail(
     return row
 
 
-@admin.patch("/{order_id}/status")
+@admin.patch("/{order_id}/status", response_model=OrderOut, response_model_by_alias=True)
 def admin_update_status(
     order_id: int,
     body: OrderStatusUpdate,
@@ -171,18 +188,17 @@ def admin_update_status(
         old = row["order_status"]
         new = body.status
         allowed = {
-            "CONFIRMED": {"SHIPPING", "CANCELLED"},
+            "CONFIRMED": {"SHIPPING"},
             "SHIPPING": {"DELIVERED"},
             "DELIVERED": set(),
             "CANCELLED": set(),
-            "PENDING": set(),
+            "PENDING": {"CANCELLED"},
         }
         if new not in allowed.get(old, set()):
             raise AppError(409, "INVALID_ORDER_TRANSITION", f"Không thể chuyển đơn từ {old} sang {new}")
         if new == "CANCELLED":
-            raise AppError(
-                409, "ORDER_ALREADY_CONFIRMED", "Đơn đã xác nhận thanh toán; huỷ cần quy trình hoàn tiền riêng"
-            )
+            order_service.cancel_pending(conn, order_id, "STAFF_CANCELLED")
+            return model.get_order(conn, order_id)
         model.mark_order_status(conn, order_id, new)
         if new == "SHIPPING":
             model.update_shipping(conn, order_id, body.carrier, body.tracking_number, "SHIPPED")

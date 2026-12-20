@@ -7,12 +7,13 @@ from app.db import get_conn, transaction
 from app.dependencies.auth import CurrentUser, require_role
 from app.errors import AppError
 from app.models import checkout_model as model
+from app.schemas.checkout import PaymentStatusOut
 from app.services import order_service, payment_gateways
 
 router = APIRouter(prefix="/payments", tags=["Payments"])
 
 
-@router.get("/{merchant_ref}/status")
+@router.get("/{merchant_ref}/status", response_model=PaymentStatusOut, response_model_by_alias=True)
 def payment_status(
     merchant_ref: str, user: CurrentUser = Depends(require_role("CUSTOMER")), conn: Connection = Depends(get_conn)
 ):
@@ -21,8 +22,9 @@ def payment_status(
         raise AppError(404, "NOT_FOUND", "Không tìm thấy giao dịch")
     return {
         "merchantTransactionRef": merchant_ref,
-        "status": p["payment_status"],
-        "gateway": p["gateway"],
+        "paymentStatus": p["payment_status"],
+        "orderStatus": p["order_status"],
+        "providerTransactionRef": p.get("provider_transaction_ref"),
         "amount": model.to_vnd(p["amount"]) if hasattr(model, "to_vnd") else int(p["amount"]),
     }
 
