@@ -12,10 +12,7 @@ def create_order(conn, user_id, data):
     cart_items = cart_service.get_cart_items(conn, user_id)
     if not cart_items:
         raise AppError(400, "EMPTY_CART", "Giỏ hàng đang trống")
-    stock_items = [
-        {"variant_id": int(item["variant_id"]), "quantity": int(item["quantity"])}
-        for item in cart_items
-    ]
+    stock_items = [{"variant_id": int(item["variant_id"]), "quantity": int(item["quantity"])} for item in cart_items]
     subtotal = sum(int(item["quantity"]) * int(item["unit_price"]) for item in cart_items)
     promotion_id, discount = None, 0
     promotion_code = data.get("promotion_code")
