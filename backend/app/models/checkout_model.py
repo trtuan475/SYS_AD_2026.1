@@ -21,11 +21,11 @@ def cart_detail(conn: Connection, user_id: int, lock: bool = False) -> dict:
         cur.execute("SELECT cart_id FROM shopping_cart WHERE cart_id=%s" + suffix, (cart_id,))
         cur.fetchone()
         cur.execute(
-            "SELECT ci.cart_item_id," \
-            "ci.variant_id,ci.quantity,ci.unit_price,pv.product_id," \
-            "p.name AS product_name,pv.size,pv.color, i.quantity-i.reserved_quantity" \
-            " AS available_quantity FROM cart_item ci JOIN product_variant pv" \
-            " ON pv.variant_id=ci.variant_id JOIN product p ON p.product_id=pv.product_id LEFT JOIN inventory i" \
+            "SELECT ci.cart_item_id,"
+            "ci.variant_id,ci.quantity,ci.unit_price,pv.product_id,"
+            "p.name AS product_name,pv.size,pv.color, i.quantity-i.reserved_quantity"
+            " AS available_quantity FROM cart_item ci JOIN product_variant pv"
+            " ON pv.variant_id=ci.variant_id JOIN product p ON p.product_id=pv.product_id LEFT JOIN inventory i"
             " ON i.variant_id=pv.variant_id WHERE ci.cart_id=%s ORDER BY ci.cart_item_id",
             (cart_id,),
         )
@@ -55,10 +55,12 @@ def cart_detail(conn: Connection, user_id: int, lock: bool = False) -> dict:
 
 
 def variant_for_cart(conn: Connection, variant_id: int, lock: bool = False) -> dict | None:
-    sql = "SELECT pv.variant_id,pv.price,pv.size,pv.color,p.product_id,p.name" \
-    " AS product_name,p.status,i.quantity-i.reserved_quantity AS available_quantity FROM product_variant pv " \
-    "JOIN product p ON p.product_id=pv.product_id LEFT JOIN inventory i ON i.variant_id=pv.variant_id" \
-    " WHERE pv.variant_id=%s"
+    sql = (
+        "SELECT pv.variant_id,pv.price,pv.size,pv.color,p.product_id,p.name"
+        " AS product_name,p.status,i.quantity-i.reserved_quantity AS available_quantity FROM product_variant pv "
+        "JOIN product p ON p.product_id=pv.product_id LEFT JOIN inventory i ON i.variant_id=pv.variant_id"
+        " WHERE pv.variant_id=%s"
+    )
     if lock:
         sql += " FOR UPDATE"
     with conn.cursor() as cur:
@@ -124,8 +126,8 @@ def get_cart_rows_for_checkout(conn: Connection, user_id: int) -> list[dict]:
     cart_id = get_or_create_cart(conn, user_id)
     with conn.cursor() as cur:
         cur.execute(
-            "SELECT ci.variant_id,ci.quantity,pv.price AS unit_price,p.name AS product_name,pv.size,pv.color " \
-            "FROM cart_item ci JOIN product_variant pv ON pv.variant_id=ci.variant_id JOIN product p ON" \
+            "SELECT ci.variant_id,ci.quantity,pv.price AS unit_price,p.name AS product_name,pv.size,pv.color "
+            "FROM cart_item ci JOIN product_variant pv ON pv.variant_id=ci.variant_id JOIN product p ON"
             " p.product_id=pv.product_id WHERE ci.cart_id=%s ORDER BY ci.variant_id FOR UPDATE",
             (cart_id,),
         )
@@ -145,9 +147,9 @@ def create_order_rows(
 ) -> int:
     with conn.cursor() as cur:
         cur.execute(
-            "INSERT INTO orders(user_id,promotion_id,recipient_name," \
-            "shipping_address,contact_phone,delivery_note,subtotal," \
-            "discount_amount,shipping_fee,total_amount,order_status,expires_at)" \
+            "INSERT INTO orders(user_id,promotion_id,recipient_name,"
+            "shipping_address,contact_phone,delivery_note,subtotal,"
+            "discount_amount,shipping_fee,total_amount,order_status,expires_at)"
             " VALUES(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,'PENDING',%s)",
             (
                 user_id,
@@ -177,7 +179,7 @@ def create_payment(
 ) -> int:
     with conn.cursor() as cur:
         cur.execute(
-            "INSERT INTO payment(order_id,gateway,amount,merchant_transaction_ref,provider_request_id)" \
+            "INSERT INTO payment(order_id,gateway,amount,merchant_transaction_ref,provider_request_id)"
             " VALUES(%s,%s,%s,%s,%s)",
             (order_id, gateway, amount, merchant_ref, request_id),
         )
@@ -198,8 +200,8 @@ def get_order(conn: Connection, order_id: int, user_id: int | None = None) -> di
         for k in ("subtotal", "discount_amount", "shipping_fee", "total_amount"):
             o[k] = to_vnd(o[k])
         cur.execute(
-            "SELECT oi.variant_id,oi.quantity,oi.unit_price,p.name AS product_name,pv.size,pv.color " \
-            "FROM order_item oi JOIN product_variant pv ON pv.variant_id=oi.variant_id JOIN product p " \
+            "SELECT oi.variant_id,oi.quantity,oi.unit_price,p.name AS product_name,pv.size,pv.color "
+            "FROM order_item oi JOIN product_variant pv ON pv.variant_id=oi.variant_id JOIN product p "
             "ON p.product_id=pv.product_id WHERE oi.order_id=%s",
             (order_id,),
         )
@@ -216,13 +218,13 @@ def get_order(conn: Connection, order_id: int, user_id: int | None = None) -> di
             for r in cur.fetchall()
         ]
         cur.execute(
-            "SELECT gateway,amount,payment_status,merchant_transaction_ref,created_at FROM payment WHERE" \
+            "SELECT gateway,amount,payment_status,merchant_transaction_ref,created_at FROM payment WHERE"
             " order_id=%s ORDER BY payment_id DESC",
             (order_id,),
         )
         o["payments"] = [{**r, "amount": to_vnd(r["amount"])} for r in cur.fetchall()]
         cur.execute(
-            "SELECT carrier,tracking_number,delivery_status,estimated_delivery,shipped_at,delivered_at FROM shipment " \
+            "SELECT carrier,tracking_number,delivery_status,estimated_delivery,shipped_at,delivered_at FROM shipment "
             "WHERE order_id=%s",
             (order_id,),
         )
@@ -258,9 +260,9 @@ def update_payment_result(
 ) -> None:
     with conn.cursor() as cur:
         cur.execute(
-            "UPDATE payment SET payment_status=%s,provider_response_code=%s,provider_message=%s," \
-            "provider_transaction_ref=COALESCE(%s,provider_transaction_ref)," \
-            "paid_at=IF(%s='SUCCESS',UTC_TIMESTAMP(),paid_at)" 
+            "UPDATE payment SET payment_status=%s,provider_response_code=%s,provider_message=%s,"
+            "provider_transaction_ref=COALESCE(%s,provider_transaction_ref),"
+            "paid_at=IF(%s='SUCCESS',UTC_TIMESTAMP(),paid_at)"
             " WHERE payment_id=%s",
             (status, code, message, provider_ref, status, payment_id),
         )
@@ -269,9 +271,8 @@ def update_payment_result(
 def payment_by_ref(conn: Connection, merchant_ref: str, lock: bool = False) -> dict | None:
     with conn.cursor() as cur:
         cur.execute(
-            "SELECT p.*,o.order_status,o.expires_at,o.user_id FROM payment p JOIN orders o ON o.order_id=p.order_id" \
-            " WHERE p.merchant_transaction_ref=%s"
-            + (" FOR UPDATE" if lock else ""),
+            "SELECT p.*,o.order_status,o.expires_at,o.user_id FROM payment p JOIN orders o ON o.order_id=p.order_id"
+            " WHERE p.merchant_transaction_ref=%s" + (" FOR UPDATE" if lock else ""),
             (merchant_ref,),
         )
         return cur.fetchone()
@@ -286,7 +287,7 @@ def order_items_stock(conn: Connection, order_id: int) -> list[dict]:
 def mark_order_status(conn: Connection, order_id: int, status: str) -> None:
     with conn.cursor() as cur:
         cur.execute(
-            "UPDATE orders SET order_status=%s,cancelled_at=IF(%s='CANCELLED',UTC_TIMESTAMP(),cancelled_at)" \
+            "UPDATE orders SET order_status=%s,cancelled_at=IF(%s='CANCELLED',UTC_TIMESTAMP(),cancelled_at)"
             " WHERE order_id=%s",
             (status, status, order_id),
         )
@@ -295,12 +296,12 @@ def mark_order_status(conn: Connection, order_id: int, status: str) -> None:
 def update_shipping(conn: Connection, order_id: int, carrier: str | None, tracking: str | None, status: str) -> None:
     with conn.cursor() as cur:
         cur.execute(
-            "INSERT INTO shipment(order_id,carrier,tracking_number,delivery_status,shipped_at,delivered_at)" \
-            " VALUES(%s,%s,%s,%s,IF(%s IN ('SHIPPED','IN_TRANSIT','DELIVERED'),UTC_TIMESTAMP(),NULL)," \
-            "IF(%s='DELIVERED',UTC_TIMESTAMP(),NULL)) ON DUPLICATE KEY UPDATE carrier=VALUES(carrier)," \
-            "tracking_number=VALUES(tracking_number),delivery_status=VALUES(delivery_status)," \
-            "shipped_at=IF(VALUES(delivery_status) IN ('SHIPPED','IN_TRANSIT','DELIVERED')," \
-            "COALESCE(shipped_at,UTC_TIMESTAMP()),shipped_at),delivered_at=IF(VALUES(delivery_status)='DELIVERED'," \
+            "INSERT INTO shipment(order_id,carrier,tracking_number,delivery_status,shipped_at,delivered_at)"
+            " VALUES(%s,%s,%s,%s,IF(%s IN ('SHIPPED','IN_TRANSIT','DELIVERED'),UTC_TIMESTAMP(),NULL),"
+            "IF(%s='DELIVERED',UTC_TIMESTAMP(),NULL)) ON DUPLICATE KEY UPDATE carrier=VALUES(carrier),"
+            "tracking_number=VALUES(tracking_number),delivery_status=VALUES(delivery_status),"
+            "shipped_at=IF(VALUES(delivery_status) IN ('SHIPPED','IN_TRANSIT','DELIVERED'),"
+            "COALESCE(shipped_at,UTC_TIMESTAMP()),shipped_at),delivered_at=IF(VALUES(delivery_status)='DELIVERED',"
             "UTC_TIMESTAMP(),delivered_at)",
             (order_id, carrier, tracking, status, status, status),
         )
@@ -309,7 +310,7 @@ def update_shipping(conn: Connection, order_id: int, carrier: str | None, tracki
 def promotion_for_checkout(conn: Connection, code: str, subtotal: int, product_ids: list[int]) -> dict | None:
     with conn.cursor() as cur:
         cur.execute(
-            "SELECT * FROM promotion WHERE code=%s AND is_active=1" \
+            "SELECT * FROM promotion WHERE code=%s AND is_active=1"
             " AND start_date<=UTC_TIMESTAMP() AND end_date>UTC_TIMESTAMP()",
             (code.upper(),),
         )
