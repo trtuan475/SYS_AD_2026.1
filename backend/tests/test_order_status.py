@@ -1,0 +1,146 @@
+
+from contextlib import nullcontext
+from unittest.mock import MagicMock
+
+import pytest
+
+from app.dependencies.auth import CurrentUser
+from app.errors import AppError
+from app.routers import orders
+from app.schemas.checkout import OrderStatusUpdate
+
+
+STAFF = CurrentUser(user_id=2, role="STAFF", username="staff1")
+
+
+def test_a3_02_confirmed_to_shipping(monkeypatch):
+    conn = MagicMock()
+
+    monkeypatch.setattr(orders, "transaction", lambda _conn: nullcontext())
+    monkeypatch.setattr(
+        orders.model,
+        "get_order",
+        MagicMock(return_value={"order_id": 101, "order_status": "CONFIRMED"}),
+    )
+
+    mark_mock = MagicMock()
+    shipping_mock = MagicMock()
+
+    monkeypatch.setattr(orders.model, "mark_order_status", mark_mock)
+    monkeypatch.setattr(orders.model, "update_shipping", shipping_mock)
+
+    result = orders.admin_update_status(
+        101,
+        OrderStatusUpdate(
+            status="SHIPPING",
+            carrier="GHN",
+            tracking_number="GHN123456",
+        ),
+        STAFF,
+        conn,
+    )
+
+    mark_mock.assert_called_once_with(conn, 101, "SHIPPING")
+    shipping_mock.assert_called_once_with(
+        conn, 101, "GHN", "GHN123456", "SHIPPED"
+    )
+    assert result["order_status"] == "CONFIRMED"  # Mock trả lại dữ liệu ban đầu.
+
+
+def test_a3_03_shipping_to_delivered(monkeypatch):
+    conn = MagicMock()
+
+    monkeypatch.setattr(orders, "transaction", lambda _conn: nullcontext())
+    monkeypatch.setattr(
+        orders.model,
+        "get_order",
+        MagicMock(return_value={"order_id": 101, "order_status": "SHIPPING"}),
+    )
+
+    mark_mock = MagicMock()
+    shipping_mock = MagicMock()
+
+    monkeypatch.setattr(orders.model, "mark_order_status", mark_mock)
+    monkeypatch.setattr(orders.model, "update_shipping", shipping_mock)
+
+    orders.admin_update_status(
+        101,
+        OrderStatusUpdate(
+            status="DELIVERED",
+            carrier="GHN",
+            tracking_number="GHN123456",
+        ),
+        STAFF,
+        conn,
+    )
+
+    mark_mock.assert_called_once_with(conn, 101, "DELIVERED")
+    shipping_mock.assert_called_once_with(
+        conn, 101, "GHN", "GHN123456", "DELIVERED"
+    )
+
+
+def test_a3_04_pending_cannot_move_to_shipping(monkeypatch):
+    conn = MagicMock()
+
+    monkeypatch.setattr(orders, "transaction", lambda _conn: nullcontext())
+    monkeypatch.setattr(
+        orders.model,
+        "get_order",
+        MagicMock(return_value={"order_id": 101, "order_status": "PENDING"}),
+    )
+
+    mark_mock = MagicMock()
+    shipping_mock = MagicMock()
+
+    monkeypatch.setattr(orders.model, "mark_order_status", mark_mock)
+    monkeypatch.setattr(orders.model, "update_shipping", shipping_mock)
+
+    with pytest.raises(AppError) as exc:
+        orders.admin_update_status(
+            101,
+            OrderStatusUpdate(status="SHIPPING"),
+            STAFF,
+            conn,
+        )
+
+    assert exc.value.status == 409
+    assert exc.value.code == "INVALID_ORDER_TRANSITION"
+    mark_mock.assert_not_called()
+    shipping_mock.assert_not_called()
+
+
+def test_a3_delivered_order_cannot_move_back_to_shipping(monkeypatch):
+    conn = MagicMock()
+
+    monkeypatch.setattr(orders, "transaction", lambda _conn: nullcontext())
+    monkeypatch.setattr(
+        orders.model,
+        "get_order",
+        MagicMock(return_value={"order_id": 101, "order_status": "DELIVERED"}),
+    )
+
+    with pytest.raises(AppError) as exc:
+        orders.admin_update_status(
+            101,
+            OrderStatusUpdate(status="SHIPPING"),
+            STAFF,
+            conn,
+        )
+
+    assert exc.value.status == 409
+    assert exc.value.code == "INVALID_ORDER_TRANSITION"
+
+
+def test_a3_05_customer_cannot_access_staff_order_endpoint(db_client):
+    from tests.helpers import login_as
+
+    login_as(db_client, "CUSTOMER")
+
+    response = db_client.patch(
+        "/api/v1/admin/orders/1/status",
+        json={"status": "SHIPPING"},
+    )
+
+    assert response.status_code == 403
+    assert response.json()["error"]["code"] == "FORBIDDEN"
