@@ -378,9 +378,7 @@ def test_u7_promotion_uses_c3_contract_and_preserves_promo_error(monkeypatch):
     monkeypatch.setattr(order_service.model, "create_payment", MagicMock(return_value=801))
     monkeypatch.setattr(order_service.model, "clear_cart", MagicMock())
 
-    _, _, _, total = order_service.create_order(
-        conn, 10, {**valid_order_data(), "promotion_code": "SALE15"}
-    )
+    _, _, _, total = order_service.create_order(conn, 10, {**valid_order_data(), "promotion_code": "SALE15"})
 
     validate.assert_called_once_with(
         conn,
@@ -397,9 +395,7 @@ def test_u7_promotion_error_is_not_rewritten(monkeypatch):
     rows = [{"product_id": 7, "variant_id": 3, "quantity": 1, "unit_price": 400000}]
     monkeypatch.setattr(order_service.cart_service, "get_cart_items", MagicMock(return_value=rows))
     promo_error = AppError(400, "PROMO_EXPIRED", "Mã đã hết hạn")
-    monkeypatch.setattr(
-        order_service.promotion_service, "validate_promotion", MagicMock(side_effect=promo_error)
-    )
+    monkeypatch.setattr(order_service.promotion_service, "validate_promotion", MagicMock(side_effect=promo_error))
 
     with pytest.raises(AppError) as exc:
         order_service.create_order(conn, 10, {**valid_order_data(), "promotion_code": "OLD10"})
