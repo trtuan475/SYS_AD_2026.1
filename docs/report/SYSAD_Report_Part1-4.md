@@ -2045,7 +2045,7 @@ The following tables describe the fields of each table. Identifiers are generate
 
 ### 4.4.1 Interface Prototype
 
-The user interface is designed around a clean, responsive layout that adapts seamlessly across desktop, tablet, and mobile viewports. Below are the structural wireframes for all 16 primary screens and modals corresponding to the system's use cases.
+The user interface is designed around a clean, responsive layout that adapts seamlessly across desktop, tablet, and mobile viewports. Below are the high-fidelity prototype screens (desktop, 1280 px wide) for all 16 primary screens and modals corresponding to the system's use cases. They follow the "Editorial" visual direction defined in `docs/ui-guidelines.md`: a cream background, serif display type, and a single rust accent shared by the storefront and the Operations Portal.
 
 #### 4.4.1.1 Homepage (HomePage — U5, U11)
 
