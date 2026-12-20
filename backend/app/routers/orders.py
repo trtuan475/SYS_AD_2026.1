@@ -59,7 +59,7 @@ def edit_pending_order(
     with transaction(conn):
         with conn.cursor() as cur:
             cur.execute(
-                "UPDATE orders SET recipient_name=%s,shipping_address=%s,contact_phone=%s,delivery_note=%s " \
+                "UPDATE orders SET recipient_name=%s,shipping_address=%s,contact_phone=%s,delivery_note=%s "
                 "WHERE order_id=%s AND user_id=%s AND order_status='PENDING' AND expires_at>UTC_TIMESTAMP()",
                 (
                     body.recipient_name,
