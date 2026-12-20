@@ -117,11 +117,7 @@ def retry_payment(
         row = model.get_order(conn, order_id, user.user_id)
         if not row:
             raise AppError(404, "NOT_FOUND", "Không tìm thấy đơn hàng")
-        if (
-            row["order_status"] != "PENDING"
-            or not row["expires_at"]
-            or row["expires_at"] <= datetime.now(UTC)
-        ):
+        if row["order_status"] != "PENDING" or not row["expires_at"] or row["expires_at"] <= datetime.now(UTC):
             raise AppError(409, "ORDER_NOT_PAYABLE", "Đơn hàng không còn trong thời gian thanh toán")
         import secrets
 
