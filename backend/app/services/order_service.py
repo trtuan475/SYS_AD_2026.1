@@ -3,6 +3,7 @@ from datetime import UTC,datetime,timedelta
 from app.config import settings
 from app.db import transaction
 from app.errors import AppError
+from app.services import promotion_service
 from app.models import checkout_model as model
 from app.services import inventory_service
 from app.services import payment_gateways
