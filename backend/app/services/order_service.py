@@ -5,44 +5,31 @@ from app.config import settings
 from app.db import transaction
 from app.errors import AppError
 from app.models import checkout_model as model
-from app.services import inventory_service, payment_gateways
-
-
-def _promotion(conn, code, subtotal, rows):
-    if not code:
-        return None, 0
-    # Promotion is valid only when all products in the cart are eligible.
-    ids = []
-    with conn.cursor() as cur:
-        cur.execute(
-            "SELECT DISTINCT pv.product_id FROM product_variant pv WHERE pv.variant_id IN ("
-            + ",".join(["%s"] * len(rows))
-            + ")",
-            tuple(r["variant_id"] for r in rows),
-        )
-        ids = [int(r["product_id"]) for r in cur.fetchall()]
-    p = model.promotion_for_checkout(conn, code, subtotal, ids)
-    if not p:
-        raise AppError(
-            400, "INVALID_PROMOTION", "Mã giảm giá không hợp lệ, chưa có hiệu lực hoặc không áp dụng cho giỏ hàng"
-        )
-    return p["promotion_id"], p["discount"]
+from app.services import cart_service, inventory_service, payment_gateways, promotion_service
 
 
 def create_order(conn, user_id, data):
-    rows = model.get_cart_rows_for_checkout(conn, user_id)
-    if not rows:
+    cart_items = cart_service.get_cart_items(conn, user_id)
+    if not cart_items:
         raise AppError(400, "EMPTY_CART", "Giỏ hàng đang trống")
-    items = [{"variant_id": int(r["variant_id"]), "quantity": int(r["quantity"])} for r in rows]
-    subtotal = sum(int(r["quantity"]) * int(r["unit_price"]) for r in rows)
-    promotion_id, discount = _promotion(conn, data.get("promotion_code"), subtotal, rows)
+    stock_items = [
+        {"variant_id": int(item["variant_id"]), "quantity": int(item["quantity"])}
+        for item in cart_items
+    ]
+    subtotal = sum(int(item["quantity"]) * int(item["unit_price"]) for item in cart_items)
+    promotion_id, discount = None, 0
+    promotion_code = data.get("promotion_code")
+    if promotion_code:
+        promotion = promotion_service.validate_promotion(conn, promotion_code, cart_items, subtotal)
+        promotion_id = int(promotion["promotion_id"])
+        discount = int(promotion["discount_amount"])
     shipping = 30000 if subtotal - discount < 500000 else 0
     total = max(0, subtotal - discount + shipping)
     expires = datetime.now(UTC).replace(tzinfo=None) + timedelta(minutes=settings.order_expire_minutes)
     try:
-        inventory_service.reserve_stock(conn, items)
+        inventory_service.reserve_stock(conn, stock_items)
         order_id = model.create_order_rows(
-            conn, user_id, data, promotion_id, subtotal, discount, shipping, total, expires
+            conn, user_id, data, promotion_id, subtotal, discount, shipping, total, expires, cart_items
         )
         ref = f"SHOP{order_id}{secrets.token_hex(5).upper()}"
         request_id = secrets.token_hex(16)
@@ -149,3 +136,8 @@ def process_payment_success(conn, payment, provider_ref, code, message):
             (payment["order_id"], payment["payment_id"]),
         )
     return "SUCCESS"
+
+
+def has_delivered_purchase(conn, user_id, product_id):
+    """C4: kiểm tra khách đã mua và nhận sản phẩm thành công."""
+    return model.has_delivered_purchase(conn, user_id, product_id)

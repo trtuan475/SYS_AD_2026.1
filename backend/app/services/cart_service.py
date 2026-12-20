@@ -28,3 +28,17 @@ def update_item(conn, user_id, item_id, quantity):
 
 def remove_item(conn, user_id, item_id):
     return update_item(conn, user_id, item_id, 0)
+
+
+def get_cart_items(conn, user_id):
+    """C3: trả các dòng giỏ theo hợp đồng promotion_service.validate_promotion."""
+    rows = model.get_cart_rows_for_checkout(conn, user_id, lock=True)
+    return [
+        {
+            "product_id": int(item["product_id"]),
+            "variant_id": int(item["variant_id"]),
+            "quantity": int(item["quantity"]),
+            "unit_price": int(item["unit_price"]),
+        }
+        for item in rows
+    ]
