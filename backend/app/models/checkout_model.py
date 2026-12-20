@@ -1,8 +1,15 @@
-from datetime import datetime
+from datetime import UTC, datetime
 
 from pymysql.connections import Connection
 
 from app.db import to_vnd
+
+
+def _attach_utc(value):
+    """DB DATETIME được lưu theo UTC nhưng không mang tzinfo."""
+    if isinstance(value, datetime) and value.tzinfo is None:
+        return value.replace(tzinfo=UTC)
+    return value
 
 
 def get_or_create_cart(conn: Connection, user_id: int) -> int:
@@ -122,13 +129,15 @@ def clear_cart(conn: Connection, user_id: int) -> None:
         )
 
 
-def get_cart_rows_for_checkout(conn: Connection, user_id: int) -> list[dict]:
+def get_cart_rows_for_checkout(conn: Connection, user_id: int, lock: bool = False) -> list[dict]:
     cart_id = get_or_create_cart(conn, user_id)
+    suffix = " FOR UPDATE" if lock else ""
     with conn.cursor() as cur:
         cur.execute(
-            "SELECT ci.variant_id,ci.quantity,pv.price AS unit_price,p.name AS product_name,pv.size,pv.color "
+            "SELECT ci.variant_id,pv.product_id,ci.quantity,pv.price AS unit_price,"
+            "p.name AS product_name,pv.size,pv.color "
             "FROM cart_item ci JOIN product_variant pv ON pv.variant_id=ci.variant_id JOIN product p ON"
-            " p.product_id=pv.product_id WHERE ci.cart_id=%s ORDER BY ci.variant_id FOR UPDATE",
+            " p.product_id=pv.product_id WHERE ci.cart_id=%s ORDER BY ci.variant_id" + suffix,
             (cart_id,),
         )
         return list(cur.fetchall())
@@ -144,6 +153,7 @@ def create_order_rows(
     shipping: int,
     total: int,
     expires_at: datetime,
+    cart_items: list[dict] | None = None,
 ) -> int:
     with conn.cursor() as cur:
         cur.execute(
@@ -166,7 +176,8 @@ def create_order_rows(
             ),
         )
         order_id = int(cur.lastrowid)
-        for r in get_cart_rows_for_checkout(conn, user_id):
+        rows = cart_items if cart_items is not None else get_cart_rows_for_checkout(conn, user_id)
+        for r in rows:
             cur.execute(
                 "INSERT INTO order_item(order_id,variant_id,quantity,unit_price) VALUES(%s,%s,%s,%s)",
                 (order_id, r["variant_id"], r["quantity"], r["unit_price"]),
@@ -199,14 +210,18 @@ def get_order(conn: Connection, order_id: int, user_id: int | None = None) -> di
             return None
         for k in ("subtotal", "discount_amount", "shipping_fee", "total_amount"):
             o[k] = to_vnd(o[k])
+        for k in ("expires_at", "created_at", "updated_at"):
+            o[k] = _attach_utc(o.get(k))
         cur.execute(
-            "SELECT oi.variant_id,oi.quantity,oi.unit_price,p.name AS product_name,pv.size,pv.color "
+            "SELECT oi.order_item_id,oi.variant_id,oi.quantity,oi.unit_price,"
+            "p.name AS product_name,pv.size,pv.color "
             "FROM order_item oi JOIN product_variant pv ON pv.variant_id=oi.variant_id JOIN product p "
             "ON p.product_id=pv.product_id WHERE oi.order_id=%s",
             (order_id,),
         )
         o["items"] = [
             {
+                "order_item_id": r["order_item_id"],
                 "variant_id": r["variant_id"],
                 "product_name": r["product_name"],
                 "size": r["size"],
@@ -218,17 +233,31 @@ def get_order(conn: Connection, order_id: int, user_id: int | None = None) -> di
             for r in cur.fetchall()
         ]
         cur.execute(
-            "SELECT gateway,amount,payment_status,merchant_transaction_ref,created_at FROM payment WHERE"
+            "SELECT payment_id,gateway,amount,payment_status,merchant_transaction_ref,"
+            "provider_transaction_ref,created_at,paid_at FROM payment WHERE"
             " order_id=%s ORDER BY payment_id DESC",
             (order_id,),
         )
-        o["payments"] = [{**r, "amount": to_vnd(r["amount"])} for r in cur.fetchall()]
+        o["payments"] = [
+            {
+                **r,
+                "amount": to_vnd(r["amount"]),
+                "created_at": _attach_utc(r["created_at"]),
+                "paid_at": _attach_utc(r["paid_at"]),
+            }
+            for r in cur.fetchall()
+        ]
+        o["payment_status"] = o["payments"][0]["payment_status"] if o["payments"] else "PENDING"
         cur.execute(
-            "SELECT carrier,tracking_number,delivery_status,estimated_delivery,shipped_at,delivered_at FROM shipment "
+            "SELECT shipment_id,carrier,tracking_number,delivery_status,estimated_delivery,shipped_at,delivered_at "
+            "FROM shipment "
             "WHERE order_id=%s",
             (order_id,),
         )
         o["shipment"] = cur.fetchone()
+        if o["shipment"]:
+            for key in ("estimated_delivery", "shipped_at", "delivered_at"):
+                o["shipment"][key] = _attach_utc(o["shipment"].get(key))
         return o
 
 
@@ -306,23 +335,20 @@ def update_shipping(conn: Connection, order_id: int, carrier: str | None, tracki
             (order_id, carrier, tracking, status, status, status),
         )
 
-
-def promotion_for_checkout(conn: Connection, code: str, subtotal: int, product_ids: list[int]) -> dict | None:
+def has_delivered_purchase(conn: Connection, user_id: int, product_id: int) -> bool:
+    """Kiểm tra khách hàng đã nhận sản phẩm thành công."""
     with conn.cursor() as cur:
         cur.execute(
-            "SELECT * FROM promotion WHERE code=%s AND is_active=1"
-            " AND start_date<=UTC_TIMESTAMP() AND end_date>UTC_TIMESTAMP()",
-            (code.upper(),),
+            """
+            SELECT 1
+            FROM orders o
+            JOIN order_item oi ON oi.order_id = o.order_id
+            JOIN product_variant pv ON pv.variant_id = oi.variant_id
+            WHERE o.user_id = %s
+            AND o.order_status = 'DELIVERED'
+            AND pv.product_id = %s
+            LIMIT 1
+            """,
+            (user_id, product_id),
         )
-        p = cur.fetchone()
-        if not p:
-            return None
-        if subtotal < int(p["min_order_value"]):
-            return None
-        cur.execute("SELECT product_id FROM promotion_product WHERE promotion_id=%s", (p["promotion_id"],))
-        allowed = {int(r["product_id"]) for r in cur.fetchall()}
-        if allowed and not set(product_ids).issubset(allowed):
-            return None
-        value = int(p["discount_value"])
-        discount = round(subtotal * value / 100) if p["discount_type"] == "PERCENTAGE" else value
-        return {"promotion_id": p["promotion_id"], "discount": min(subtotal, discount)}
+        return cur.fetchone() is not None
