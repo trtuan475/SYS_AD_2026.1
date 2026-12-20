@@ -69,7 +69,7 @@ def cancel_pending(conn, order_id, reason="CUSTOMER_CANCELLED"):
         items = model.order_items_stock(conn, order_id)
         inventory_service.release_stock(conn, items)
         cur.execute(
-            "UPDATE payment SET payment_status='FAILED',provider_response_code=%s,provider_message=%s" \
+            "UPDATE payment SET payment_status='FAILED',provider_response_code=%s,provider_message=%s"
             " WHERE order_id=%s AND payment_status='PENDING'",
             (reason, reason, order_id),
         )
@@ -83,7 +83,7 @@ def expire_pending_orders(conn):
     with transaction(conn):
         with conn.cursor() as cur:
             cur.execute(
-                "SELECT order_id FROM orders WHERE order_status='PENDING' AND expires_at<=UTC_TIMESTAMP()" \
+                "SELECT order_id FROM orders WHERE order_status='PENDING' AND expires_at<=UTC_TIMESTAMP()"
                 " ORDER BY expires_at LIMIT 100 FOR UPDATE SKIP LOCKED"
             )
             expired = [int(r["order_id"]) for r in cur.fetchall()]
@@ -138,13 +138,13 @@ def process_payment_success(conn, payment, provider_ref, code, message):
         model.update_payment_result(conn, payment["payment_id"], "SUCCESS", code, message, provider_ref)
         model.mark_order_status(conn, int(payment["order_id"]), "CONFIRMED")
         cur.execute(
-            "INSERT INTO shipment(order_id,delivery_status) VALUES(%s,'PREPARING') ON DUPLICATE KEY UPDATE" \
+            "INSERT INTO shipment(order_id,delivery_status) VALUES(%s,'PREPARING') ON DUPLICATE KEY UPDATE"
             " order_id=VALUES(order_id)",
             (payment["order_id"],),
         )
         cur.execute(
-            "UPDATE payment SET payment_status='FAILED',provider_response_code='OTHER_PAYMENT_SUCCEEDED'," \
-            "provider_message='Another payment attempt succeeded' WHERE order_id=%s AND payment_id<>%s" \
+            "UPDATE payment SET payment_status='FAILED',provider_response_code='OTHER_PAYMENT_SUCCEEDED',"
+            "provider_message='Another payment attempt succeeded' WHERE order_id=%s AND payment_id<>%s"
             " AND payment_status='PENDING'",
             (payment["order_id"], payment["payment_id"]),
         )
