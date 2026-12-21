@@ -1,57 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { api } from '../api/client.js';
-import ProductCard, { ProductCardSkeleton } from '../components/ProductCard.jsx';
+import RecommendationSection from '../components/RecommendationSection.jsx';
 import './pages.css';
-
-const RECOMMEND_TIMEOUT_MS = 2000;
-
-/** Gợi ý U11, giữ thời gian chờ tối đa 2 giây. */
-function RecommendationSection() {
-  const [items, setItems] = useState(null);
-
-  useEffect(() => {
-    const ctrl = new AbortController();
-    const timer = setTimeout(() => {
-      ctrl.abort();
-      setItems([]);
-    }, RECOMMEND_TIMEOUT_MS);
-    (async () => {
-      try {
-        const res = await api('/recommendations?limit=8', { signal: ctrl.signal });
-        if (!ctrl.signal.aborted) setItems(res.items ?? []);
-      } catch {
-        if (!ctrl.signal.aborted) setItems([]);
-      } finally {
-        clearTimeout(timer);
-      }
-    })();
-    return () => {
-      clearTimeout(timer);
-      ctrl.abort();
-    };
-  }, []);
-
-  if (items && items.length === 0) return null;
-  return (
-    <section className="container home-section" aria-labelledby="rec-title">
-      <div className="home-section__head">
-        <div>
-          <h2 id="rec-title" className="home-section__title">
-            Gợi ý cho bạn
-          </h2>
-          <p className="muted">Chọn theo những món bạn đã xem và đã mua</p>
-        </div>
-        <Link to="/products" className="uline">
-          Xem tất cả
-        </Link>
-      </div>
-      <div className="product-grid" aria-busy={!items}>
-        {items ? items.slice(0, 8).map((p) => <ProductCard key={p.productId} product={p} />) : Array.from({ length: 4 }, (_, i) => <ProductCardSkeleton key={i} />)}
-      </div>
-    </section>
-  );
-}
 
 function CategoryShortcuts() {
   const [cats, setCats] = useState([]);
