@@ -161,7 +161,7 @@ def test_u7_01_create_order_success(monkeypatch):
     )
     create_order_mock.assert_called_once()
     create_payment_mock.assert_called_once()
-    clear_cart_mock.assert_called_once_with(conn, 10)
+    clear_cart_mock.assert_not_called()
 
 
 def test_u7_empty_cart_rejected(monkeypatch):
@@ -320,6 +320,7 @@ def test_u7_06_late_success_callback_does_not_revive_order(monkeypatch):
         "order_id": 101,
         "order_status": "CANCELLED",
         "expires_at": None,
+        "user_id": 10,
     }
 
     update_mock = MagicMock()
@@ -332,7 +333,7 @@ def test_u7_06_late_success_callback_does_not_revive_order(monkeypatch):
 
     assert result == "LATE"
     update_mock.assert_called_once()
-    assert update_mock.call_args.args[2] == "FAILED"
+    assert update_mock.call_args.args[2] == "SUCCESS"
     commit_mock.assert_not_called()
 
 
@@ -345,6 +346,7 @@ def test_u7_success_callback_commits_stock_and_confirms_order(monkeypatch):
         "order_id": 101,
         "order_status": "PENDING",
         "expires_at": None,
+        "user_id": 10,
     }
     items = [{"variant_id": 1, "quantity": 2}]
 
@@ -356,6 +358,10 @@ def test_u7_success_callback_commits_stock_and_confirms_order(monkeypatch):
     mark_mock = MagicMock()
     monkeypatch.setattr(order_service.model, "update_payment_result", update_mock)
     monkeypatch.setattr(order_service.model, "mark_order_status", mark_mock)
+    clear_purchased_mock = MagicMock()
+    activity_mock = MagicMock()
+    monkeypatch.setattr(order_service.model, "clear_purchased_items", clear_purchased_mock)
+    monkeypatch.setattr(order_service.model, "record_purchase_activity", activity_mock)
 
     result = order_service.process_payment_success(conn, payment, "PROVIDER-001", "00", "Payment success")
 
@@ -364,6 +370,8 @@ def test_u7_success_callback_commits_stock_and_confirms_order(monkeypatch):
     update_mock.assert_called_once()
     assert update_mock.call_args.args[2] == "SUCCESS"
     mark_mock.assert_called_once_with(conn, 101, "CONFIRMED")
+    clear_purchased_mock.assert_called_once_with(conn, 10, items)
+    activity_mock.assert_called_once_with(conn, 10, 101)
     assert any("INSERT INTO shipment" in sql for sql, _ in cursor.executed)
 
 

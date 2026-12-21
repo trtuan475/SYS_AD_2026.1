@@ -69,18 +69,36 @@ def test_vnpay_tampered_amount_invalidates_signature(monkeypatch):
     assert payment_gateways.verify_vnpay(params) is False
 
 
+def test_vnpay_rejects_when_secret_is_empty(monkeypatch):
+    monkeypatch.setattr(
+        payment_gateways,
+        "settings",
+        replace(payment_gateways.settings, vnpay_hash_secret=""),
+    )
+    assert (
+        payment_gateways.verify_vnpay(
+            {
+                "vnp_TxnRef": "SHOP101ABC",
+                "vnp_Amount": "20000000",
+                "vnp_SecureHash": "signature-made-with-empty-key",
+            }
+        )
+        is False
+    )
+
+
 def test_momo_signature_is_deterministic(monkeypatch):
     monkeypatch.setattr(
         payment_gateways,
         "settings",
         replace(
             payment_gateways.settings,
+            momo_access_key="test-access",
             momo_secret_key="test-secret",
         ),
     )
 
     data = {
-        "accessKey": "test-access",
         "amount": "200000",
         "orderId": "SHOP101ABC",
         "requestId": "REQUEST-001",
@@ -100,12 +118,12 @@ def test_momo_invalid_signature_is_rejected(monkeypatch):
         "settings",
         replace(
             payment_gateways.settings,
+            momo_access_key="test-access",
             momo_secret_key="test-secret",
         ),
     )
 
     data = {
-        "accessKey": "test-access",
         "amount": "200000",
         "extraData": "",
         "message": "Success",
@@ -122,3 +140,92 @@ def test_momo_invalid_signature_is_rejected(monkeypatch):
     }
 
     assert payment_gateways.verify_momo(data) is False
+
+
+def test_momo_rejects_when_secret_is_empty(monkeypatch):
+    monkeypatch.setattr(
+        payment_gateways,
+        "settings",
+        replace(
+            payment_gateways.settings,
+            momo_access_key="test-access",
+            momo_secret_key="",
+        ),
+    )
+    assert (
+        payment_gateways.verify_momo(
+            {
+                "amount": "200000",
+                "orderId": "SHOP101ABC",
+                "signature": "signature",
+            }
+        )
+        is False
+    )
+
+
+def test_momo_rejects_when_access_key_is_empty(monkeypatch):
+    monkeypatch.setattr(
+        payment_gateways,
+        "settings",
+        replace(
+            payment_gateways.settings,
+            momo_access_key="",
+            momo_secret_key="test-secret",
+        ),
+    )
+    assert (
+        payment_gateways.verify_momo(
+            {
+                "amount": "200000",
+                "orderId": "SHOP101ABC",
+                "signature": "signature",
+            }
+        )
+        is False
+    )
+
+
+def test_momo_ipn_uses_configured_access_key(monkeypatch):
+    monkeypatch.setattr(
+        payment_gateways,
+        "settings",
+        replace(
+            payment_gateways.settings,
+            momo_access_key="configured-access",
+            momo_secret_key="test-secret",
+        ),
+    )
+    data = {
+        "amount": "200000",
+        "extraData": "",
+        "message": "Success",
+        "orderId": "SHOP101ABC",
+        "orderInfo": "Test order",
+        "orderType": "momo_wallet",
+        "partnerCode": "MOMO",
+        "payType": "qr",
+        "requestId": "REQUEST-001",
+        "responseTime": "1730000000000",
+        "resultCode": 0,
+        "transId": "TRANS-001",
+    }
+    keys = [
+        "accessKey",
+        "amount",
+        "extraData",
+        "message",
+        "orderId",
+        "orderInfo",
+        "orderType",
+        "partnerCode",
+        "payType",
+        "requestId",
+        "responseTime",
+        "resultCode",
+        "transId",
+    ]
+    signed_data = {**data, "accessKey": "configured-access"}
+    data["signature"] = payment_gateways.momo_signature(signed_data, keys)
+    assert "accessKey" not in data
+    assert payment_gateways.verify_momo(data) is True

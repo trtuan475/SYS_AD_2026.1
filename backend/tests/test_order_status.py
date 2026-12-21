@@ -9,6 +9,7 @@ from app.routers import orders
 from app.schemas.checkout import OrderStatusUpdate
 
 STAFF = CurrentUser(user_id=2, role="STAFF", username="staff1")
+ADMIN = CurrentUser(user_id=1, role="ADMIN", username="admin1")
 
 
 def test_a3_02_confirmed_to_shipping(monkeypatch):
@@ -138,3 +139,75 @@ def test_a3_05_customer_cannot_access_staff_order_endpoint(db_client):
 
     assert response.status_code == 403
     assert response.json()["error"]["code"] == "FORBIDDEN"
+
+
+def test_staff_cannot_cancel_pending_order(monkeypatch):
+    conn = MagicMock()
+    monkeypatch.setattr(orders, "transaction", lambda _conn: nullcontext())
+    monkeypatch.setattr(
+        orders.model,
+        "get_order",
+        MagicMock(return_value={"order_id": 101, "order_status": "PENDING"}),
+    )
+    cancel_mock = MagicMock()
+    monkeypatch.setattr(orders.order_service, "cancel_pending", cancel_mock)
+
+    with pytest.raises(AppError) as exc:
+        orders.admin_update_status(
+            101,
+            OrderStatusUpdate(status="CANCELLED"),
+            STAFF,
+            conn,
+        )
+
+    assert exc.value.status == 409
+    assert exc.value.code == "INVALID_ORDER_TRANSITION"
+    cancel_mock.assert_not_called()
+
+
+def test_shipping_requires_carrier_and_tracking_number(monkeypatch):
+    conn = MagicMock()
+    monkeypatch.setattr(orders, "transaction", lambda _conn: nullcontext())
+    monkeypatch.setattr(
+        orders.model,
+        "get_order",
+        MagicMock(return_value={"order_id": 101, "order_status": "CONFIRMED"}),
+    )
+    shipping_mock = MagicMock()
+    mark_mock = MagicMock()
+    monkeypatch.setattr(orders.model, "update_shipping", shipping_mock)
+    monkeypatch.setattr(orders.model, "mark_order_status", mark_mock)
+
+    with pytest.raises(AppError) as exc:
+        orders.admin_update_status(
+            101,
+            OrderStatusUpdate(status="SHIPPING"),
+            STAFF,
+            conn,
+        )
+
+    assert exc.value.status == 400
+    assert exc.value.code == "SHIPPING_INFO_REQUIRED"
+    shipping_mock.assert_not_called()
+    mark_mock.assert_not_called()
+
+
+def test_admin_can_cancel_pending_order(monkeypatch):
+    conn = MagicMock()
+    monkeypatch.setattr(orders, "transaction", lambda _conn: nullcontext())
+    monkeypatch.setattr(
+        orders.model,
+        "get_order",
+        MagicMock(return_value={"order_id": 101, "order_status": "PENDING"}),
+    )
+    cancel_mock = MagicMock()
+    monkeypatch.setattr(orders.order_service, "cancel_pending", cancel_mock)
+
+    orders.admin_update_status(
+        101,
+        OrderStatusUpdate(status="CANCELLED"),
+        ADMIN,
+        conn,
+    )
+
+    cancel_mock.assert_called_once_with(conn, 101, "ADMIN_CANCELLED")
