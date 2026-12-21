@@ -9,7 +9,7 @@ from itertools import count
 import pytest
 from pymysql.connections import Connection
 
-from tests.helpers import login_as
+from tests.helpers import SEED_PASSWORD, login_as
 
 _unique = count(1)
 
@@ -25,15 +25,20 @@ def _user_id(conn: Connection, username: str) -> int:
 
 
 def _product_with_variant(conn: Connection, skip: int = 0) -> tuple[int, int]:
-    """(product_id, variant_id) của sản phẩm thứ `skip + 1` trong seed có ít nhất một biến thể."""
+    """(product_id, variant_id) của sản phẩm thứ `skip + 1` có biến thể và chưa có review nào,
+    để các test đếm review không phụ thuộc dữ liệu seed."""
     with conn.cursor() as cur:
         cur.execute(
             "SELECT p.product_id, MIN(v.variant_id) AS variant_id FROM product p "
             "JOIN product_variant v ON v.product_id = p.product_id "
+            "WHERE NOT EXISTS (SELECT 1 FROM review r WHERE r.product_id = p.product_id) "
             "GROUP BY p.product_id ORDER BY p.product_id LIMIT 1 OFFSET %s",
             (skip,),
         )
         row = cur.fetchone()
+    assert row is not None, (
+        "DB chưa có sản phẩm kèm biến thể: chạy `python -m app.dbtool seed` (seed Catalog) rồi chạy lại test"
+    )
     return row["product_id"], row["variant_id"]
 
 
@@ -79,9 +84,23 @@ def _review_count(conn: Connection, user_id: int, product_id: int) -> int:
     return row["total"]
 
 
-def _me(client) -> int:
-    """user_id của người đang đăng nhập (GET /users/me), không phụ thuộc cách login_as chọn tài khoản."""
-    return client.get("/api/v1/users/me").json()["user"]["userId"]
+def _login_new_customer(client, conn: Connection) -> int:
+    """Tạo một khách mới (chưa có đơn hay review nào) và đăng nhập bằng khách đó; trả user_id.
+
+    Dùng thay customer1: seed Order có đơn DELIVERED của customer1, nên customer1 đã đủ điều kiện
+    đánh giá một số sản phẩm. Khách mới dùng chung mật khẩu seed vì sao chép password_hash của customer1.
+    """
+    username = f"rv_customer_{next(_unique)}"
+    with conn.cursor() as cur:
+        cur.execute(
+            "INSERT INTO user (username, email, password_hash, full_name, role, status) "
+            "SELECT %s, %s, password_hash, 'Khách thử', 'CUSTOMER', 'ACTIVE' FROM user WHERE username = 'customer1'",
+            (username, f"{username}@example.com"),
+        )
+        user_id = cur.lastrowid
+    res = client.post("/api/v1/auth/login", json={"identifier": username, "password": SEED_PASSWORD})
+    assert res.status_code == 200, res.text
+    return user_id
 
 
 def _error_code(res) -> str:
@@ -143,8 +162,7 @@ def test_list_reviews_of_unknown_product(db_client):
 
 def test_submit_review_happy_path(db_client, db_conn):
     product_id, variant_id = _product_with_variant(db_conn)
-    login_as(db_client, "CUSTOMER")
-    customer_id = _me(db_client)
+    customer_id = _login_new_customer(db_client, db_conn)
     _create_order(db_conn, customer_id, variant_id, "DELIVERED")
 
     res = db_client.post("/api/v1/reviews", json={"productId": product_id, "rating": 4, "comment": "Vải đẹp"})
@@ -164,8 +182,7 @@ def test_submit_review_happy_path(db_client, db_conn):
 
 def test_submit_review_requires_delivered_order(db_client, db_conn):
     product_id, variant_id = _product_with_variant(db_conn)
-    login_as(db_client, "CUSTOMER")
-    customer_id = _me(db_client)
+    customer_id = _login_new_customer(db_client, db_conn)
     _create_order(db_conn, customer_id, variant_id, "SHIPPING")
 
     res = db_client.post("/api/v1/reviews", json={"productId": product_id, "rating": 5})
@@ -177,8 +194,7 @@ def test_submit_review_requires_delivered_order(db_client, db_conn):
 
 def test_submit_review_twice_is_rejected(db_client, db_conn):
     product_id, variant_id = _product_with_variant(db_conn)
-    login_as(db_client, "CUSTOMER")
-    customer_id = _me(db_client)
+    customer_id = _login_new_customer(db_client, db_conn)
     _create_order(db_conn, customer_id, variant_id, "DELIVERED")
     first = db_client.post("/api/v1/reviews", json={"productId": product_id, "rating": 5})
     assert first.status_code == 201
@@ -192,8 +208,7 @@ def test_submit_review_twice_is_rejected(db_client, db_conn):
 
 def test_submit_review_validates_input(db_client, db_conn):
     product_id, variant_id = _product_with_variant(db_conn)
-    login_as(db_client, "CUSTOMER")
-    customer_id = _me(db_client)
+    customer_id = _login_new_customer(db_client, db_conn)
     _create_order(db_conn, customer_id, variant_id, "DELIVERED")
 
     bad_bodies = [
@@ -209,8 +224,7 @@ def test_submit_review_validates_input(db_client, db_conn):
 
 def test_submit_review_strips_html_from_comment(db_client, db_conn):
     product_id, variant_id = _product_with_variant(db_conn)
-    login_as(db_client, "CUSTOMER")
-    customer_id = _me(db_client)
+    customer_id = _login_new_customer(db_client, db_conn)
     _create_order(db_conn, customer_id, variant_id, "DELIVERED")
 
     res = db_client.post(
@@ -232,8 +246,7 @@ def test_submit_review_strips_html_from_comment(db_client, db_conn):
 )
 def test_submit_review_keeps_plain_text_with_angle_brackets(db_client, db_conn, comment):
     product_id, variant_id = _product_with_variant(db_conn)
-    login_as(db_client, "CUSTOMER")
-    customer_id = _me(db_client)
+    customer_id = _login_new_customer(db_client, db_conn)
     _create_order(db_conn, customer_id, variant_id, "DELIVERED")
 
     res = db_client.post("/api/v1/reviews", json={"productId": product_id, "rating": 5, "comment": comment})
@@ -253,7 +266,7 @@ def test_average_rating_rounds_half_up(db_client, db_conn):
 
 
 def test_submit_review_for_unknown_product(db_client, db_conn):
-    login_as(db_client, "CUSTOMER")
+    _login_new_customer(db_client, db_conn)
 
     res = db_client.post("/api/v1/reviews", json={"productId": 999999999, "rating": 5})
 
@@ -280,8 +293,7 @@ def test_submit_review_requires_customer_role(db_client, db_conn):
 
 def test_eligibility_of_delivered_order_then_already_reviewed(db_client, db_conn):
     product_id, variant_id = _product_with_variant(db_conn)
-    login_as(db_client, "CUSTOMER")
-    customer_id = _me(db_client)
+    customer_id = _login_new_customer(db_client, db_conn)
     order_id = _create_order(db_conn, customer_id, variant_id, "DELIVERED")
 
     before = db_client.get("/api/v1/reviews/eligibility", params={"orderId": order_id})
@@ -303,8 +315,7 @@ def test_eligibility_of_delivered_order_then_already_reviewed(db_client, db_conn
 
 def test_eligibility_of_order_not_yet_delivered(db_client, db_conn):
     _, variant_id = _product_with_variant(db_conn)
-    login_as(db_client, "CUSTOMER")
-    customer_id = _me(db_client)
+    customer_id = _login_new_customer(db_client, db_conn)
     order_id = _create_order(db_conn, customer_id, variant_id, "PENDING")
 
     [item] = db_client.get("/api/v1/reviews/eligibility", params={"orderId": order_id}).json()["items"]
@@ -316,7 +327,7 @@ def test_eligibility_of_order_not_yet_delivered(db_client, db_conn):
 
 def test_eligibility_of_someone_elses_order_is_not_found(db_client, db_conn):
     _, variant_id = _product_with_variant(db_conn)
-    login_as(db_client, "CUSTOMER")
+    _login_new_customer(db_client, db_conn)
     other_order = _create_order(db_conn, _user_id(db_conn, "admin1"), variant_id, "DELIVERED")
 
     res = db_client.get("/api/v1/reviews/eligibility", params={"orderId": other_order})
