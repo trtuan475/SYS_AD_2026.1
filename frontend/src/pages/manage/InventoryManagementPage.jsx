@@ -128,6 +128,7 @@ export default function InventoryManagementPage() {
                 const draft = drafts[item.variantId] ?? String(item.quantity);
                 const trimmed = draft.trim();
                 const changed = trimmed !== '' && Number(trimmed) !== item.quantity;
+                const busy = savingId === item.variantId;
                 return (
                   <tr key={item.variantId}>
                     <td className="muted">#{item.variantId}</td>
