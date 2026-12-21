@@ -188,18 +188,26 @@ def admin_update_status(
             "SHIPPING": {"DELIVERED"},
             "DELIVERED": set(),
             "CANCELLED": set(),
-            "PENDING": {"CANCELLED"},
+            "PENDING": set(),
         }
+        if old == "PENDING" and new == "CANCELLED" and user.role == "ADMIN":
+            order_service.cancel_pending(conn, order_id, "ADMIN_CANCELLED")
+            return model.get_order(conn, order_id)
         if new not in allowed.get(old, set()):
             raise AppError(409, "INVALID_ORDER_TRANSITION", f"Không thể chuyển đơn từ {old} sang {new}")
-        if new == "CANCELLED":
-            order_service.cancel_pending(conn, order_id, "STAFF_CANCELLED")
-            return model.get_order(conn, order_id)
-        model.mark_order_status(conn, order_id, new)
         if new == "SHIPPING":
-            model.update_shipping(conn, order_id, body.carrier, body.tracking_number, "SHIPPED")
+            carrier = (body.carrier or "").strip()
+            tracking_number = (body.tracking_number or "").strip()
+            if not carrier or not tracking_number:
+                raise AppError(
+                    400,
+                    "SHIPPING_INFO_REQUIRED",
+                    "Khi chuyển sang SHIPPING phải cung cấp carrier và tracking_number",
+                )
+            model.update_shipping(conn, order_id, carrier, tracking_number, "SHIPPED")
         elif new == "DELIVERED":
             model.update_shipping(conn, order_id, body.carrier, body.tracking_number, "DELIVERED")
+        model.mark_order_status(conn, order_id, new)
     return model.get_order(conn, order_id)
 
 

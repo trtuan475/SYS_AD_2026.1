@@ -62,7 +62,12 @@ def vnpay_ipn(request: Request, conn: Connection = Depends(get_conn)):
 
 @router.post("/momo/ipn")
 async def momo_ipn(request: Request, conn: Connection = Depends(get_conn)):
-    data = await request.json()
+    try:
+        data = await request.json()
+    except Exception:
+        return JSONResponse(status_code=400, content={"message": "Invalid JSON"})
+    if not isinstance(data, dict):
+        return JSONResponse(status_code=400, content={"message": "Invalid payload"})
     ref = str(data.get("orderId", ""))
     if not payment_gateways.verify_momo(data):
         return JSONResponse(status_code=204, content=None)
@@ -73,6 +78,8 @@ async def momo_ipn(request: Request, conn: Connection = Depends(get_conn)):
         if str(data.get("amount")) != str(int(p["amount"])) or str(data.get("requestId")) != str(
             p["provider_request_id"]
         ):
+            return JSONResponse(status_code=204, content=None)
+        if p["payment_status"] == "SUCCESS":
             return JSONResponse(status_code=204, content=None)
         if int(data.get("resultCode", -1)) == 0:
             order_service.process_payment_success(
