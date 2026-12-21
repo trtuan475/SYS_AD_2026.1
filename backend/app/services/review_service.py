@@ -4,7 +4,7 @@
 submitReview(), getProductReviews(). Điều kiện được đánh giá theo hợp đồng C4.
 """
 
-import re
+from decimal import ROUND_HALF_UP, Decimal
 from html.parser import HTMLParser
 
 import pymysql
@@ -14,8 +14,6 @@ from app.dependencies.auth import CurrentUser
 from app.errors import AppError
 from app.models import review_model
 from app.schemas.reviews import ReviewInput
-
-_TAG_RE = re.compile(r"<[^>]*>")
 
 
 class _TextOnly(HTMLParser):
@@ -40,14 +38,17 @@ class _TextOnly(HTMLParser):
 
 
 def clean_comment(comment: str | None) -> str | None:
-    """Bỏ thẻ HTML khỏi nhận xét; rỗng thì trả None. Chạy lại một lượt để bỏ thẻ sinh ra từ ký tự mã hoá."""
+    """Bỏ thẻ HTML khỏi nhận xét; rỗng thì trả None.
+
+    Chỉ dùng HTMLParser: `<500k`, `< size`, `>_<` được coi là chữ thường và giữ nguyên. Mã hoá kiểu
+    `&lt;img&gt;` sau khi giải mã chỉ còn là chữ; frontend hiển thị dạng văn bản nên không chạy được.
+    """
     if comment is None:
         return None
     parser = _TextOnly()
     parser.feed(comment)
     parser.close()
-    text = _TAG_RE.sub("", "".join(parser.parts)).strip()
-    return text or None
+    return "".join(parser.parts).strip() or None
 
 
 def _review_dict(row: dict) -> dict:
@@ -63,7 +64,7 @@ def _review_dict(row: dict) -> dict:
 
 def _require_product(conn: Connection, product_id: int) -> None:
     if not review_model.product_exists(conn, product_id):
-        raise AppError(404, "PRODUCT_NOT_FOUND", "Không tìm thấy sản phẩm")
+        raise AppError(404, "NOT_FOUND", "Không tìm thấy sản phẩm")
 
 
 # ---- getProductReviews: review đã duyệt và điểm trung bình của một sản phẩm ----
@@ -73,7 +74,11 @@ def get_product_reviews(conn: Connection, product_id: int, page: int, limit: int
     _require_product(conn, product_id)
     counts = review_model.rating_counts(conn, product_id)
     total = sum(counts.values())
-    average = round(sum(star * n for star, n in counts.items()) / total, 1) if total else 0.0
+    average = 0.0
+    if total:
+        # Làm tròn kiểu thông thường (4,25 thành 4,3); round() của Python làm tròn về số chẵn (4,2)
+        points = Decimal(sum(star * n for star, n in counts.items()))
+        average = float((points / total).quantize(Decimal("0.1"), rounding=ROUND_HALF_UP))
     rows = review_model.list_approved(conn, product_id, limit, (page - 1) * limit)
     return {
         "items": [_review_dict(row) for row in rows],

@@ -6,6 +6,7 @@ Cần seed Auth (customer1, staff1, admin1) và seed Catalog (sản phẩm có b
 
 from itertools import count
 
+import pytest
 from pymysql.connections import Connection
 
 from tests.helpers import login_as
@@ -134,6 +135,7 @@ def test_list_reviews_of_unknown_product(db_client):
     res = db_client.get("/api/v1/products/999999999/reviews")
 
     assert res.status_code == 404
+    assert _error_code(res) == "NOT_FOUND"
 
 
 # ---- POST /reviews ----
@@ -218,6 +220,36 @@ def test_submit_review_strips_html_from_comment(db_client, db_conn):
 
     assert res.status_code == 201
     assert res.json()["review"]["comment"] == "Đẹp"
+
+
+@pytest.mark.parametrize(
+    "comment",
+    [
+        "Giá <500k mà chất tốt >_<",
+        "size M < size L > size S",
+        "Yêu <3",
+    ],
+)
+def test_submit_review_keeps_plain_text_with_angle_brackets(db_client, db_conn, comment):
+    product_id, variant_id = _product_with_variant(db_conn)
+    login_as(db_client, "CUSTOMER")
+    customer_id = _me(db_client)
+    _create_order(db_conn, customer_id, variant_id, "DELIVERED")
+
+    res = db_client.post("/api/v1/reviews", json={"productId": product_id, "rating": 5, "comment": comment})
+
+    assert res.status_code == 201
+    assert res.json()["review"]["comment"] == comment
+
+
+def test_average_rating_rounds_half_up(db_client, db_conn):
+    product_id, _ = _product_with_variant(db_conn)
+    for rating in (5, 4, 4, 4):  # 17 / 4 = 4,25
+        _add_review(db_conn, _create_user(db_conn), product_id, rating)
+
+    summary = db_client.get(f"/api/v1/products/{product_id}/reviews").json()["summary"]
+
+    assert summary["averageRating"] == 4.3
 
 
 def test_submit_review_for_unknown_product(db_client, db_conn):
