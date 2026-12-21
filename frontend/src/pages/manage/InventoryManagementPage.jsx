@@ -46,7 +46,11 @@ export default function InventoryManagementPage() {
   const loading = result?.key !== fetchKey;
 
   async function onUpdateStock(item) {
-    const raw = drafts[item.variantId];
+    const raw = (drafts[item.variantId] ?? '').trim();
+    if (raw === '') {
+      toast.error('Vui lòng nhập số lượng tồn kho');
+      return;
+    }
     const qty = Number(raw);
     if (!Number.isInteger(qty) || qty < 0) {
       toast.error('Số lượng tồn kho phải là số nguyên ≥ 0');
@@ -122,8 +126,8 @@ export default function InventoryManagementPage() {
             <tbody>
               {result.data.map((item) => {
                 const draft = drafts[item.variantId] ?? String(item.quantity);
-                const changed = Number(draft) !== item.quantity;
-                const busy = savingId === item.variantId;
+                const trimmed = draft.trim();
+                const changed = trimmed !== '' && Number(trimmed) !== item.quantity;
                 return (
                   <tr key={item.variantId}>
                     <td className="muted">#{item.variantId}</td>

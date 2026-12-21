@@ -6,7 +6,7 @@ import AccountMenu from '../components/AccountMenu.jsx';
 import Icon from '../components/Icon.jsx';
 import './layouts.css';
 
-function SearchBar({ onDone }) {
+function SearchBar({ onDone, testId }) {
   const [params] = useSearchParams();
   const [q, setQ] = useState(params.get('q') ?? '');
   const navigate = useNavigate();
@@ -24,6 +24,7 @@ function SearchBar({ onDone }) {
       <Icon name="search" size={16} />
       <input
         type="search"
+        data-testid={testId}
         value={q}
         maxLength={100}
         onChange={(e) => setQ(e.target.value)}
@@ -84,7 +85,7 @@ export default function StorefrontLayout() {
           </Link>
           <div className="store-header__tools">
             <div className="store-header__search">
-              <SearchBar />
+              <SearchBar testId="catalog-search" />
             </div>
             <AccountMenu compact />
             {showCart && (

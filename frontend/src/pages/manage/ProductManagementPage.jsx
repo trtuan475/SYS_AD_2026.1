@@ -10,7 +10,7 @@ import TextField from '../../components/ui/TextField.jsx';
 import { formatVND } from '../../utils/format.js';
 import '../catalog.css';
 
-const EMPTY_VARIANT = { size: 'M', color: 'Đen', price: '', initialStock: '10' };
+const EMPTY_VARIANT = { size: 'M', color: 'Đen', price: '', initialStock: '10', existing: false };
 
 function toFormState(product, defaultCatId) {
   if (!product) {
@@ -36,6 +36,7 @@ function toFormState(product, defaultCatId) {
       color: v.color,
       price: String(v.price),
       initialStock: String(v.quantity ?? 0),
+      existing: true,
     })),
   };
 }
@@ -142,14 +143,17 @@ export default function ProductManagementPage() {
   function addVariantRow() {
     setForm((f) => ({
       ...f,
-      variants: [...f.variants, { size: '', color: '', price: f.basePrice || '', initialStock: '0' }],
+      variants: [...f.variants, { size: '', color: '', price: f.basePrice || '', initialStock: '0', existing: false }],
     }));
   }
 
   function removeVariantRow(idx) {
     setForm((f) => ({
       ...f,
-      variants: f.variants.length > 1 ? f.variants.filter((_, i) => i !== idx) : f.variants,
+      variants:
+        f.variants.length > 1 && !f.variants[idx]?.existing
+          ? f.variants.filter((_, i) => i !== idx)
+          : f.variants,
     }));
   }
 
@@ -434,6 +438,8 @@ export default function ProductManagementPage() {
                     style={{ height: 36 }}
                     placeholder="Size (S, M…)"
                     value={v.size}
+                    readOnly={v.existing}
+                    disabled={v.existing}
                     onChange={(e) => updateVariant(idx, 'size', e.target.value)}
                   />
                   <input
@@ -441,6 +447,8 @@ export default function ProductManagementPage() {
                     style={{ height: 36 }}
                     placeholder="Màu sắc"
                     value={v.color}
+                    readOnly={v.existing}
+                    disabled={v.existing}
                     onChange={(e) => updateVariant(idx, 'color', e.target.value)}
                   />
                   <input
@@ -458,18 +466,25 @@ export default function ProductManagementPage() {
                     className="input"
                     style={{ height: 36 }}
                     placeholder="Tồn kho"
+                    title={v.existing ? 'Chỉnh tồn kho tại trang Quản lý tồn kho' : 'Tồn kho ban đầu'}
                     value={v.initialStock}
+                    readOnly={v.existing}
+                    disabled={v.existing}
                     onChange={(e) => updateVariant(idx, 'initialStock', e.target.value)}
                   />
-                  <button
-                    type="button"
-                    className="icon-btn"
-                    aria-label="Xoá dòng"
-                    disabled={form.variants.length <= 1}
-                    onClick={() => removeVariantRow(idx)}
-                  >
-                    <Icon name="x" size={16} />
-                  </button>
+                  {!v.existing ? (
+                    <button
+                      type="button"
+                      className="icon-btn"
+                      aria-label="Xoá dòng"
+                      disabled={form.variants.length <= 1}
+                      onClick={() => removeVariantRow(idx)}
+                    >
+                      <Icon name="x" size={16} />
+                    </button>
+                  ) : (
+                    <span style={{ width: 36 }} aria-hidden="true" />
+                  )}
                 </div>
               ))}
               {errors.variants && <span className="hint hint--error">{errors.variants}</span>}

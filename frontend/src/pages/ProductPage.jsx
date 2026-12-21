@@ -12,6 +12,8 @@ import { formatVND } from '../utils/format.js';
 import './pages.css';
 import './catalog.css';
 
+const COLOR_TEST_IDS = { trắng: 'white', đen: 'black', xám: 'gray', be: 'beige' };
+
 export default function ProductPage() {
   const { id } = useParams();
   const [searchParams] = useSearchParams();
@@ -161,16 +163,20 @@ export default function ProductPage() {
           <div className="pdp-section">
             <div className="filter-group__title">Màu sắc: {selectedColor}</div>
             <div className="pill-group">
-              {colors.map((c) => (
-                <button
-                  key={c}
-                  type="button"
-                  className={`pill${selectedColor === c ? ' pill--active' : ''}`}
-                  onClick={() => onSelectColor(c)}
-                >
-                  {c}
-                </button>
-              ))}
+              {colors.map((c) => {
+                const slug = COLOR_TEST_IDS[c.toLowerCase()];
+                return (
+                  <button
+                    key={c}
+                    type="button"
+                    data-testid={slug ? `product-color-${slug}` : undefined}
+                    className={`pill${selectedColor === c ? ' pill--active' : ''}`}
+                    onClick={() => onSelectColor(c)}
+                  >
+                    {c}
+                  </button>
+                );
+              })}
             </div>
           </div>
 
@@ -193,6 +199,7 @@ export default function ProductPage() {
                 <button
                   key={v.variantId}
                   type="button"
+                  data-testid={`product-size-${v.size.toLowerCase()}`}
                   disabled={v.availableQuantity === 0}
                   className={`pill${selectedSize === v.size ? ' pill--active' : ''}`}
                   onClick={() => {
@@ -230,7 +237,13 @@ export default function ProductPage() {
           </div>
 
           <div className="pdp-actions">
-            <button type="button" className="btn" disabled={maxQty === 0 || adding} onClick={onAddToCart}>
+            <button
+              type="button"
+              className="btn"
+              data-testid="product-add-to-cart"
+              disabled={maxQty === 0 || adding}
+              onClick={onAddToCart}
+            >
               <Icon name="bag" size={17} /> {adding ? 'Đang thêm…' : 'Thêm vào giỏ hàng'}
             </button>
             <button type="button" className="btn btn--secondary" onClick={() => setShowTryOn((v) => !v)}>
