@@ -5,6 +5,7 @@ import pytest
 
 from app.dependencies.auth import CurrentUser
 from app.errors import AppError
+from app.models import checkout_model
 from app.routers import orders
 from app.schemas.checkout import OrderStatusUpdate
 
@@ -211,3 +212,16 @@ def test_admin_can_cancel_pending_order(monkeypatch):
     )
 
     cancel_mock.assert_called_once_with(conn, 101, "ADMIN_CANCELLED")
+
+
+def test_update_shipping_preserves_carrier_and_tracking_when_delivered():
+    conn = MagicMock()
+    cursor = conn.cursor.return_value.__enter__.return_value
+
+    checkout_model.update_shipping(conn, 101, None, None, "DELIVERED")
+
+    sql, params = cursor.execute.call_args.args
+    normalized_sql = " ".join(sql.split())
+    assert "carrier=COALESCE(VALUES(carrier),carrier)" in normalized_sql
+    assert "tracking_number=COALESCE(VALUES(tracking_number),tracking_number)" in normalized_sql
+    assert params == (101, None, None, "DELIVERED", "DELIVERED", "DELIVERED")
