@@ -370,8 +370,10 @@ def update_shipping(conn: Connection, order_id: int, carrier: str | None, tracki
         cur.execute(
             "INSERT INTO shipment(order_id,carrier,tracking_number,delivery_status,shipped_at,delivered_at)"
             " VALUES(%s,%s,%s,%s,IF(%s IN ('SHIPPED','IN_TRANSIT','DELIVERED'),UTC_TIMESTAMP(),NULL),"
-            "IF(%s='DELIVERED',UTC_TIMESTAMP(),NULL)) ON DUPLICATE KEY UPDATE carrier=VALUES(carrier),"
-            "tracking_number=VALUES(tracking_number),delivery_status=VALUES(delivery_status),"
+            "IF(%s='DELIVERED',UTC_TIMESTAMP(),NULL)) "
+            "ON DUPLICATE KEY UPDATE carrier=COALESCE(VALUES(carrier),carrier),"
+            "tracking_number=COALESCE(VALUES(tracking_number),tracking_number),"
+            "delivery_status=VALUES(delivery_status),"
             "shipped_at=IF(VALUES(delivery_status) IN ('SHIPPED','IN_TRANSIT','DELIVERED'),"
             "COALESCE(shipped_at,UTC_TIMESTAMP()),shipped_at),delivered_at=IF(VALUES(delivery_status)='DELIVERED',"
             "UTC_TIMESTAMP(),delivered_at)",
