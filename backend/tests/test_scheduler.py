@@ -16,3 +16,11 @@ def test_job_error_does_not_raise(monkeypatch):
 
     run_job_once(Job("broken", 60, broken))
     assert calls == ["ran", "closed"]
+
+
+def test_expire_pending_orders_is_registered():
+    from app.jobs import JOBS
+
+    job = next(job for job in JOBS if job.name == "expire_pending_orders")
+    assert job.interval_seconds == 60
+    assert job.func.__name__ == "expire_pending_orders"

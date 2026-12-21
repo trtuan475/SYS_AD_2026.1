@@ -5,5 +5,7 @@ Nguyễn Thế Châu (CP2): thêm job huỷ đơn PENDING quá hạn 15 phút, v
 """
 
 from app.scheduler import Job
+from app.services.order_service import expire_pending_orders
 
-JOBS: list[Job] = []
+# Kiểm tra mỗi phút; service chỉ huỷ đơn PENDING đã quá expires_at.
+JOBS: list[Job] = [Job("expire_pending_orders", 60, expire_pending_orders)]
