@@ -1,0 +1,42 @@
+/* Design tokens "Editorial" — nguồn: docs/ui-guidelines.md mục 2. Đổi token ở đây, không viết mã màu trong component. */
+:root {
+  --color-bg: #f7f3ee;
+  --color-surface: #fffdf9;
+  --color-sunken: #efe8df;
+  --color-ops-bg: #fbf9f6;
+  --color-ink: #1c1917;
+  --color-ink-2: #44403c;
+  --color-muted: #78716c;
+  --color-line: #e4dbd0;
+  --color-line-strong: #cfc3b4;
+  --color-accent: #9a3412;
+  --color-accent-bg: #f6e6dc;
+  --color-success: #3f6b3a;
+  --color-success-bg: #e5eedf;
+  --color-warning: #a16207;
+  --color-warning-bg: #f7ecd2;
+  --color-info: #3b5675;
+  --color-info-bg: #e3e9f0;
+  --color-shipping: #5b4a7a;
+  --color-shipping-bg: #ece6f3;
+  --color-danger: #b91c1c;
+  --color-danger-bg: #f8e1dd;
+
+  --font-serif: 'Playfair Display', Georgia, serif;
+  --font-sans: 'Be Vietnam Pro', system-ui, sans-serif;
+
+  --radius: 4px;
+  --control-h: 44px;
+  --control-h-sm: 34px;
+  --container: 1280px;
+  --gutter: 48px;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --shadow-pop: 0 12px 32px rgba(28, 25, 23, 0.12);
+  --shadow-dialog: 0 24px 60px rgba(28, 25, 23, 0.25);
+}
+
+@media (max-width: 639px) {
+  :root {
+    --gutter: 16px;
+  }
+}

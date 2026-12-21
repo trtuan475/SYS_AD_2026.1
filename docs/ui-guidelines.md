@@ -28,42 +28,52 @@ The frontend is built with **React 19 + Vite** (ADR 001), covering 16 screens ac
 
 ## 2. Design Tokens (Color, Typography, Spacing)
 
-The visual direction prioritizes a clean, minimalist fashion aesthetic with high text contrast meeting **WCAG 2.1 AA** accessibility standards (NFR Section 3.5).
+> **Updated December 20, 2026 — "Editorial" direction.** The storefront and the Operations Portal share one warm, editorial look: cream background, serif display type, square-ish corners and a single rust accent. Chosen from two prototyped directions (Editorial vs. Clean Retail); the 16 hi-fi screens in report section 4.4.1 (`docs/report/media/image38.png` – `image53.png`) are the visual reference. The previous token set (white + Gray 900 + Amber 700, Inter) is superseded.
 
 ### 2.1. Color Palette
 
 | Token | Hex Value | Usage |
 |---|---|---|
-| `--color-primary` | `#111827` (Gray 900) | Primary CTAs, headings, dark navigation bars |
-| `--color-primary-hover` | `#374151` (Gray 700) | Hover state for primary buttons |
-| `--color-accent` | `#B45309` (Amber 700) | Promotional highlights, discount tags, sale badges |
-| `--color-bg` | `#FFFFFF` | Primary background (Storefront & Cards) |
-| `--color-bg-subtle` | `#F9FAFB` (Gray 50) | Secondary surfaces, Operations Portal background, filter panels |
-| `--color-border` | `#E5E7EB` (Gray 200) | Borders for cards, inputs, and tables |
-| `--color-text` | `#111827` (Gray 900) | Primary body text |
-| `--color-text-muted` | `#6B7280` (Gray 500) | Secondary descriptions, placeholders, timestamps |
-| `--color-success` | `#15803D` (Green 700) | `DELIVERED`, `ACTIVE`, `PAID`, and In-Stock statuses |
-| `--color-warning` | `#B45309` (Amber 700) | `PENDING`, `SHIPPING`, and Low-Stock warnings |
-| `--color-danger` | `#B91C1C` (Red 700) | Form validation errors, destructive actions, `CANCELLED`, Out-of-Stock |
+| `--color-bg` | `#F7F3EE` (Cream) | Page background (Storefront, Auth, Operations sidebar) |
+| `--color-surface` | `#FFFDF9` | Cards, panels, inputs, dialogs |
+| `--color-sunken` | `#EFE8DF` | Hover fills, read-only inputs, secondary surfaces |
+| `--color-ink` | `#1C1917` (Stone 900) | Primary text, headings, primary buttons, footer, active nav |
+| `--color-ink-2` | `#44403C` (Stone 700) | Primary button hover, form labels |
+| `--color-muted` | `#78716C` (Stone 500) | Secondary text, captions, placeholders, table headers |
+| `--color-line` | `#E4DBD0` | Hairline borders of cards, tables and dividers |
+| `--color-line-strong` | `#CFC3B4` | Input borders, pills, swatch outlines |
+| `--color-accent` | `#9A3412` (Rust) | Eyebrow labels, promotions, discount lines, low-stock, highlighted chart bar |
+| `--color-success` | `#3F6B3A` on `#E5EEDF` | `DELIVERED`, `ACTIVE`, `PAID`, in stock |
+| `--color-warning` | `#A16207` on `#F7ECD2` | `PENDING` |
+| `--color-info` | `#3B5675` on `#E3E9F0` | `CONFIRMED` |
+| `--color-shipping` | `#5B4A7A` on `#ECE6F3` | `SHIPPING` |
+| `--color-danger` | `#B91C1C` on `#F8E1DD` | Validation errors, destructive actions, `CANCELLED`, out of stock |
+
+Status badges are pills: tinted background + dark text of the same hue + a 6px dot. Never place colored text on another color's tint.
 
 ### 2.2. Typography
-- **Font Family:** `Inter` (full Vietnamese & English diacritic support) with fallback `system-ui, sans-serif`.
+- **Display / headings:** `Playfair Display` (400, italic for captions), fallback `Georgia, serif`. Logo "AURA WEAR" uses the serif with `letter-spacing: 0.22em`.
+- **Body / UI:** `Be Vietnam Pro` (400, 500, 600), fallback `system-ui, sans-serif`. Both fonts ship full Vietnamese diacritics.
 - **Type Scale:**
-  - `H1 (Page Title)`: `28px / 36px` (`text-2xl` or `text-3xl`), `font-semibold`
-  - `H2 (Section Title)`: `20px / 28px` (`text-xl`), `font-semibold`
-  - `H3 (Card Title)`: `16px / 24px` (`text-base`), `font-medium`
-  - `Body`: `14px / 20px` (`text-sm`), `font-normal`
-  - `Caption / Label`: `12px / 16px` (`text-xs`), `font-medium`
+  - `Hero (HomePage)`: `72px / 1.04`, serif 400
+  - `H1 (Page Title)`: `48px` storefront, `28px` Operations Portal, serif 400
+  - `H2 (Section Title)`: `24px – 40px`, serif 400
+  - `Panel title`: `20px`, serif 400
+  - `Body`: `14px / 1.55`, sans 400; `Label`: `13px`, sans 500
+  - `Eyebrow`: `12px`, uppercase, `letter-spacing: 0.18em`, accent color
+  - `Table header`: `12px`, uppercase, `letter-spacing: 0.06em`, muted
 
 ### 2.3. Spacing, Border Radius & Breakpoints
-- **Spacing Grid:** Multiples of `4px` (`4, 8, 12, 16, 24, 32, 48px`).
-- **Border Radius:**
-  - Inputs, Buttons, Badges: `6px` (`rounded-md`)
-  - Product Cards, Modals, Panels: `8px` (`rounded-lg`)
+- **Spacing Grid:** Multiples of `4px` (`4, 8, 12, 16, 24, 32, 48, 64px`). Storefront side padding `48px`, max container width `1280px`.
+- **Border Radius:** `4px` for buttons, inputs, panels and dialogs; `999px` for pills and badges; product image tiles are square-cornered (`0`).
+- **Controls:** height `44px` (`34px` small); primary button = ink fill, secondary = ink outline on transparent.
+- **Product imagery:** product shot centered on a soft tinted tile (`3:4` in grids, `4:5` on the product page).
+- **Motion:** `cubic-bezier(0.23, 1, 0.32, 1)` for hover/press (≤ 300ms), `scale(0.98)` on press, no motion under `prefers-reduced-motion`.
 - **Responsive Breakpoints (CP3 criteria: 375px Mobile & Desktop):**
-  - Mobile: `< 640px` (1–2 product columns, collapsible filter drawer)
+  - Mobile: `< 640px` (2 product columns, hamburger menu, search under the header, filters in a drawer)
   - Tablet (`md`): `>= 768px` (3 product columns)
   - Desktop (`lg` / `xl`): `>= 1024px` / `>= 1280px` (4 product columns, `1280px` max container width)
+- **Operations Portal:** fixed `240px` left sidebar on cream; content on `#FBF9F6` with surface panels; items reserved to Admin (Promotions, Reports) are hidden for Staff.
 
 ---
 
@@ -74,7 +84,7 @@ All team members should reuse the following base components to maintain visual c
 1. **`Button`**: Supports `variant` (`primary`, `secondary`, `outline`, `danger`), `size` (`sm`, `md`, `lg`), `loading`, and `disabled` states.
 2. **`Input` / `Select` / `Textarea`**: Built-in `label`, `error` message display, and `*` indicator for mandatory fields (Section 4.4.2).
 3. **`Modal` / `ConfirmDialog`**: Used for Logout Confirmation (U3), Product Form (A1), and Promotion Form (A4).
-4. **`Badge` / `StatusTag`**: Standardized visual tags for `PENDING`, `CONFIRMED`, `SHIPPING`, `DELIVERED`, `CANCELLED`, `ACTIVE`, `INACTIVE`, and `LOW_STOCK`.
+4. **`Badge` / `StatusTag`**: Pill tags (tint + dot, see 2.1) for for `PENDING`, `CONFIRMED`, `SHIPPING`, `DELIVERED`, `CANCELLED`, `ACTIVE`, `INACTIVE`, and `LOW_STOCK`.
 5. **`Table` & `Pagination`**: Shared data tables for Operations Portal screens (`/manage/*`) and Order History (`/orders`).
 6. **`ProductCard`**: Displays product thumbnail, title, formatted VND price, stock status, and quick-view / Try-On trigger (reused in `HomePage`, `ProductCatalogPage`, and `RecommendationSection`).
 7. **`EmptyState` & `LoadingSpinner`**: Consistent feedback for empty search results and pending API requests.
