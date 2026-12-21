@@ -354,7 +354,7 @@ ProductPage
 ```
 
 - **State:** `product` ProductDetail | null, `selectedColor` string, `selectedSize` string, `selectedVariant` ProductVariant | null, `quantity` number, `showSizeChart` boolean, `showTryOn` boolean, `loading` boolean.
-- **API gọi:** `GET /products/:id` khi mount; `POST /activities` (ghi `VIEW` — Quốc Tuấn); `POST /cart/items` khi bấm Thêm vào giỏ (Châu).
+- **API gọi:** `GET /products/:id` khi mount; `RecommendationSection` ghi `VIEW` qua `POST /activities`; `POST /cart/items` khi bấm Thêm vào giỏ (Châu).
 - **Điều hướng:** Khách (Guest) bấm Thêm vào giỏ → chuyển `/login` (kèm redirect về lại trang này).
 - **Trạng thái đặc biệt:** Sản phẩm không tồn tại/bị ẩn → hiện trang 404; biến thể hết hàng (`availableQuantity === 0`) → disable size tương ứng và khoá nút Thêm vào giỏ.
 
@@ -808,6 +808,17 @@ Cây component ở mục 1 (HomePage). Bổ sung:
 - **API gọi:**
   - HomePage: `GET /recommendations?limit=8`.
   - ProductPage: `GET /recommendations?limit=4&excludeProductId=:id`, tiêu đề "Có thể bạn cũng thích".
-  - ProductPage gọi `POST /activities` `{ productId, activityType: 'VIEW' }` một lần khi mount; lỗi thì bỏ qua.
-- **Tiêu đề:** `source = PERSONALIZED` → "Gợi ý cho bạn"; `BEST_SELLERS` → "Sản phẩm bán chạy".
+  - Trên ProductPage, component gọi `POST /activities` `{ productId, activityType: 'VIEW' }` một lần khi mở sản phẩm rồi tải gợi ý. Nếu ghi lượt xem trả lỗi, component vẫn tải gợi ý trong thời gian còn lại.
+- **Tiêu đề HomePage:** `source = PERSONALIZED` → "Gợi ý cho bạn"; `BEST_SELLERS` → "Sản phẩm bán chạy".
 - **Trạng thái đặc biệt:** quá 2 giây hoặc lỗi → ẩn section (giống mục 1).
+
+**Tích hợp ProductPage:** sau khi tải thành công chi tiết sản phẩm, render component dùng chung một lần, dưới thông tin và đánh giá sản phẩm.
+
+```jsx
+import RecommendationSection from '../components/RecommendationSection.jsx';
+
+// Bên trong nhánh render sản phẩm đã tải thành công:
+<RecommendationSection productId={product.productId} />
+```
+
+Truyền `product.productId` dạng số từ API. Component tự ghi `VIEW` rồi tải tối đa 4 gợi ý, loại sản phẩm đang xem. HomePage dùng cùng component với prop `productId` bỏ trống và tải tối đa 8 gợi ý.
