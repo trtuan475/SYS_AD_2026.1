@@ -132,7 +132,9 @@ Triển khai bằng Python (thư viện có sẵn `hmac`, `hashlib`):
 import hashlib
 import hmac
 
-signature = hmac.new(hash_secret.encode("utf-8"), signing_data.encode("utf-8"), hashlib.sha512).hexdigest()
+signature = hmac.new(
+    hash_secret.encode("utf-8"), signing_data.encode("utf-8"), hashlib.sha512
+).hexdigest()
 ```
 
 Khi xác minh callback, so sánh chữ ký theo thời gian hằng định sau khi kiểm tra hai giá trị có cùng độ dài byte:
@@ -279,7 +281,9 @@ Triển khai bằng Python (HMAC-SHA256 với `secretKey` của MoMo):
 import hashlib
 import hmac
 
-signature = hmac.new(secret_key.encode("utf-8"), raw_signature.encode("utf-8"), hashlib.sha256).hexdigest()
+signature = hmac.new(
+    secret_key.encode("utf-8"), raw_signature.encode("utf-8"), hashlib.sha256
+).hexdigest()
 ```
 
 `rawSignature` phải là chuỗi canonical chính xác như trên, được nối không có xuống dòng và theo đúng thứ tự trường trong tài liệu. Không sử dụng thuật toán HMAC-SHA512 của VNPay hoặc `vnp_HashSecret` cho MoMo.

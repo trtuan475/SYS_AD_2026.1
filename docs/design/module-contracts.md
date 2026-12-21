@@ -30,8 +30,13 @@ Hạn: mỗi người cung cấp hàm có **bản stub** (đúng chữ ký, tr�
 # items: list[dict], mỗi dòng {"product_id", "variant_id", "quantity", "unit_price"}
 # unit_price, subtotal: số nguyên VND
 # Trả về dict (API POST /promotions/validate đổi sang camelCase qua schema CamelModel):
-{"promotion_id": 3, "code": "SALE10", "discount_type": "PERCENTAGE",
- "discount_amount": 35000, "eligible_subtotal": 350000}
+{
+    "promotion_id": 3,
+    "code": "SALE10",
+    "discount_type": "PERCENTAGE",
+    "discount_amount": 35000,
+    "eligible_subtotal": 350000,
+}
 ```
 
 Thứ tự kiểm tra, dừng ở lỗi đầu tiên (mọi lỗi là HTTP **400**):

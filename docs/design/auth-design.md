@@ -64,16 +64,22 @@ from app.dependencies.auth import CurrentUser, load_session, require_auth, requi
 
 router = APIRouter()
 
+
 # Chỉ cần đăng nhập
 @router.get("/users/me")
 def get_profile(user: CurrentUser = Depends(require_auth)): ...
+
 
 # Cần role: chưa đăng nhập → 401 UNAUTHENTICATED; sai role → 403 FORBIDDEN
 @router.get("/cart")
 def get_cart(user: CurrentUser = Depends(require_role("CUSTOMER"))): ...
 
+
 @router.patch("/admin/orders/{order_id}/status")
-def update_status(order_id: int, user: CurrentUser = Depends(require_role("STAFF", "ADMIN"))): ...
+def update_status(
+    order_id: int, user: CurrentUser = Depends(require_role("STAFF", "ADMIN"))
+): ...
+
 
 # Guest vẫn dùng được, nhưng cần biết có đăng nhập hay không
 @router.get("/recommendations")
@@ -85,9 +91,9 @@ Dữ liệu người dùng hiện tại:
 ```python
 @dataclass(frozen=True)
 class CurrentUser:
-    user_id: int      # 12
-    role: str         # "CUSTOMER" | "STAFF" | "ADMIN"
-    username: str     # "tuantq"
+    user_id: int  # 12
+    role: str  # "CUSTOMER" | "STAFF" | "ADMIN"
+    username: str  # "tuantq"
 ```
 
 Quy tắc khi dùng:
