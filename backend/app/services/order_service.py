@@ -33,8 +33,7 @@ def create_order(conn, user_id, data):
         payment_id = model.create_payment(
             conn, order_id, data["payment_method"], total, ref, request_id if data["payment_method"] == "MOMO" else None
         )
-        # Xoá giỏ chỉ sau khi order + payment được lưu thành công.
-        model.clear_cart(conn, user_id)
+        # Keep the cart unchanged until a verified successful payment IPN.
     except Exception:
         raise
     return order_id, payment_id, ref, total
@@ -93,44 +92,66 @@ def payment_url(conn, order_id, payment_id, ref, gateway, amount):
 
 
 def process_payment_success(conn, payment, provider_ref, code, message):
-    # IPN trùng: nếu payment SUCCESS thì tuyệt đối không chốt kho lần hai.
+    """Apply a verified success IPN idempotently.
+
+    A late success is stored as SUCCESS for reconciliation, but it never
+    revives a cancelled/expired order or commits reserved stock.
+    """
+    payment_id = int(payment["payment_id"])
+    order_id = int(payment["order_id"])
     with conn.cursor() as cur:
-        cur.execute("SELECT payment_status FROM payment WHERE payment_id=%s FOR UPDATE", (payment["payment_id"],))
+        cur.execute(
+            "SELECT payment_status FROM payment WHERE payment_id=%s FOR UPDATE",
+            (payment_id,),
+        )
         current = cur.fetchone()
         if not current or current["payment_status"] == "SUCCESS":
             return "DUPLICATE"
-        if payment["order_status"] != "PENDING":
-            model.update_payment_result(
-                conn, payment["payment_id"], "FAILED", code or "LATE", "Order is no longer pending", provider_ref
-            )
-            return "LATE"
-        if payment["expires_at"] and payment["expires_at"] <= datetime.now(UTC).replace(tzinfo=None):
-            items = model.order_items_stock(conn, int(payment["order_id"]))
-            inventory_service.release_stock(conn, items)
-            model.mark_order_status(conn, int(payment["order_id"]), "CANCELLED")
+
+        now = datetime.now(UTC).replace(tzinfo=None)
+        expired = payment.get("expires_at") is not None and payment["expires_at"] <= now
+        if payment["order_status"] != "PENDING" or expired:
+            if payment["order_status"] == "PENDING" and expired:
+                items = model.order_items_stock(conn, order_id)
+                inventory_service.release_stock(conn, items)
+                model.mark_order_status(conn, order_id, "CANCELLED")
+                cur.execute(
+                    "UPDATE payment SET payment_status='FAILED',"
+                    "provider_response_code='PAYMENT_TIMEOUT',"
+                    "provider_message='Order expired before payment confirmation' "
+                    "WHERE order_id=%s AND payment_id<>%s AND payment_status='PENDING'",
+                    (order_id, payment_id),
+                )
+
             model.update_payment_result(
                 conn,
-                payment["payment_id"],
-                "FAILED",
-                code or "LATE",
-                "Payment arrived after order expiry",
+                payment_id,
+                "SUCCESS",
+                code or "LATE_SUCCESS",
+                "Late payment success; manual reconciliation required",
                 provider_ref,
             )
             return "LATE"
-        items = model.order_items_stock(conn, int(payment["order_id"]))
+
+        user_id = int(payment["user_id"])
+        items = model.order_items_stock(conn, order_id)
         inventory_service.commit_stock(conn, items)
-        model.update_payment_result(conn, payment["payment_id"], "SUCCESS", code, message, provider_ref)
-        model.mark_order_status(conn, int(payment["order_id"]), "CONFIRMED")
+        model.update_payment_result(conn, payment_id, "SUCCESS", code, message, provider_ref)
+        model.mark_order_status(conn, order_id, "CONFIRMED")
+        model.clear_purchased_items(conn, user_id, items)
+        model.record_purchase_activity(conn, user_id, order_id)
+
         cur.execute(
-            "INSERT INTO shipment(order_id,delivery_status) VALUES(%s,'PREPARING') ON DUPLICATE KEY UPDATE"
-            " order_id=VALUES(order_id)",
-            (payment["order_id"],),
+            "INSERT INTO shipment(order_id,delivery_status) VALUES(%s,'PREPARING') "
+            "ON DUPLICATE KEY UPDATE order_id=VALUES(order_id)",
+            (order_id,),
         )
         cur.execute(
-            "UPDATE payment SET payment_status='FAILED',provider_response_code='OTHER_PAYMENT_SUCCEEDED',"
-            "provider_message='Another payment attempt succeeded' WHERE order_id=%s AND payment_id<>%s"
-            " AND payment_status='PENDING'",
-            (payment["order_id"], payment["payment_id"]),
+            "UPDATE payment SET payment_status='FAILED',"
+            "provider_response_code='OTHER_PAYMENT_SUCCEEDED',"
+            "provider_message='Another payment attempt succeeded' "
+            "WHERE order_id=%s AND payment_id<>%s AND payment_status='PENDING'",
+            (order_id, payment_id),
         )
     return "SUCCESS"
 

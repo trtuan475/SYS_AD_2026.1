@@ -42,3 +42,7 @@ def get_cart_items(conn, user_id):
         }
         for item in rows
     ]
+
+
+def clear_cart(conn, user_id: int):
+    model.clear_cart(conn, user_id)

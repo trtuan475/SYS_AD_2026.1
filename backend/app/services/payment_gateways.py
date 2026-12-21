@@ -34,11 +34,18 @@ def vnpay_create_url(merchant_ref: str, amount: int, order_info: str) -> str:
 
 
 def verify_vnpay(params: dict) -> bool:
+    secret = settings.vnpay_hash_secret
+    if not secret:
+        return False
+
     received = params.get("vnp_SecureHash", "")
-    data = {k: v for k, v in params.items() if k not in ("vnp_SecureHash", "vnp_SecureHashType")}
+    if not received:
+        return False
+
+    data = {key: value for key, value in params.items() if key not in ("vnp_SecureHash", "vnp_SecureHashType")}
     raw = urlencode(sorted(data.items()))
-    expected = hmac.new(settings.vnpay_hash_secret.encode(), raw.encode(), hashlib.sha512).hexdigest()
-    return bool(received) and hmac.compare_digest(received.lower(), expected.lower())
+    expected = hmac.new(secret.encode(), raw.encode(), hashlib.sha512).hexdigest()
+    return hmac.compare_digest(str(received).lower(), expected.lower())
 
 
 def momo_signature(data: dict, keys: list[str]) -> str:
@@ -93,6 +100,15 @@ async def momo_create(merchant_ref: str, request_id: str, amount: int, order_inf
 
 
 def verify_momo(data: dict) -> bool:
+    access_key = settings.momo_access_key
+    secret_key = settings.momo_secret_key
+    if not access_key or not secret_key:
+        return False
+
+    received = data.get("signature", "")
+    if not received:
+        return False
+
     keys = [
         "accessKey",
         "amount",
@@ -108,5 +124,8 @@ def verify_momo(data: dict) -> bool:
         "resultCode",
         "transId",
     ]
-    expected = momo_signature(data, keys)
-    return bool(data.get("signature")) and hmac.compare_digest(str(data["signature"]), expected)
+    # MoMo IPN body does not contain accessKey; use the server configuration.
+    signed_data = {**data, "accessKey": access_key}
+    raw = "&".join(f"{key}={signed_data.get(key, '')}" for key in keys)
+    expected = hmac.new(secret_key.encode(), raw.encode(), hashlib.sha256).hexdigest()
+    return hmac.compare_digest(str(received), expected)
