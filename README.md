@@ -127,8 +127,8 @@ Chi tiết xem [docs/conventions.md](docs/conventions.md).
 
 | STT | Họ tên | MSSV | Module |
 |:---:|---|---|---|
-| 1 | Trần Quốc Tuấn (Leader) | 20235569 | Auth & User, kiến trúc, tích hợp |
+| 1 | Trần Quốc Tuấn (Leader) | 20235569 | Auth & User, kiến trúc, tích hợp. Phụ trách thêm U10, U11, Activity, QA, E2E và NFR từ 21/12/2026 |
 | 2 | Trần Ngọc Tuấn | 20235568 | Catalog & Inventory |
 | 3 | Nguyễn Thế Châu | 202416782 | Cart, Order, Payment |
 | 4 | Lê Hoàng Việt | 202416835 | Promotion, Review, Report |
-| 5 | Phan Hoàng Quân | 20235617 | Try-On, Recommendation, QA |
+| 5 | Phan Hoàng Quân | 20235617 | Đã bàn giao U10, U11 và QA cho Trần Quốc Tuấn từ 21/12/2026 |

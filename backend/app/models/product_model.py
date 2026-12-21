@@ -112,20 +112,20 @@ def search_products(
         )
         rows = cur.fetchall()
 
-    items = [
-        {
-            "product_id": r["product_id"],
-            "category_id": r["category_id"],
-            "category_name": r["category_name"],
-            "name": r["name"],
-            "base_price": to_vnd(r["base_price"]),
-            "images": _parse_images(r["images"]),
-            "status": r["status"],
-            "in_stock": bool(r["in_stock"]),
-        }
-        for r in rows
-    ]
-    return items, total
+    return [format_product_summary(row) for row in rows], total
+
+
+def format_product_summary(r: dict) -> dict:
+    return {
+        "product_id": r["product_id"],
+        "category_id": r["category_id"],
+        "category_name": r["category_name"],
+        "name": r["name"],
+        "base_price": to_vnd(r["base_price"]),
+        "images": _parse_images(r["images"]),
+        "status": r["status"],
+        "in_stock": bool(r["in_stock"]),
+    }
 
 
 def find_product_detail(conn: Connection, product_id: int, include_inactive: bool = False) -> dict | None:

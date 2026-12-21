@@ -109,7 +109,7 @@ Method trong 4.2.3: `getProducts()`, `searchProducts()`, `getProductDetails()`
 
 Method trong 4.2.3: `addToCart()`, `checkProductAvailability()`, `updateCart()`, `calculateCartTotal()`
 
-Bản nháp do leader soạn ở CP1; Nguyễn Thế Châu đã xác nhận ngày 17/12/2026.
+Bản nháp CP1 cần đối chiếu lại với sơ đồ.
 
 Lifeline: `ProductDatabase` = `M_ProductVariant` (kiểm tra tồn kho theo biến thể), `CartDatabase` = `M_ShoppingCart`. Message trả về (nét đứt) và message tới View không ghi.
 
@@ -132,7 +132,7 @@ Lifeline: `ProductDatabase` = `M_ProductVariant` (kiểm tra tồn kho theo bi�
 
 Method trong 4.2.3: `validateCart()`, `placeOrder()`, `processPayment()`
 
-Bản nháp do leader soạn ở CP1; Nguyễn Thế Châu đã xác nhận ngày 17/12/2026.
+Bản nháp CP1 cần đối chiếu lại với sơ đồ.
 
 Lifeline: `CartDatabase` = `M_ShoppingCart`, `ProductDatabase` = `M_ProductVariant`, `OrderDatabase` = `M_Order`, `PaymentDatabase` = `M_Payment`, `PaymentGateway` là cổng thanh toán sandbox bên ngoài ([payment-integration.md](../payment-integration.md)). Message trả về (nét đứt) và message tới View không ghi.
 
@@ -159,7 +159,7 @@ Lifeline: `CartDatabase` = `M_ShoppingCart`, `ProductDatabase` = `M_ProductVaria
 
 Method trong 4.2.3: `getCustomerOrders()`, `trackOrder()`
 
-Bản nháp do leader soạn ở CP1; Nguyễn Thế Châu đã xác nhận ngày 17/12/2026.
+Bản nháp CP1 cần đối chiếu lại với sơ đồ.
 
 Lifeline: `OrderDatabase` = `M_Order`, `ShipmentDatabase` = `M_Shipment`. Message trả về (nét đứt) và message tới View không ghi.
 
@@ -191,11 +191,11 @@ Lifeline: `OrderDatabase` = `M_Order`, `ReviewDatabase` = `M_Review`. Message tr
 
 ## U10: Visual Try-On
 
-**Người phụ trách:** Phan Hoàng Quân · **Controller:** C_TryOnController
+**Người phụ trách:** Trần Quốc Tuấn · **Controller:** C_TryOnController
 
 Method trong 4.2.3: `validateImage()`, `startTryOn()`, `generateTryOnPreview()`
 
-Bản nháp do leader soạn ở CP1 để kịp design freeze; Phan Hoàng Quân kiểm tra lại và sửa nếu sơ đồ của bạn khác.
+Bản nháp CP1 cần đối chiếu lại với sơ đồ.
 
 Lifeline: `ProductDatabase` = `M_Product`, `TryOnSession` = `M_TryOnSession`, `TryOnService` là phần sinh ảnh (dịch vụ ngoài hoặc xử lý nội bộ, chốt khi làm U10 ở CP4). Message trả về (nét đứt) và message tới View không ghi.
 
@@ -211,11 +211,11 @@ Lifeline: `ProductDatabase` = `M_Product`, `TryOnSession` = `M_TryOnSession`, `T
 
 ## U11: Receive personalized product recommendation
 
-**Người phụ trách:** Phan Hoàng Quân · **Controller:** C_RecommendationController
+**Người phụ trách:** Trần Quốc Tuấn · **Controller:** C_RecommendationController
 
 Method trong 4.2.3: `getCustomerActivity()`, `rankRecommendedProducts()`, `requestRecommendations()`, `getProductDetails()`
 
-Bản nháp do leader soạn ở CP1 để kịp design freeze; Phan Hoàng Quân kiểm tra lại và sửa nếu sơ đồ của bạn khác.
+Bản nháp CP1 cần đối chiếu lại với sơ đồ.
 
 Lifeline: `CustomerData` = `M_CustomerActivity`, `ProductDatabase` = `M_Product`. Message trả về (nét đứt) và message tới View không ghi.
 
@@ -269,7 +269,7 @@ Method trong 4.2.3: `getStock()`, `validate()`, `updateStock()`, `updateAvailabi
 
 Method trong 4.2.3: `getOrderList()`, `getOrder()`, `updateStatus()`, `validateTransition()`
 
-Bản nháp do leader soạn ở CP1; Nguyễn Thế Châu đã xác nhận ngày 17/12/2026.
+Bản nháp CP1 cần đối chiếu lại với sơ đồ.
 
 Lifeline: `OrderDatabase` = `M_Order`, `NotificationService` là dịch vụ gửi thông báo bên ngoài. Message trả về (nét đứt) và message tới View không ghi.
 

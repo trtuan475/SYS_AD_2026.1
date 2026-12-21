@@ -33,7 +33,7 @@ Backend: Python 3.12 + FastAPI ([ADR 001](adr/001-tech-stack.md)). Tên file, h�
 | Catalog & Inventory (Trần Ngọc Tuấn) | `routers/products.py`, `routers/categories.py`, `routers/inventory.py`, `services/product_service.py`, `services/inventory_service.py`, `models/product_model.py`, ... | `pages/ProductCatalogPage.jsx`, `ProductPage.jsx`, `manage/ProductManagementPage.jsx`, `manage/InventoryManagementPage.jsx` |
 | Cart & Order (Nguyễn Thế Châu) | `cart`, `orders`, `payments`, `shipment` (mỗi phần có `routers/<tên>.py`, `services/<tên>_service.py`, `models/<tên>_model.py`) | `pages/ShoppingCartPage.jsx`, `CheckoutPage.jsx`, `OrderTrackingPage.jsx`, `manage/OrderManagementPage.jsx` |
 | Promotion, Review, Report (Lê Hoàng Việt) | `promotions`, `reviews`, `reports` | `pages/ProductReviewPage.jsx`, `manage/PromotionManagementPage.jsx`, `manage/SalesReportPage.jsx` |
-| Try-On & Recommendation (Phan Hoàng Quân) | `try_on`, `recommendations`, `activity` | `components/VisualTryOn.jsx`, `components/RecommendationSection.jsx` |
+| Try-On & Recommendation (Trần Quốc Tuấn) | `try_on`, `recommendations`, `activity` | `components/VisualTryOn.jsx`, `components/RecommendationSection.jsx` |
 
 - Router (`routers/`) chỉ đọc request, gọi service và trả response; khai báo quyền bằng dependency (`require_auth`, `require_role`). Logic nghiệp vụ đặt ở `services/`, câu SQL đặt ở `models/`, dữ liệu vào/ra API khai báo ở `schemas/`.
 - Endpoint viết bằng `def` (không `async def`) vì PyMySQL là thư viện chặn.

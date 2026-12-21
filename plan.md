@@ -24,13 +24,15 @@ Báo cáo Part 1–4 đã có:
 
 ## 1. Phân công module
 
+> Từ 21/12/2026, Trần Quốc Tuấn nhận toàn bộ phần việc của Phan Hoàng Quân, gồm cả việc tồn từ CP0–CP1. Các bảng CP0–CP1 giữ phân công ban đầu để đối chiếu lịch sử. Xem [rà soát CP0–CP2](docs/cp2-audit.md).
+
 | Thành viên | Module | Use case | Model | Controller | View / Màn hình | Bảng DB |
 |:--:|---|---|---|---|---|---|
 | **Trần Quốc Tuấn** (Leader, Architect) | Kiến trúc, Auth & User, tích hợp | U1, U2, U3, U4 | M_User, M_Customer, M_Staff, M_Admin, M_UserSession | C_Registration, C_Authentication, C_Session, C_Profile | V_RegistrationForm, V_LoginForm, V_LogoutConfirmationDialog, V_ProfileForm; RegisterPage, LoginPage, ProfilePage, Logout modal, **HomePage layout** | user, user_session |
 | **Trần Ngọc Tuấn** | Catalog & Inventory | U5, A1, A2 | M_Category, M_Product, M_ProductVariant, M_Inventory | C_Product, C_Inventory | V_ProductCatalogView, V_ProductDetailView, V_ProductManagementForm, V_InventoryManagementView; ProductCatalogPage, ProductPage, ProductManagementPage, InventoryManagementPage | category, product, product_variant, inventory |
 | **Nguyễn Thế Châu** | Cart, Order, Payment, Shipping | U6, U7, U8, A3 | M_ShoppingCart, M_CartItem, M_Order, M_OrderItem, M_Payment, M_Shipment | C_Cart, C_Order | V_ShoppingCartView, V_CheckoutForm, V_OrderTrackingView, V_OrderManagementView; ShoppingCartPage, CheckoutPage, OrderTrackingPage, OrderManagementPage | shopping_cart, cart_item, orders, order_item, payment, shipment |
 | **Lê Hoàng Việt** | Promotion, Review, Report | U9, A4, A5 | M_Promotion, M_Review | C_Review, C_Promotion, C_Report | V_ProductReviewForm, V_PromotionManagementForm, V_SalesReportView; ProductReviewPage, PromotionManagementPage, SalesReportPage | promotion, promotion_product, review |
-| **Phan Hoàng Quân** | Advanced features & QA | U10, U11 | M_TryOnSession, M_CustomerActivity | C_TryOn, C_Recommendation | V_VisualTryOnView, V_RecommendationSection (nhúng vào ProductPage, HomePage) | try_on_session, customer_activity |
+| **Trần Quốc Tuấn** | Advanced features & QA | U10, U11 | M_TryOnSession, M_CustomerActivity | C_TryOn, C_Recommendation | V_VisualTryOnView, V_RecommendationSection (nhúng vào ProductPage, HomePage) | try_on_session, customer_activity |
 
 ### Vai trò ngang (cross-cutting)
 
@@ -40,7 +42,7 @@ Báo cáo Part 1–4 đã có:
 | RBAC & route guard | Trần Quốc Tuấn | Dependency phân quyền Customer/Staff/Admin (`require_auth`, `require_role`), guard theo mục 4.4.3 |
 | Design system UI | Trần Ngọc Tuấn | Bộ component dùng chung (Button, Form, Table, ProductCard), responsive, i18n VI/EN, format VND |
 | Tích hợp bên thứ ba | Nguyễn Thế Châu | Cổng thanh toán (VNPay/MoMo sandbox). Email/notification đã bỏ khỏi phạm vi (17/12) |
-| Test plan & NFR | Phan Hoàng Quân | Kế hoạch kiểm thử, test E2E, kiểm tra hiệu năng (2s search, 5s order), bảo mật (XSS, SQLi) |
+| Test plan & NFR | Trần Quốc Tuấn | Kế hoạch kiểm thử, test E2E, kiểm tra hiệu năng (2s search, 5s order), bảo mật (XSS, SQLi) |
 | Báo cáo & tài liệu | Lê Hoàng Việt | Gộp tài liệu, cập nhật report, viết Part 5 (có đóng góp của cả nhóm) |
 
 ### Điểm phụ thuộc giữa module (cần chốt interface sớm)
@@ -52,8 +54,8 @@ Báo cáo Part 1–4 đã có:
 | Áp mã giảm giá | Lê Hoàng Việt → Nguyễn Thế Châu | `validate_promotion(conn, code, items, subtotal)` trả về số tiền giảm. Đã chốt C3, xem `docs/design/module-contracts.md` |
 | Quyền đánh giá | Nguyễn Thế Châu → Lê Hoàng Việt | `has_delivered_purchase(conn, user_id, product_id)`: chỉ review khi đơn `DELIVERED` có chứa sản phẩm đó (C4) |
 | Dữ liệu báo cáo | Nguyễn Thế Châu → Lê Hoàng Việt | Report đọc thẳng `orders`, `order_item`, `payment`; doanh thu tính đơn `CONFIRMED`, `SHIPPING`, `DELIVERED` (C4) |
-| Hoạt động khách hàng | Trần Ngọc Tuấn, Nguyễn Thế Châu → Phan Hoàng Quân | `record_activity(...)` ghi `customer_activity` khi view, add-to-cart, purchase (C4) |
-| Dữ liệu sản phẩm | Trần Ngọc Tuấn → Lê Hoàng Việt, Phan Hoàng Quân | API lấy sản phẩm/biến thể dùng cho promotion, recommendation, try-on |
+| Hoạt động khách hàng | Trần Ngọc Tuấn, Nguyễn Thế Châu → Trần Quốc Tuấn | `record_activity(...)` ghi `customer_activity` khi view, add-to-cart, purchase (C4) |
+| Dữ liệu sản phẩm | Trần Ngọc Tuấn → Lê Hoàng Việt, Trần Quốc Tuấn | API lấy sản phẩm/biến thể dùng cho promotion, recommendation, try-on |
 
 ---
 
@@ -141,9 +143,11 @@ Báo cáo Part 1–4 đã có:
 | Trần Ngọc Tuấn | CRUD category, product, variant; API search/filter có phân trang; API inventory (điều chỉnh, giữ hàng, nhả hàng) |
 | Nguyễn Thế Châu | API cart; tạo đơn có transaction giữ hàng; tích hợp sandbox thanh toán (callback cập nhật payment và order); API cập nhật trạng thái đơn cho Staff |
 | Lê Hoàng Việt | CRUD promotion, hàm validate mã; API gửi review có kiểm tra điều kiện; API báo cáo (truy vấn tổng hợp) |
-| Phan Hoàng Quân | API ghi activity; API recommendation bản đầu (rule-based); khung C_TryOn; dựng bộ test API (pytest + `TestClient`, dùng fixture `db_client`) chạy được trong CI |
+| Trần Quốc Tuấn | API ghi activity; API recommendation bản đầu (rule-based); dựng bộ test API (pytest + `TestClient`, dùng fixture `db_client`) chạy được trong CI |
 
-**Tiêu chí đạt CP2:** toàn bộ endpoint trong OpenAPI trả về đúng schema · unit test cho Model/Controller đạt **≥ 60% coverage** module lõi (CI in coverage bằng `pytest --cov`) · CI xanh · seed data đủ demo (≥ 30 sản phẩm, 3 role, vài đơn mẫu; mỗi module một file `backend/db/seeds/NNN_<module>_seed.sql`).
+> Visual Try-On (U10) tạm hoãn. Giữ đặc tả làm tham chiếu và xem xét triển khai sau khi các tính năng còn lại hoàn thành.
+
+**Tiêu chí đạt CP2:** toàn bộ endpoint thuộc phạm vi triển khai CP2 trong OpenAPI trả về đúng schema · unit test cho Model/Controller đạt **≥ 60% coverage** module lõi (CI in coverage bằng `pytest --cov`) · CI xanh · seed data đủ demo (≥ 30 sản phẩm, 3 role, vài đơn mẫu; mỗi module một file `backend/db/seeds/NNN_<module>_seed.sql`).
 
 ---
 
@@ -155,7 +159,7 @@ Báo cáo Part 1–4 đã có:
 | Trần Ngọc Tuấn | Design system hoàn chỉnh; Catalog, ProductPage; trang quản lý Product và Inventory |
 | Nguyễn Thế Châu | Cart, Checkout (redirect sang cổng thanh toán và quay về), OrderTracking, OrderManagement |
 | Lê Hoàng Việt | ProductReviewPage; khung PromotionManagementPage và SalesReportPage |
-| Phan Hoàng Quân | Nhúng RecommendationSection vào HomePage và ProductPage; viết **E2E test** cho luồng: đăng ký → tìm → thêm giỏ → thanh toán → theo dõi đơn → review |
+| Trần Quốc Tuấn | Nhúng RecommendationSection vào HomePage và ProductPage; viết **E2E test** cho luồng: đăng ký → tìm → thêm giỏ → thanh toán → theo dõi đơn → review |
 
 **Tiêu chí đạt CP3:** demo trực tiếp luồng mua hàng hoàn chỉnh với tài khoản Customer, và luồng xử lý đơn với Staff · guard chặn đúng (Customer không vào được `/manage/*`, Staff không vào được promotions/reports) · giao diện hiển thị đúng trên mobile (375px) và desktop.
 
@@ -169,9 +173,9 @@ Báo cáo Part 1–4 đã có:
 | Trần Ngọc Tuấn | Hoàn thiện i18n VI/EN, bảng size, cảnh báo tồn kho thấp |
 | Nguyễn Thế Châu | Huỷ hoặc sửa đơn theo trạng thái; xử lý thanh toán thất bại hoặc timeout (job huỷ đơn `PENDING` quá 15 phút đăng ký trong `backend/app/jobs.py`). Notification đã bỏ khỏi phạm vi (17/12) |
 | Lê Hoàng Việt | Promotion áp vào checkout chạy đầy đủ; dashboard báo cáo có biểu đồ (review tự duyệt khi lưu, không có màn hình duyệt) |
-| Phan Hoàng Quân | **Visual Try-On** hoạt động (≤ 10s, không lưu ảnh); recommendation dùng lịch sử thật (≤ 2s) |
+| Trần Quốc Tuấn | Recommendation dùng lịch sử thật (≤ 2s). Quyết định có triển khai Visual Try-On sau khi các tính năng còn lại hoàn thành |
 
-**Tiêu chí đạt CP4:** 16/16 use case demo được · không còn bug mức Critical/High (theo dõi bằng GitHub Issues).
+**Tiêu chí đạt CP4:** các use case thuộc phạm vi đã chốt demo được · không còn bug mức Critical/High (theo dõi bằng GitHub Issues).
 
 ---
 
@@ -183,7 +187,7 @@ Báo cáo Part 1–4 đã có:
 | Trần Ngọc Tuấn | Kiểm tra hiệu năng search/filter (đạt 95% request ≤ 2s); kiểm tra accessibility cơ bản (WCAG) |
 | Nguyễn Thế Châu | Kiểm thử luồng thanh toán: thành công, thất bại, huỷ, tranh chấp tồn kho (2 người mua món cuối cùng) |
 | Lê Hoàng Việt | Viết **Part 5 Conclusion & Future Work**, gộp báo cáo cuối, references; slide thuyết trình |
-| Phan Hoàng Quân | Chạy toàn bộ test plan; báo cáo kết quả test và kiểm tra NFR (bảng NFR ↔ cách đo ↔ kết quả) |
+| Trần Quốc Tuấn | Chạy toàn bộ test plan; báo cáo kết quả test và kiểm tra NFR (bảng NFR ↔ cách đo ↔ kết quả) |
 
 **Tiêu chí đạt CP5:**
 - [ ] Bản deploy truy cập được; demo script 10 phút đã tập.

@@ -8,13 +8,13 @@
 
 | # | Màn hình | Route | Use case | Lớp View | Người phụ trách | Đã điền |
 |:--:|---|---|---|---|---|:--:|
-| 1 | HomePage | `/` | U5, U11 | — | Trần Quốc Tuấn (layout), Phan Hoàng Quân (RecommendationSection) | ☑ |
+| 1 | HomePage | `/` | U5, U11 | — | Trần Quốc Tuấn (layout và RecommendationSection) | ☑ |
 | 2 | RegisterPage | `/register` | U1 | V_RegistrationForm | Trần Quốc Tuấn | ☑ |
 | 3 | LoginPage | `/login` | U2 | V_LoginForm | Trần Quốc Tuấn | ☑ |
 | 4 | Logout modal (AccountPage) | `—` | U3 | V_LogoutConfirmationDialog | Trần Quốc Tuấn | ☑ |
 | 5 | ProfilePage | `/profile` | U4 | V_ProfileForm | Trần Quốc Tuấn | ☑ |
 | 6 | ProductCatalogPage | `/products` | U5 | V_ProductCatalogView | Trần Ngọc Tuấn | ☑ |
-| 7 | ProductPage | `/products/:id` | U5, U10 | V_ProductDetailView, V_VisualTryOnView | Trần Ngọc Tuấn, Phan Hoàng Quân (VisualTryOn) | ☑ |
+| 7 | ProductPage | `/products/:id` | U5, U10 | V_ProductDetailView, V_VisualTryOnView | Trần Ngọc Tuấn, Trần Quốc Tuấn (VisualTryOn) | ☑ |
 | 8 | ShoppingCartPage | `/cart` | U6 | V_ShoppingCartView | Nguyễn Thế Châu | ☑ |
 | 9 | CheckoutPage | `/checkout` | U7 | V_CheckoutForm | Nguyễn Thế Châu | ☑ |
 | 10 | OrderTrackingPage | `/orders` | U8 | V_OrderTrackingView | Nguyễn Thế Châu | ☑ |
@@ -128,13 +128,13 @@ App
 
 ## 1. HomePage — `/` (U5, U11)
 
-**Người phụ trách:** Trần Quốc Tuấn (layout), Phan Hoàng Quân (RecommendationSection) · **Đặc tả:** mục 4.4.2.1
+**Người phụ trách:** Trần Quốc Tuấn (layout và RecommendationSection) · **Đặc tả:** mục 4.4.2.1
 
 ```text
 HomePage
 └── StorefrontLayout                   (dùng chung, gồm Header: searchInput, categoryNavLinks, languageToggle)
     ├── HeroBanner                     (riêng; ảnh + tiêu đề + Button "Mua ngay" → /products)
-    ├── RecommendationSection          (Phan Hoàng Quân · recommendedGrid)
+    ├── RecommendationSection          (Trần Quốc Tuấn · recommendedGrid)
     │   ├── SectionTitle "Gợi ý cho bạn"
     │   ├── ProductCard × tối đa 8     (dùng chung)
     │   │   ├── Button "Thử đồ"        (tryOnQuickBtn → /products/:id?tryOn=1)
@@ -146,7 +146,7 @@ HomePage
 
 - **State:** `recommendations` `ProductCard[]`, `loading` boolean (của RecommendationSection). HomePage không giữ state nào khác; `currentUser` lấy từ AuthContext.
 - **API gọi:**
-  - `GET /recommendations?limit=8` (Phan Hoàng Quân): khi vào trang, hiện tối đa 8 sản phẩm trong 2 giây (NFR). Guest vẫn gọi được (gợi ý bán chạy). Chi tiết ở mục "Thành phần dùng trong nhiều màn hình".
+  - `GET /recommendations?limit=8` (Trần Quốc Tuấn): khi vào trang, hiện tối đa 8 sản phẩm trong 2 giây (NFR). Guest vẫn gọi được (gợi ý bán chạy). Chi tiết ở mục "Thành phần dùng trong nhiều màn hình".
   - Danh mục dùng lại kết quả `GET /categories` đã tải ở khung chung, không gọi lại.
 - **Điều hướng:**
   - Gõ từ khoá ở `SearchBar` rồi Enter → `/products?q=<từ khoá>`.
@@ -348,13 +348,13 @@ ProductPage
     │   ├── QuantityStepper
     │   ├── Button "Thêm vào giỏ"   (dùng chung)
     │   └── Button "Thử đồ ảo"      (dùng chung)
-    ├── VisualTryOnPanel            (V_VisualTryOnView — Phan Hoàng Quân)
+    ├── VisualTryOnPanel            (V_VisualTryOnView — Trần Quốc Tuấn)
     ├── ProductReviewList           (Lê Hoàng Việt)
-    └── RecommendationSection       (V_RecommendationSection — Phan Hoàng Quân)
+    └── RecommendationSection       (V_RecommendationSection — Trần Quốc Tuấn)
 ```
 
 - **State:** `product` ProductDetail | null, `selectedColor` string, `selectedSize` string, `selectedVariant` ProductVariant | null, `quantity` number, `showSizeChart` boolean, `showTryOn` boolean, `loading` boolean.
-- **API gọi:** `GET /products/:id` khi mount; `POST /activities` (ghi `VIEW` — Quân); `POST /cart/items` khi bấm Thêm vào giỏ (Châu).
+- **API gọi:** `GET /products/:id` khi mount; `POST /activities` (ghi `VIEW` — Quốc Tuấn); `POST /cart/items` khi bấm Thêm vào giỏ (Châu).
 - **Điều hướng:** Khách (Guest) bấm Thêm vào giỏ → chuyển `/login` (kèm redirect về lại trang này).
 - **Trạng thái đặc biệt:** Sản phẩm không tồn tại/bị ẩn → hiện trang 404; biến thể hết hàng (`availableQuantity === 0`) → disable size tương ứng và khoá nút Thêm vào giỏ.
 
@@ -762,9 +762,9 @@ SalesReportPage
   - Chỉ tính đơn đã thanh toán (CONFIRMED, SHIPPING, DELIVERED); ghi chú này hiện dưới tiêu đề.
 - **UI guideline:** ngày lọc tính theo múi giờ Asia/Ho_Chi_Minh (hợp đồng C4); TOP_PRODUCTS lấy 10 dòng đầu (`limit` mặc định); biểu đồ có tiêu đề trục và tooltip số tiền `formatVND()`; MetricCard lưới 2 cột (mobile), 4 cột từ `lg`; màu dùng token của OperationsLayout.
 
-## Thành phần dùng trong nhiều màn hình (Lê Hoàng Việt, Phan Hoàng Quân)
+## Thành phần dùng trong nhiều màn hình (Lê Hoàng Việt, Trần Quốc Tuấn)
 
-Ba thành phần dưới đây nằm trong HomePage (mục 1) và ProductPage (mục 7) nhưng do Việt hoặc Quân làm. Bản nháp do leader soạn, người phụ trách kiểm tra lại.
+Ba thành phần dưới đây nằm trong HomePage (mục 1) và ProductPage (mục 7) nhưng do Việt hoặc Quốc Tuấn làm. Bản nháp do leader soạn, người phụ trách kiểm tra lại.
 
 ### ProductReviewList (Lê Hoàng Việt, U9) — trong ProductPage
 
@@ -779,7 +779,7 @@ ProductReviewList
 - **API gọi:** `GET /products/:id/reviews?page=&limit=10` khi ProductPage mount. Lỗi API chỉ ẩn danh sách, không làm hỏng ProductPage.
 - Không có nút "Viết đánh giá" ở đây: khách viết từ đơn đã giao (màn hình 11).
 
-### VisualTryOnPanel (Phan Hoàng Quân, U10) — trong ProductPage
+### VisualTryOnPanel (Trần Quốc Tuấn, U10) — trong ProductPage
 
 Cách sinh ảnh preview sẽ chốt khi bắt đầu làm U10 (module làm cuối, CP4). Cây component và API dưới đây giữ nguyên dù chọn cách nào.
 
@@ -801,7 +801,7 @@ VisualTryOnPanel                       (V_VisualTryOnView; mở bằng "Thử đ
   - 400 `INVALID_IMAGE`, 502, 504 hoặc quá 10 giây → thông báo lỗi và nút "Thử lại".
   - Đóng panel, đổi sản phẩm hoặc rời trang → `URL.revokeObjectURL`, xoá `file` và `previewImage` khỏi state.
 
-### RecommendationSection (Phan Hoàng Quân, U11) — trong HomePage và ProductPage
+### RecommendationSection (Trần Quốc Tuấn, U11) — trong HomePage và ProductPage
 
 Cây component ở mục 1 (HomePage). Bổ sung:
 

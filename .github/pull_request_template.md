@@ -8,7 +8,7 @@
 - [ ] Trần Ngọc Tuấn – Catalog & Inventory
 - [ ] Nguyễn Thế Châu – Cart, Order, Payment
 - [ ] Lê Hoàng Việt – Promotion, Review, Report
-- [ ] Phan Hoàng Quân – Try-On, Recommendation, QA
+- [ ] Trần Quốc Tuấn – Try-On, Recommendation, QA
 
 ## Checklist
 

@@ -35,9 +35,9 @@ tags:
   - name: Reports
     description: A5 · Lê Hoàng Việt
   - name: TryOn
-    description: U10 · Phan Hoàng Quân
+    description: U10 · Trần Quốc Tuấn
   - name: Recommendations
-    description: U11 · Phan Hoàng Quân
+    description: U11 · Trần Quốc Tuấn
   - name: Payments
     description: U7 · Nguyễn Thế Châu
 
@@ -1597,9 +1597,9 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
 
-  # ===== Try-On (U10) · Phan Hoàng Quân =====
+  # ===== Try-On (U10) · Trần Quốc Tuấn =====
   # Bản nháp do leader soạn (CP1). Cách sinh ảnh preview chốt khi làm U10 (CP4);
-  # hình dạng API dưới đây giữ nguyên dù sinh ảnh ở server hay dịch vụ ngoài.
+  # Tạm hoãn U10. Xem xét triển khai sau khi các tính năng còn lại hoàn thành.
   /try-on:
     post:
       tags: [TryOn]
@@ -1657,7 +1657,7 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/ErrorResponse' }
 
-  # ===== Recommendations, Activity (U11) · Phan Hoàng Quân =====
+  # ===== Recommendations, Activity (U11) · Trần Quốc Tuấn =====
   # Bản nháp do leader soạn (CP1). Công thức gợi ý: docs/design/module-contracts.md (D).
   /recommendations:
     get:

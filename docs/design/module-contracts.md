@@ -17,8 +17,8 @@
 | C3 | `get_cart_items(conn, user_id)` (`getCartItems`) | Cart (Nguyễn Thế Châu) | Promotion (Lê Hoàng Việt) | `backend/app/services/cart_service.py` |
 | C4 | `has_delivered_purchase(conn, user_id, product_id)` (`hasDeliveredPurchase`) | Order (Nguyễn Thế Châu) | Review (Lê Hoàng Việt) | `backend/app/services/order_service.py` |
 | C4 | Đọc bảng `orders`, `order_item`, `payment` | Order (Nguyễn Thế Châu) giữ schema | Report (Lê Hoàng Việt) | `backend/app/models/report_model.py` |
-| C4 | `record_activity(conn, user_id, visitor_id, product_id, activity_type)` (`recordActivity`) | Activity (Phan Hoàng Quân) | Cart, Order (Nguyễn Thế Châu), `POST /activities` | `backend/app/services/activity_service.py` |
-| D | `get_recommendations(conn, user_id, visitor_id, limit, exclude_product_id)` (`getRecommendations`) | Recommendation (Phan Hoàng Quân) | `GET /recommendations` | `backend/app/services/recommendation_service.py` |
+| C4 | `record_activity(conn, user_id, visitor_id, product_id, activity_type)` (`recordActivity`) | Activity (Trần Quốc Tuấn) | Cart, Order (Nguyễn Thế Châu), `POST /activities` | `backend/app/services/activity_service.py` |
+| D | `get_recommendations(conn, user_id, visitor_id, limit, exclude_product_id)` (`getRecommendations`) | Recommendation (Trần Quốc Tuấn) | `GET /recommendations` | `backend/app/services/recommendation_service.py` |
 
 Hạn: mỗi người cung cấp hàm có **bản stub** (đúng chữ ký, trả dữ liệu giả hợp lệ) trước CP2 (18/12) để bên gọi code song song.
 
@@ -97,7 +97,7 @@ LIMIT 1;
 
 ### Cookie `vid` (Guest)
 
-- Dependency `ensure_visitor_id` (Phan Hoàng Quân, `backend/app/dependencies/visitor.py`) đặt `vid = str(uuid.uuid4())` khi chưa có: `HttpOnly; SameSite=Lax; Path=/; Max-Age=31536000` (thêm `Secure` khi chạy HTTPS).
+- Dependency `ensure_visitor_id` (Trần Quốc Tuấn, `backend/app/dependencies/visitor.py`) đặt `vid = str(uuid.uuid4())` khi chưa có: `HttpOnly; SameSite=Lax; Path=/; Max-Age=31536000` (thêm `Secure` khi chạy HTTPS).
 - Chỉ dùng cho gợi ý, không gắn với tài khoản; sau khi đăng nhập dùng `user_id`.
 
 ## D. Gợi ý sản phẩm (U11)

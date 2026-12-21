@@ -35,7 +35,7 @@ export default function App() {
       <Route element={<StorefrontLayout />}>
         <Route index element={<HomePage />} />
         <Route path="/products" element={todo('Sản phẩm', 'U5 · ProductCatalogPage', 'Trần Ngọc Tuấn', '/products')} />
-        <Route path="/products/:id" element={todo('Chi tiết sản phẩm', 'U5, U10 · ProductPage', 'Trần Ngọc Tuấn, Phan Hoàng Quân', '/products/:id')} />
+        <Route path="/products/:id" element={todo('Chi tiết sản phẩm', 'U5, U10 · ProductPage', 'Trần Ngọc Tuấn, Trần Quốc Tuấn', '/products/:id')} />
 
         <Route element={<RequireAuth />}>
           <Route path="/profile" element={<ProfilePage />} />
