@@ -1,0 +1,502 @@
+import { useEffect, useState } from 'react';
+import { toast } from 'sonner';
+import { api, fieldErrorsFrom } from '../../api/client.js';
+import Icon from '../../components/Icon.jsx';
+import Badge from '../../components/ui/Badge.jsx';
+import EmptyState from '../../components/ui/EmptyState.jsx';
+import Modal from '../../components/ui/Modal.jsx';
+import Pagination from '../../components/ui/Pagination.jsx';
+import TextField from '../../components/ui/TextField.jsx';
+import { formatVND } from '../../utils/format.js';
+import '../catalog.css';
+
+const EMPTY_VARIANT = { size: 'M', color: 'Đen', price: '', initialStock: '10' };
+
+function toFormState(product, defaultCatId) {
+  if (!product) {
+    return {
+      categoryId: String(defaultCatId || ''),
+      name: '',
+      description: '',
+      basePrice: '',
+      status: 'ACTIVE',
+      images: [],
+      variants: [{ ...EMPTY_VARIANT }],
+    };
+  }
+  return {
+    categoryId: String(product.categoryId),
+    name: product.name ?? '',
+    description: product.description ?? '',
+    basePrice: String(product.basePrice ?? ''),
+    status: product.status ?? 'ACTIVE',
+    images: product.images ?? [],
+    variants: (product.variants ?? []).map((v) => ({
+      size: v.size,
+      color: v.color,
+      price: String(v.price),
+      initialStock: String(v.quantity ?? 0),
+    })),
+  };
+}
+
+export default function ProductManagementPage() {
+  const [categories, setCategories] = useState([]);
+  const [q, setQ] = useState('');
+  const [searchInput, setSearchInput] = useState('');
+  const [page, setPage] = useState(1);
+  const [reloadKey, setReloadKey] = useState(0);
+  const [result, setResult] = useState(null);
+
+  const [modalOpen, setModalOpen] = useState(false);
+  const [editingId, setEditingId] = useState(null);
+  const [form, setForm] = useState(toFormState(null, ''));
+  const [errors, setErrors] = useState({});
+  const [formError, setFormError] = useState(null);
+  const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState(false);
+
+  useEffect(() => {
+    api('/categories')
+      .then((res) => setCategories(res.data ?? []))
+      .catch(() => setCategories([]));
+  }, []);
+
+  const fetchKey = `${q}|${page}|${reloadKey}`;
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const qs = new URLSearchParams({ includeInactive: 'true', page: String(page), limit: '15' });
+    if (q) qs.set('q', q);
+
+    api(`/products?${qs}`, { signal: controller.signal })
+      .then((res) => setResult({ key: fetchKey, ...res }))
+      .catch((err) => {
+        if (err.name === 'AbortError') return;
+        toast.error(err.message || 'Không tải được danh sách sản phẩm');
+        setResult({ key: fetchKey, data: [], page, limit: 15, total: 0 });
+      });
+
+    return () => controller.abort();
+  }, [fetchKey, q, page]);
+
+  const loading = result?.key !== fetchKey;
+
+  function openCreate() {
+    setEditingId(null);
+    setForm(toFormState(null, categories[0]?.categoryId ?? ''));
+    setErrors({});
+    setFormError(null);
+    setModalOpen(true);
+  }
+
+  async function openEdit(productId) {
+    try {
+      const detail = await api(`/products/${productId}`);
+      setEditingId(productId);
+      setForm(toFormState(detail, categories[0]?.categoryId ?? ''));
+      setErrors({});
+      setFormError(null);
+      setModalOpen(true);
+    } catch (err) {
+      toast.error(err.message || 'Không tải được chi tiết sản phẩm');
+    }
+  }
+
+  async function onDeactivate(product) {
+    if (product.status === 'INACTIVE') return;
+    try {
+      await api(`/products/${product.productId}/deactivate`, { method: 'PATCH' });
+      toast.success(`Đã ẩn "${product.name}"`);
+      setReloadKey((k) => k + 1);
+    } catch (err) {
+      toast.error(err.message || 'Không thể ẩn sản phẩm');
+    }
+  }
+
+  async function onUploadImage(e) {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setUploading(true);
+    try {
+      const fd = new FormData();
+      fd.append('image', file);
+      const { url } = await api('/products/upload-image', { method: 'POST', body: fd });
+      setForm((f) => ({ ...f, images: [...f.images, url] }));
+      toast.success('Đã tải ảnh lên');
+    } catch (err) {
+      toast.error(err.message || 'Tải ảnh thất bại');
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  function updateVariant(idx, field, value) {
+    setForm((f) => ({
+      ...f,
+      variants: f.variants.map((v, i) => (i === idx ? { ...v, [field]: value } : v)),
+    }));
+  }
+
+  function addVariantRow() {
+    setForm((f) => ({
+      ...f,
+      variants: [...f.variants, { size: '', color: '', price: f.basePrice || '', initialStock: '0' }],
+    }));
+  }
+
+  function removeVariantRow(idx) {
+    setForm((f) => ({
+      ...f,
+      variants: f.variants.length > 1 ? f.variants.filter((_, i) => i !== idx) : f.variants,
+    }));
+  }
+
+  async function onSubmit(e) {
+    e.preventDefault();
+    if (saving) return;
+
+    const nextErr = {};
+    if (form.name.trim().length < 3) nextErr.name = 'Tên sản phẩm tối thiểu 3 ký tự';
+    if (!form.categoryId) nextErr.categoryId = 'Chọn danh mục';
+    if (!Number(form.basePrice) || Number(form.basePrice) <= 0) nextErr.basePrice = 'Giá gốc phải lớn hơn 0';
+
+    const seen = new Set();
+    for (const v of form.variants) {
+      if (!v.size.trim() || !v.color.trim() || Number(v.price) <= 0 || Number(v.initialStock) < 0) {
+        nextErr.variants = 'Mỗi biến thể cần đủ size, màu, giá > 0 và tồn kho ≥ 0';
+        break;
+      }
+      const key = `${v.size.trim().toLowerCase()}|${v.color.trim().toLowerCase()}`;
+      if (seen.has(key)) {
+        nextErr.variants = `Biến thể trùng lặp: ${v.size} / ${v.color}`;
+        break;
+      }
+      seen.add(key);
+    }
+
+    setErrors(nextErr);
+    setFormError(null);
+    if (Object.keys(nextErr).length) return;
+
+    const body = {
+      categoryId: Number(form.categoryId),
+      name: form.name.trim(),
+      description: form.description.trim() || null,
+      basePrice: Number(form.basePrice),
+      images: form.images,
+      status: form.status,
+      variants: form.variants.map((v) => ({
+        size: v.size.trim(),
+        color: v.color.trim(),
+        price: Number(v.price),
+        initialStock: Number(v.initialStock) || 0,
+      })),
+    };
+
+    setSaving(true);
+    try {
+      if (editingId) {
+        await api(`/products/${editingId}`, { method: 'PUT', body });
+        toast.success('Đã cập nhật sản phẩm');
+      } else {
+        await api('/products', { method: 'POST', body });
+        toast.success('Đã tạo sản phẩm mới');
+      }
+      setModalOpen(false);
+      setReloadKey((k) => k + 1);
+    } catch (err) {
+      if (err.status === 400) setErrors(fieldErrorsFrom(err));
+      setFormError(err.message || 'Lưu sản phẩm thất bại');
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <div>
+      <div className="ops-toolbar">
+        <form
+          style={{ display: 'flex', gap: 8, flex: '1 1 280px', maxWidth: 420 }}
+          onSubmit={(e) => {
+            e.preventDefault();
+            setPage(1);
+            setQ(searchInput.trim());
+          }}
+        >
+          <input
+            type="search"
+            className="input"
+            style={{ height: 38 }}
+            placeholder="Tìm theo tên sản phẩm…"
+            value={searchInput}
+            onChange={(e) => setSearchInput(e.target.value)}
+          />
+          <button type="submit" className="btn btn--secondary btn--sm" style={{ height: 38 }}>
+            <Icon name="search" size={15} /> Tìm
+          </button>
+        </form>
+        <button type="button" className="btn btn--sm" style={{ height: 38 }} onClick={openCreate}>
+          + Thêm sản phẩm
+        </button>
+      </div>
+
+      <div className="panel table-wrap">
+        {loading ? (
+          <div style={{ padding: 32, textAlign: 'center' }} className="muted">
+            Đang tải danh sách sản phẩm…
+          </div>
+        ) : result?.data?.length ? (
+          <table className="data-table">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Sản phẩm</th>
+                <th>Danh mục</th>
+                <th>Giá gốc</th>
+                <th>Trạng thái</th>
+                <th>Tồn kho</th>
+                <th style={{ textAlign: 'right' }}>Thao tác</th>
+              </tr>
+            </thead>
+            <tbody>
+              {result.data.map((p) => (
+                <tr key={p.productId}>
+                  <td className="muted">#{p.productId}</td>
+                  <td style={{ fontWeight: 500 }}>{p.name}</td>
+                  <td>{p.categoryName}</td>
+                  <td>{formatVND(p.basePrice)}</td>
+                  <td>
+                    <Badge status={p.status}>{p.status === 'ACTIVE' ? 'Đang bán' : 'Đã ẩn'}</Badge>
+                  </td>
+                  <td>
+                    <Badge status={p.inStock ? 'IN_STOCK' : 'OUT_OF_STOCK'}>
+                      {p.inStock ? 'Còn hàng' : 'Hết hàng'}
+                    </Badge>
+                  </td>
+                  <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
+                    <button
+                      type="button"
+                      className="btn btn--secondary btn--sm"
+                      style={{ marginRight: 8 }}
+                      onClick={() => openEdit(p.productId)}
+                    >
+                      Sửa
+                    </button>
+                    {p.status === 'ACTIVE' && (
+                      <button
+                        type="button"
+                        className="btn btn--secondary btn--sm"
+                        style={{ color: 'var(--color-danger)', borderColor: 'var(--color-danger)' }}
+                        onClick={() => onDeactivate(p)}
+                      >
+                        Ẩn
+                      </button>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        ) : (
+          <EmptyState title="Chưa có sản phẩm nào" description="Bấm 'Thêm sản phẩm' để tạo mới." />
+        )}
+      </div>
+
+      {result && (
+        <Pagination page={result.page} limit={result.limit} total={result.total} onPageChange={setPage} />
+      )}
+
+      {modalOpen && (
+        <Modal
+          title={editingId ? `Chỉnh sửa sản phẩm #${editingId}` : 'Thêm sản phẩm mới'}
+          wide
+          onClose={() => !saving && setModalOpen(false)}
+        >
+          <form noValidate onSubmit={onSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: '1.4fr 1fr', gap: 14 }}>
+              <TextField
+                label="Tên sản phẩm"
+                required
+                value={form.name}
+                onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
+                error={errors.name}
+              />
+              <div className="field">
+                <label className="field__label" htmlFor="prod-cat">
+                  Danh mục <span className="field__req">*</span>
+                </label>
+                <select
+                  id="prod-cat"
+                  className="input"
+                  value={form.categoryId}
+                  onChange={(e) => setForm((f) => ({ ...f, categoryId: e.target.value }))}
+                >
+                  {categories.map((c) => (
+                    <option key={c.categoryId} value={c.categoryId}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+                {errors.categoryId && <span className="hint hint--error">{errors.categoryId}</span>}
+              </div>
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
+              <TextField
+                label="Giá gốc (VND)"
+                type="number"
+                min={1}
+                required
+                value={form.basePrice}
+                onChange={(e) => setForm((f) => ({ ...f, basePrice: e.target.value }))}
+                error={errors.basePrice}
+              />
+              <div className="field">
+                <label className="field__label" htmlFor="prod-status">
+                  Trạng thái
+                </label>
+                <select
+                  id="prod-status"
+                  className="input"
+                  value={form.status}
+                  onChange={(e) => setForm((f) => ({ ...f, status: e.target.value }))}
+                >
+                  <option value="ACTIVE">Đang bán (ACTIVE)</option>
+                  <option value="INACTIVE">Đã ẩn (INACTIVE)</option>
+                </select>
+              </div>
+            </div>
+
+            <TextField
+              label="Mô tả sản phẩm"
+              multiline
+              value={form.description}
+              onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
+            />
+
+            <div className="field">
+              <span className="field__label">Ảnh sản phẩm</span>
+              <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
+                {form.images.map((url, idx) => (
+                  <div key={url} style={{ position: 'relative', width: 64, height: 80 }}>
+                    <img
+                      src={url}
+                      alt=""
+                      style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: 4 }}
+                    />
+                    <button
+                      type="button"
+                      className="icon-btn"
+                      aria-label="Xoá ảnh"
+                      style={{
+                        position: 'absolute',
+                        top: -6,
+                        right: -6,
+                        width: 22,
+                        height: 22,
+                        background: 'var(--color-surface)',
+                        border: '1px solid var(--color-line-strong)',
+                      }}
+                      onClick={() => setForm((f) => ({ ...f, images: f.images.filter((_, i) => i !== idx) }))}
+                    >
+                      <Icon name="x" size={12} />
+                    </button>
+                  </div>
+                ))}
+                <label className="btn btn--secondary btn--sm" style={{ cursor: 'pointer' }}>
+                  <Icon name="upload" size={14} /> {uploading ? 'Đang tải…' : 'Tải ảnh lên'}
+                  <input
+                    type="file"
+                    accept=".jpg,.jpeg,.png,.webp"
+                    hidden
+                    disabled={uploading}
+                    onChange={onUploadImage}
+                  />
+                </label>
+              </div>
+            </div>
+
+            <div className="field">
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <span className="field__label">
+                  Biến thể (Size / Màu / Giá / Tồn kho đầu) <span className="field__req">*</span>
+                </span>
+                <button type="button" className="btn btn--secondary btn--sm" onClick={addVariantRow}>
+                  + Thêm biến thể
+                </button>
+              </div>
+              {form.variants.map((v, idx) => (
+                <div key={idx} className="variant-row">
+                  <input
+                    className="input"
+                    style={{ height: 36 }}
+                    placeholder="Size (S, M…)"
+                    value={v.size}
+                    onChange={(e) => updateVariant(idx, 'size', e.target.value)}
+                  />
+                  <input
+                    className="input"
+                    style={{ height: 36 }}
+                    placeholder="Màu sắc"
+                    value={v.color}
+                    onChange={(e) => updateVariant(idx, 'color', e.target.value)}
+                  />
+                  <input
+                    type="number"
+                    min={1}
+                    className="input"
+                    style={{ height: 36 }}
+                    placeholder="Giá VND"
+                    value={v.price}
+                    onChange={(e) => updateVariant(idx, 'price', e.target.value)}
+                  />
+                  <input
+                    type="number"
+                    min={0}
+                    className="input"
+                    style={{ height: 36 }}
+                    placeholder="Tồn kho"
+                    value={v.initialStock}
+                    onChange={(e) => updateVariant(idx, 'initialStock', e.target.value)}
+                  />
+                  <button
+                    type="button"
+                    className="icon-btn"
+                    aria-label="Xoá dòng"
+                    disabled={form.variants.length <= 1}
+                    onClick={() => removeVariantRow(idx)}
+                  >
+                    <Icon name="x" size={16} />
+                  </button>
+                </div>
+              ))}
+              {errors.variants && <span className="hint hint--error">{errors.variants}</span>}
+            </div>
+
+            {formError && (
+              <div className="form-error" role="alert">
+                {formError}
+              </div>
+            )}
+
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 6 }}>
+              <button
+                type="button"
+                className="btn btn--secondary"
+                disabled={saving}
+                onClick={() => setModalOpen(false)}
+              >
+                Huỷ
+              </button>
+              <button type="submit" className="btn" disabled={saving}>
+                {saving ? 'Đang lưu…' : editingId ? 'Lưu thay đổi' : 'Tạo sản phẩm'}
+              </button>
+            </div>
+          </form>
+        </Modal>
+      )}
+    </div>
+  );
+}
