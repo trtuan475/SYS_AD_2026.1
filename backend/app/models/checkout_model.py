@@ -129,6 +129,49 @@ def clear_cart(conn: Connection, user_id: int) -> None:
         )
 
 
+def clear_purchased_items(conn: Connection, user_id: int, purchased_items: list[dict]) -> None:
+    """Remove only quantities included in the paid order; preserve later cart additions."""
+    cart_id = get_or_create_cart(conn, user_id)
+    with conn.cursor() as cur:
+        cur.execute(
+            "SELECT variant_id,quantity FROM cart_item WHERE cart_id=%s FOR UPDATE",
+            (cart_id,),
+        )
+        quantities = {int(row["variant_id"]): int(row["quantity"]) for row in cur.fetchall()}
+        for item in purchased_items:
+            variant_id = int(item["variant_id"])
+            purchased_quantity = int(item["quantity"])
+            current_quantity = quantities.get(variant_id)
+            if current_quantity is None:
+                continue
+            remaining = current_quantity - purchased_quantity
+            if remaining <= 0:
+                cur.execute(
+                    "DELETE FROM cart_item WHERE cart_id=%s AND variant_id=%s",
+                    (cart_id, variant_id),
+                )
+            else:
+                cur.execute(
+                    "UPDATE cart_item SET quantity=%s WHERE cart_id=%s AND variant_id=%s",
+                    (remaining, cart_id, variant_id),
+                )
+
+
+def record_purchase_activity(conn: Connection, user_id: int, order_id: int) -> None:
+    """Record one PURCHASE activity per purchased product (C4)."""
+    with conn.cursor() as cur:
+        cur.execute(
+            """
+            INSERT INTO customer_activity (user_id, visitor_id, product_id, activity_type)
+            SELECT %s, NULL, pv.product_id, 'PURCHASE'
+            FROM order_item oi
+            JOIN product_variant pv ON pv.variant_id = oi.variant_id
+            WHERE oi.order_id = %s
+            """,
+            (user_id, order_id),
+        )
+
+
 def get_cart_rows_for_checkout(conn: Connection, user_id: int, lock: bool = False) -> list[dict]:
     cart_id = get_or_create_cart(conn, user_id)
     suffix = " FOR UPDATE" if lock else ""
