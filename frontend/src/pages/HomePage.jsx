@@ -6,26 +6,22 @@ import './pages.css';
 
 const RECOMMEND_TIMEOUT_MS = 2000;
 
-/**
- * RecommendationSection (U11, Phan Hoàng Quân): GET /recommendations?limit=8, tối đa 2 giây (NFR).
- * Chậm hoặc lỗi thì ẩn cả section. Trong lúc API recommendation chưa có (404), tạm lấy 8 sản phẩm
- * mới nhất từ GET /products để trang chủ không trống; Quân bỏ nhánh này khi xong API.
- */
+/** Gợi ý U11, giữ thời gian chờ tối đa 2 giây. */
 function RecommendationSection() {
   const [items, setItems] = useState(null);
 
   useEffect(() => {
     const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), RECOMMEND_TIMEOUT_MS);
+    const timer = setTimeout(() => {
+      ctrl.abort();
+      setItems([]);
+    }, RECOMMEND_TIMEOUT_MS);
     (async () => {
       try {
         const res = await api('/recommendations?limit=8', { signal: ctrl.signal });
-        setItems(res.data ?? []);
-      } catch (err) {
-        if (err.status === 404) {
-          const res = await api('/products?limit=8', { signal: ctrl.signal }).catch(() => null);
-          setItems(res?.data ?? []);
-        } else setItems([]);
+        if (!ctrl.signal.aborted) setItems(res.items ?? []);
+      } catch {
+        if (!ctrl.signal.aborted) setItems([]);
       } finally {
         clearTimeout(timer);
       }

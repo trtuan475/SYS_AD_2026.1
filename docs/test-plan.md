@@ -1,6 +1,6 @@
 # Test Plan tổng
 
-- **Phụ trách:** Phan Hoàng Quân (bản do leader soạn ngày 17/12/2026 để bù hạn CP1; Quân đọc lại, nhận và cập nhật khi chạy)
+- **Phụ trách:** Trần Quốc Tuấn (bản đầu ngày 17/12/2026)
 - **Áp dụng:** CP2 → CP5 (18/12 → 22/12/2026)
 - **Liên quan:** 86 test case trong [test-cases.md](design/test-cases.md), NFR mục 3.5 của [báo cáo](report/SYSAD_Report_Part1-4.md), [rbac-matrix.md](design/rbac-matrix.md), [plan.md](../plan.md)
 
@@ -8,7 +8,7 @@
 
 Kiểm chứng 16 use case (U1–U11, A1–A5) chạy đúng thiết kế đã chốt ở CP1 và các NFR mục 3.5 đạt. Đây là căn cứ chấm điểm checkpoint và phần kết quả kiểm thử trong báo cáo cuối.
 
-**Trong phạm vi:** API backend, 16 màn hình frontend, luồng mua hàng và xử lý đơn từ đầu đến cuối, phân quyền, bảo mật, hiệu năng các thao tác có NFR, quyền riêng tư của Try-On, tranh chấp tồn kho, sandbox thanh toán.
+**Trong phạm vi:** API backend, 16 màn hình frontend, luồng mua hàng và xử lý đơn từ đầu đến cuối, phân quyền, bảo mật, hiệu năng các thao tác có NFR, quyền riêng tư của Try-On khi U10 được duyệt triển khai, tranh chấp tồn kho, sandbox thanh toán.
 
 **Ngoài phạm vi** (ghi rõ trong báo cáo, không đo):
 - Uptime 99,5%/tháng và 1.000 người dùng đồng thời ở quy mô thật: dự án chỉ chạy vài ngày trên một máy chủ. Thay bằng kiểm thử tải nhỏ (mục 5) và mô tả cách mở rộng.
@@ -21,11 +21,11 @@ Kiểm chứng 16 use case (U1–U11, A1–A5) chạy đúng thiết kế đã c
 |---|---|---|---|---|
 | Unit / service | Hàm nghiệp vụ, câu SQL, hàm dùng chéo module (C2–C4, D) | pytest, fixture `db_conn` | Người phụ trách module | Máy dev, CI |
 | API (tích hợp) | Mỗi endpoint trong openapi.yaml: dữ liệu đúng schema, mã lỗi, phân quyền | pytest + `TestClient`, fixture `db_client`, helper `login_as` | Người phụ trách module | Máy dev, CI |
-| Phân quyền (tự động) | Mọi dòng của rbac-matrix.md: đúng role 2xx, sai role 403, chưa đăng nhập 401 | pytest, sinh test từ bảng RBAC | Phan Hoàng Quân | CI |
-| E2E (giao diện) | 2 luồng chính chạy qua trình duyệt thật (mục 4) | Playwright (bản Python, `pytest-playwright`), đã chốt 17/12 | Phan Hoàng Quân | Máy dev, Docker |
+| Phân quyền (tự động) | Mọi dòng của rbac-matrix.md: đúng role 2xx, sai role 403, chưa đăng nhập 401 | pytest, sinh test từ bảng RBAC | Trần Quốc Tuấn | CI |
+| E2E (giao diện) | 2 luồng chính chạy qua trình duyệt thật (mục 4) | Playwright (bản Python, `pytest-playwright`), đã chốt 17/12 | Trần Quốc Tuấn | Máy dev, Docker |
 | Thủ công | 86 test case theo test-cases.md; giao diện trên mobile 375 px và desktop; Chrome, Safari, Firefox, Edge | Trình duyệt, DevTools | Người phụ trách use case | Docker local, bản deploy |
-| Hiệu năng | Tìm kiếm, gợi ý, đặt hàng, Try-On (mục 5) | Locust (Python), đã chốt 17/12; đo thời gian trong log server | Trần Ngọc Tuấn (search), Phan Hoàng Quân (còn lại) | Docker local với dữ liệu lớn |
-| Bảo mật | Mục 6 | Thủ công, pytest, DevTools | Trần Quốc Tuấn, Phan Hoàng Quân | Docker local, bản deploy |
+| Hiệu năng | Tìm kiếm, gợi ý, đặt hàng, Try-On (mục 5) | Locust (Python), đã chốt 17/12; đo thời gian trong log server | Trần Ngọc Tuấn (search), Trần Quốc Tuấn (còn lại) | Docker local với dữ liệu lớn |
+| Bảo mật | Mục 6 | Thủ công, pytest, DevTools | Trần Quốc Tuấn | Docker local, bản deploy |
 | Accessibility | WCAG 2.1 cơ bản: tương phản, nhãn form, điều hướng bàn phím | Lighthouse trong Chrome | Trần Ngọc Tuấn | Bản deploy |
 
 Test tự động backend đặt trong `backend/tests/`. Test E2E đặt trong thư mục `e2e/` ở gốc repo, có `requirements.txt` riêng, để CI backend không phải cài trình duyệt.
@@ -46,9 +46,9 @@ Test tự động backend đặt trong `backend/tests/`. Test E2E đặt trong t
 | Catalog, Inventory | ≥ 30 sản phẩm thuộc ≥ 4 danh mục, mỗi sản phẩm vài size/màu; có biến thể hết hàng và biến thể còn đúng 1 cái (TC-A2-04) | Trần Ngọc Tuấn | CP2 |
 | Order | Đơn mẫu ở đủ 5 trạng thái cho `customer1`, có đơn `DELIVERED` để test review | Nguyễn Thế Châu | CP2 |
 | Promotion, Review | Mã đang chạy, mã hết hạn, mã chưa bắt đầu, mã bị tắt, mã chỉ áp cho một sản phẩm | Lê Hoàng Việt | CP2 |
-| Activity | Vài hoạt động của `customer1` để trang chủ ra `PERSONALIZED` | Phan Hoàng Quân | CP2 |
+| Activity | Vài hoạt động của `customer1` để trang chủ ra `PERSONALIZED` | Trần Quốc Tuấn | CP2 |
 
-**Dữ liệu lớn cho hiệu năng:** script riêng `backend/scripts/generate_perf_data.py` (Phan Hoàng Quân, CP4) sinh ≥ 1.000 sản phẩm và ≥ 10.000 dòng `customer_activity`. Chỉ chạy trên DB local, không đưa vào seed.
+**Dữ liệu lớn cho hiệu năng:** script riêng `backend/scripts/generate_perf_data.py` (Trần Quốc Tuấn, CP4) sinh ≥ 1.000 sản phẩm và ≥ 10.000 dòng `customer_activity`. Chỉ chạy trên DB local, không đưa vào seed.
 
 ## 4. Kịch bản E2E
 
@@ -100,9 +100,9 @@ Máy đo ghi rõ cấu hình trong báo cáo. Mỗi phép đo chạy sau khi đ�
 
 | CP | Điều kiện để bắt đầu kiểm thử | Đạt khi |
 |---|---|---|
-| CP2 (18/12) | Mỗi module có API và test trong PR | CI xanh; mọi endpoint trong openapi.yaml có ít nhất 1 test API; coverage `app/` ≥ 60% (`pytest --cov`); seed đủ như mục 3 |
+| CP2 (18/12) | Mỗi module có API và test trong PR | CI xanh; mọi endpoint thuộc phạm vi CP2 có ít nhất 1 test API (U10 tạm hoãn); coverage `app/` ≥ 60% (`pytest --cov`); seed đủ như mục 3 |
 | CP3 (20/12) | 16 màn hình đã nối API | E2E-01, E2E-02, E2E-03 đạt; test thủ công mọi test case `Chính` đạt |
-| CP4 (21/12) | Try-On, Recommendation, Promotion, Report xong | 16/16 use case demo được; không còn issue `critical` hoặc `high` đang mở; PERF-01 đến PERF-04 đã đo |
+| CP4 (21/12) | Recommendation, Promotion, Report xong | Các use case thuộc phạm vi đã chốt demo được; không còn issue `critical` hoặc `high` đang mở; Đã đo các bài kiểm tra hiệu năng thuộc phạm vi triển khai |
 | CP5 (22/12) | Bản deploy chạy được | **100% test case Critical đạt**; bảng NFR (mục 5–7) có kết quả; báo cáo kiểm thử có trong report |
 
 Một lỗi Critical chưa sửa thì checkpoint chưa đạt, dù các tiêu chí khác đã đủ.
@@ -119,7 +119,7 @@ Một lỗi Critical chưa sửa thì checkpoint chưa đạt, dù các tiêu ch
 
 - Kết quả test thủ công ghi vào cột **Kết quả** của test-cases.md (`Đạt`, `Lỗi` kèm link issue, `Chặn`), ghi ngày chạy.
 - Kết quả tự động: link lần chạy CI cuối trên `main`, kèm bảng coverage.
-- CP5: Phan Hoàng Quân viết `docs/test-report.md`, gồm:
+- CP5: Trần Quốc Tuấn viết `docs/test-report.md`, gồm:
   - Tổng số test case theo mức độ và kết quả.
   - Bảng NFR: yêu cầu, cách đo, kết quả, đạt hay không.
   - Lỗi còn mở và lý do chấp nhận.

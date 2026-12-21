@@ -9,13 +9,13 @@ api_router.include_router(payments.router)        # Nguyễn Thế Châu – U7:
 api_router.include_router(reviews.router)         # Lê Hoàng Việt – U9: /reviews
 api_router.include_router(promotions.router)      # Lê Hoàng Việt – A4: /promotions, /admin/promotions
 api_router.include_router(reports.router)         # Lê Hoàng Việt – A5: /admin/reports
-api_router.include_router(try_on.router)          # Phan Hoàng Quân – U10: /try-on
-api_router.include_router(recommendations.router) # Phan Hoàng Quân – U11: /recommendations, /activities
+api_router.include_router(try_on.router)          # Trần Quốc Tuấn – U10: /try-on
+api_router.include_router(recommendations.router) # Trần Quốc Tuấn – U11: /recommendations, /activities
 """
 
 from fastapi import APIRouter
 
-from app.routers import auth, cart, health, inventory, orders, payments, products, users
+from app.routers import auth, cart, health, inventory, orders, payments, products, recommendations, users
 
 api_router = APIRouter()
 api_router.include_router(health.router)
@@ -26,3 +26,4 @@ api_router.include_router(inventory.router)
 api_router.include_router(orders.router)
 api_router.include_router(cart.router)
 api_router.include_router(payments.router)
+api_router.include_router(recommendations.router)

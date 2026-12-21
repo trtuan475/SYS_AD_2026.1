@@ -1,6 +1,6 @@
 # Test case (16 use case)
 
-> Hạn: CP1 (16/12/2026). Mỗi người viết test case cho use case của mình. Phan Hoàng Quân gộp vào [Test Plan tổng](../test-plan.md) (cấp độ kiểm thử, NFR, tiêu chí đạt, quản lý lỗi).
+> Hạn: CP1 (16/12/2026). Mỗi người viết test case cho use case của mình. Trần Quốc Tuấn gộp vào [Test Plan tổng](../test-plan.md) (cấp độ kiểm thử, NFR, tiêu chí đạt, quản lý lỗi).
 >
 > Nguồn: luồng chính trong mục 3.2 và các nhánh lỗi trong activity diagram mục 3.3 của [báo cáo](../report/SYSAD_Report_Part1-4.md).
 
@@ -24,8 +24,8 @@
 | U7 Place order and make payment | Nguyễn Thế Châu | 6 | ☑ |
 | U8 Track order | Nguyễn Thế Châu | 4 | ☑ |
 | U9 Submit product review | Lê Hoàng Việt | 10 | ☑ |
-| U10 Visual Try-On | Phan Hoàng Quân | 4 | ☑ |
-| U11 Receive personalized product recommendation | Phan Hoàng Quân | 5 | ☑ |
+| U10 Visual Try-On | Trần Quốc Tuấn | 4 | ☑ |
+| U11 Receive personalized product recommendation | Trần Quốc Tuấn | 5 | ☑ |
 | A1 Manage products | Trần Ngọc Tuấn | 4 | ☑ |
 | A2 Manage inventory | Trần Ngọc Tuấn | 4 | ☑ |
 | A3 Process orders | Nguyễn Thế Châu | 5 | ☑ |
@@ -157,7 +157,7 @@
 
 ## U10: Visual Try-On
 
-**Người phụ trách:** Phan Hoàng Quân (bản nháp do leader soạn, Quân kiểm tra lại)
+**Người phụ trách:** Trần Quốc Tuấn
 
 | Mã | Loại | Mức độ | Tiền điều kiện | Các bước | Dữ liệu | Kết quả mong đợi | Kết quả |
 |---|---|---|---|---|---|---|---|
@@ -168,7 +168,7 @@
 
 ## U11: Receive personalized product recommendation
 
-**Người phụ trách:** Phan Hoàng Quân (bản nháp do leader soạn, Quân kiểm tra lại)
+**Người phụ trách:** Trần Quốc Tuấn
 
 | Mã | Loại | Mức độ | Tiền điều kiện | Các bước | Dữ liệu | Kết quả mong đợi | Kết quả |
 |---|---|---|---|---|---|---|---|

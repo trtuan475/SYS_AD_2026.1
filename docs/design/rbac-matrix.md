@@ -88,6 +88,6 @@ Quy tắc lỗi (theo Q3): chưa đăng nhập hoặc session hết hạn trả 
 | `PUT /admin/promotions/{id}` | Lê Hoàng Việt | ❌ 401 | ❌ 403 | ❌ 403 | ✅ |  |
 | `PATCH /admin/promotions/{id}/status` | Lê Hoàng Việt | ❌ 401 | ❌ 403 | ❌ 403 | ✅ | Không xoá cứng (F0) |
 | `GET /admin/reports/sales` | Lê Hoàng Việt | ❌ 401 | ❌ 403 | ❌ 403 | ✅ |  |
-| `POST /try-on` | Phan Hoàng Quân | ✅ | ✅ | ✅ | ✅ | Không lưu ảnh; user_id NULL nếu là Guest |
-| `GET /recommendations` | Phan Hoàng Quân | ✅ | ✅ | ✅ | ✅ | Guest nhận diện qua cookie `vid` |
-| `POST /activities` | Phan Hoàng Quân | ✅ | ✅ | ✅ | ✅ | Chỉ nhận `VIEW`; ADD_TO_CART, PURCHASE do backend ghi |
+| `POST /try-on` | Trần Quốc Tuấn | ✅ | ✅ | ✅ | ✅ | Không lưu ảnh; user_id NULL nếu là Guest |
+| `GET /recommendations` | Trần Quốc Tuấn | ✅ | ✅ | ✅ | ✅ | Guest nhận diện qua cookie `vid` |
+| `POST /activities` | Trần Quốc Tuấn | ✅ | ✅ | ✅ | ✅ | Chỉ nhận `VIEW`; ADD_TO_CART, PURCHASE do backend ghi |

@@ -12,7 +12,7 @@ Thư mục này chứa sản phẩm của checkpoint CP1 (design freeze). Mỗi 
 | [rbac-matrix.md](rbac-matrix.md) | Ma trận phân quyền route và API theo role | Trần Quốc Tuấn; mỗi người điền API của mình |
 | [component-tree.md](component-tree.md) | Cây component, state, API gọi tới cho 16 màn hình | Mỗi người điền màn hình của mình |
 | [sequence-class-check.md](sequence-class-check.md) | Đối chiếu message trong sequence diagram với method của lớp | Mỗi người làm use case của mình |
-| [test-cases.md](test-cases.md) | Test case cho 16 use case | Mỗi người viết; Phan Hoàng Quân gộp vào [Test Plan](../test-plan.md) |
+| [test-cases.md](test-cases.md) | Test case cho 16 use case | Mỗi người viết; Trần Quốc Tuấn gộp vào [Test Plan](../test-plan.md) |
 | [design-changelog.md](design-changelog.md) | Các thay đổi so với báo cáo Part 1–4 | Ai thay đổi thì ghi |
 
 ## Phần việc của từng người
@@ -23,7 +23,7 @@ Thư mục này chứa sản phẩm của checkpoint CP1 (design freeze). Mỗi 
 | Trần Ngọc Tuấn | U5, A1, A2 | category, product, product_variant, inventory | ProductCatalogPage, ProductPage, ProductManagementPage, InventoryManagementPage |
 | Nguyễn Thế Châu | U6, U7, U8, A3 | shopping_cart, cart_item, orders, order_item, payment, shipment | ShoppingCartPage, CheckoutPage, OrderTrackingPage, OrderManagementPage |
 | Lê Hoàng Việt | U9, A4, A5 | promotion, promotion_product, review | ProductReviewPage, PromotionManagementPage, SalesReportPage |
-| Phan Hoàng Quân | U10, U11 | try_on_session, customer_activity | VisualTryOn và RecommendationSection (nhúng vào ProductPage, HomePage) |
+| Trần Quốc Tuấn | U10, U11 | try_on_session, customer_activity | VisualTryOn và RecommendationSection (nhúng vào ProductPage, HomePage) |
 
 ## Tiêu chí đạt CP1
 

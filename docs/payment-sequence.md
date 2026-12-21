@@ -21,7 +21,7 @@ sequenceDiagram
     participant IPN as Payment IPN Controller
     participant Status as C_OrderController – payment status
     participant Worker as Order-expiry worker
-    participant Activity as M_CustomerActivity (Phan Hoàng Quân)
+    participant Activity as M_CustomerActivity (Trần Quốc Tuấn)
 
     Customer->>FE: Nhập thông tin giao hàng, mã giảm giá và chọn gateway
     FE->>Router: POST /orders

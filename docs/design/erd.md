@@ -12,7 +12,7 @@
 | Trần Ngọc Tuấn | category, product, product_variant, inventory |
 | Nguyễn Thế Châu | shopping_cart, cart_item, orders, order_item, payment, shipment |
 | Lê Hoàng Việt | promotion, promotion_product, review |
-| Phan Hoàng Quân | try_on_session, customer_activity |
+| Trần Quốc Tuấn | try_on_session, customer_activity |
 
 ## Sơ đồ
 
@@ -210,7 +210,7 @@ Mọi khoá ngoại dùng `ON UPDATE CASCADE`. Cột `ON DELETE` dưới đây l
 | F6 | promotion_product (Lê Hoàng Việt) | product_id | product | CASCADE | Bảng nối |
 | F7 | review (Lê Hoàng Việt) | product_id | product | RESTRICT | Đánh giá là dữ liệu công khai, cần giữ |
 | F7 | review (Lê Hoàng Việt) | user_id | user | RESTRICT | |
-| F8 | try_on_session (Phan Hoàng Quân) | user_id | user | CASCADE | Dữ liệu cá nhân, xoá theo tài khoản (NFR 3.5, Nghị định bảo vệ dữ liệu cá nhân) |
-| F8 | try_on_session (Phan Hoàng Quân) | product_id | product | CASCADE | |
-| F8 | customer_activity (Phan Hoàng Quân) | user_id | user | CASCADE | Dữ liệu cá nhân, xoá theo tài khoản |
-| F8 | customer_activity (Phan Hoàng Quân) | product_id | product | CASCADE | |
+| F8 | try_on_session (Trần Quốc Tuấn) | user_id | user | CASCADE | Dữ liệu cá nhân, xoá theo tài khoản (NFR 3.5, Nghị định bảo vệ dữ liệu cá nhân) |
+| F8 | try_on_session (Trần Quốc Tuấn) | product_id | product | CASCADE | |
+| F8 | customer_activity (Trần Quốc Tuấn) | user_id | user | CASCADE | Dữ liệu cá nhân, xoá theo tài khoản |
+| F8 | customer_activity (Trần Quốc Tuấn) | product_id | product | CASCADE | |

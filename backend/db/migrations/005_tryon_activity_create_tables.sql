@@ -1,6 +1,6 @@
 -- Migration: 005_tryon_activity_create_tables.sql
--- Module: Visual Try-On & Recommendation (U10, U11) — phụ trách: Phan Hoàng Quân
--- Bản nháp do leader soạn để hoàn thiện CP1; Phan Hoàng Quân kiểm tra và nhận lại.
+-- Module: Visual Try-On & Recommendation (U10, U11) — phụ trách: Trần Quốc Tuấn
+-- Bản nháp do leader soạn để hoàn thiện CP1.
 -- DBMS: MySQL 8.4 (utf8mb4, utf8mb4_0900_ai_ci)
 --
 -- Bám báo cáo mục 4.3.2 (Try On Session, Customer Activity Table), hợp đồng C4/D

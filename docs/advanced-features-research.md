@@ -1,6 +1,6 @@
 # Khảo sát tính năng nâng cao: Visual Try-On (U10) và Recommendation (U11)
 
-- **Phụ trách:** Phan Hoàng Quân (bản do leader soạn ngày 17/12/2026 để bù hạn CP0; Quân đọc lại và nhận)
+- **Phụ trách:** Trần Quốc Tuấn (bản đầu ngày 17/12/2026)
 - **Trạng thái:** Recommendation **đã chốt** (16/12, hợp đồng D). Try-On: **đã chốt hướng B** (17/12, leader duyệt); các câu hỏi T1–T4 ở mục 2.3 chốt khi bắt đầu U10 (CP4, 21/12)
 - **Liên quan:** [module-contracts.md](design/module-contracts.md) (D, U10), `POST /try-on` và `GET /recommendations` trong [openapi.yaml](api/openapi.yaml), VisualTryOnPanel trong [component-tree.md](design/component-tree.md), TC-U10, TC-U11 trong [test-cases.md](design/test-cases.md)
 
@@ -56,9 +56,9 @@ Luồng xử lý trong `POST /try-on` (`backend/app/services/try_on_service.py`)
 | # | Câu hỏi | Đề xuất | Người liên quan |
 |---|---|---|---|
 | T1 | Ảnh áo nền trong suốt lấy từ đâu? | Staff tải thêm một ảnh PNG nền trong suốt cho mỗi màu khi tạo sản phẩm; lưu trong mảng `images` hiện có (thêm khoá `tryOn`), không đổi bảng | Trần Ngọc Tuấn (A1) |
-| T2 | Danh mục nào được thử? | Chỉ áo (áo thun, sơ mi, áo khoác). Sản phẩm không có ảnh `tryOn` thì ẩn nút "Thử đồ ảo" | Trần Ngọc Tuấn, Phan Hoàng Quân |
+| T2 | Danh mục nào được thử? | Chỉ áo (áo thun, sơ mi, áo khoác). Sản phẩm không có ảnh `tryOn` thì ẩn nút "Thử đồ ảo" | Trần Ngọc Tuấn, Trần Quốc Tuấn |
 | T3 | Giới hạn số lần gọi (429) | 10 lần mỗi phút cho mỗi cookie `vid` hoặc user | Trần Quốc Tuấn (rate limit CP4) |
-| T4 | Thư viện cụ thể | `mediapipe` và `pillow`, thêm vào `requirements.txt` khi bắt đầu U10; thử cài trong Docker image `python:3.12-slim` ngay từ đầu CP4 để có thời gian chuyển sang đường lui | Phan Hoàng Quân |
+| T4 | Thư viện cụ thể | `mediapipe` và `pillow`, thêm vào `requirements.txt` khi bắt đầu U10; thử cài trong Docker image `python:3.12-slim` ngay từ đầu CP4 để có thời gian chuyển sang đường lui | Trần Quốc Tuấn |
 
 ## 3. Recommendation (U11)
 
