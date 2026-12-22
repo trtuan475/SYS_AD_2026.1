@@ -7,7 +7,7 @@ import EmptyState from '../../components/ui/EmptyState.jsx';
 import Modal from '../../components/ui/Modal.jsx';
 import Pagination from '../../components/ui/Pagination.jsx';
 import TextField from '../../components/ui/TextField.jsx';
-import { useI18n } from '../../i18n/I18nContext.jsx';
+import { useLocale } from '../../locales/CatalogLocale.jsx';
 import { formatVND } from '../../utils/format.js';
 import '../catalog.css';
 
@@ -43,7 +43,7 @@ function toFormState(product, defaultCatId) {
 }
 
 export default function ProductManagementPage() {
-  const { t } = useI18n();
+  const { language, t } = useLocale();
   const [categories, setCategories] = useState([]);
   const [q, setQ] = useState('');
   const [searchInput, setSearchInput] = useState('');
@@ -76,12 +76,11 @@ export default function ProductManagementPage() {
       .then((res) => setResult({ key: fetchKey, ...res }))
       .catch((err) => {
         if (err.name === 'AbortError') return;
-        toast.error(err.message || t('catalog.loadError'));
-        setResult({ key: fetchKey, data: [], page, limit: 15, total: 0 });
+        setResult({ key: fetchKey, failed: true });
       });
 
     return () => controller.abort();
-  }, [fetchKey, q, page, t]);
+  }, [fetchKey, q, page]);
 
   const loading = result?.key !== fetchKey;
 
@@ -102,7 +101,7 @@ export default function ProductManagementPage() {
       setFormError(null);
       setModalOpen(true);
     } catch (err) {
-      toast.error(err.message || t('manageProducts.errLoadDetail'));
+      toast.error((language === 'vi' && err.message) || t('manage.detailsError'));
     }
   }
 
@@ -110,10 +109,10 @@ export default function ProductManagementPage() {
     if (product.status === 'INACTIVE') return;
     try {
       await api(`/products/${product.productId}/deactivate`, { method: 'PATCH' });
-      toast.success(t('manageProducts.deactivated', { name: product.name }));
+      toast.success(t('manage.hidden', { name: product.name }));
       setReloadKey((k) => k + 1);
     } catch (err) {
-      toast.error(err.message || t('manageProducts.errDeactivate'));
+      toast.error((language === 'vi' && err.message) || t('manage.hideError'));
     }
   }
 
@@ -127,9 +126,9 @@ export default function ProductManagementPage() {
       fd.append('image', file);
       const { url } = await api('/products/upload-image', { method: 'POST', body: fd });
       setForm((f) => ({ ...f, images: [...f.images, url] }));
-      toast.success(t('manageProducts.uploaded'));
+      toast.success(t('manage.uploaded'));
     } catch (err) {
-      toast.error(err.message || t('manageProducts.errUpload'));
+      toast.error((language === 'vi' && err.message) || t('manage.uploadError'));
     } finally {
       setUploading(false);
     }
@@ -164,19 +163,19 @@ export default function ProductManagementPage() {
     if (saving) return;
 
     const nextErr = {};
-    if (form.name.trim().length < 3) nextErr.name = t('manageProducts.errName');
-    if (!form.categoryId) nextErr.categoryId = t('manageProducts.errCategory');
-    if (!Number(form.basePrice) || Number(form.basePrice) <= 0) nextErr.basePrice = t('manageProducts.errBasePrice');
+    if (form.name.trim().length < 3) nextErr.name = t('manage.nameError');
+    if (!form.categoryId) nextErr.categoryId = t('manage.categoryError');
+    if (!Number(form.basePrice) || Number(form.basePrice) <= 0) nextErr.basePrice = t('manage.priceError');
 
     const seen = new Set();
     for (const v of form.variants) {
       if (!v.size.trim() || !v.color.trim() || Number(v.price) <= 0 || Number(v.initialStock) < 0) {
-        nextErr.variants = t('manageProducts.errVariantInvalid');
+        nextErr.variants = t('manage.variantError');
         break;
       }
       const key = `${v.size.trim().toLowerCase()}|${v.color.trim().toLowerCase()}`;
       if (seen.has(key)) {
-        nextErr.variants = t('manageProducts.errVariantDup', { size: v.size, color: v.color });
+        nextErr.variants = t('manage.duplicateVariant', { size: v.size, color: v.color });
         break;
       }
       seen.add(key);
@@ -205,16 +204,23 @@ export default function ProductManagementPage() {
     try {
       if (editingId) {
         await api(`/products/${editingId}`, { method: 'PUT', body });
-        toast.success(t('manageProducts.updated'));
+        toast.success(t('manage.updated'));
       } else {
         await api('/products', { method: 'POST', body });
-        toast.success(t('manageProducts.created'));
+        toast.success(t('manage.created'));
       }
       setModalOpen(false);
       setReloadKey((k) => k + 1);
     } catch (err) {
-      if (err.status === 400) setErrors(fieldErrorsFrom(err));
-      setFormError(err.message || t('manageProducts.errSave'));
+      if (err.status === 400) {
+        const fields = fieldErrorsFrom(err);
+        setErrors(
+          language === 'vi'
+            ? fields
+            : Object.fromEntries(Object.keys(fields).map((field) => [field, t('manage.invalidField')])),
+        );
+      }
+      setFormError((language === 'vi' && err.message) || t('manage.saveError'));
     } finally {
       setSaving(false);
     }
@@ -235,36 +241,38 @@ export default function ProductManagementPage() {
             type="search"
             className="input"
             style={{ height: 38 }}
-            placeholder={t('manageProducts.searchPlaceholder')}
-            aria-label={t('manageProducts.searchAria')}
+            placeholder={t('manage.searchHint')}
+            aria-label={t('store.search')}
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
           />
           <button type="submit" className="btn btn--secondary btn--sm" style={{ height: 38 }}>
-            <Icon name="search" size={15} /> {t('common.search')}
+            <Icon name="search" size={15} /> {t('manage.search')}
           </button>
         </form>
         <button type="button" className="btn btn--sm" style={{ height: 38 }} onClick={openCreate}>
-          {t('manageProducts.addProduct')}
+          + {t('manage.add')}
         </button>
       </div>
 
       <div className="panel table-wrap">
         {loading ? (
           <div style={{ padding: 32, textAlign: 'center' }} className="muted">
-            {t('manageProducts.loading')}
+            {t('manage.loading')}
           </div>
+        ) : result?.failed ? (
+          <div className="form-error" role="alert">{t('catalog.loadError')}</div>
         ) : result?.data?.length ? (
           <table className="data-table">
             <thead>
               <tr>
-                <th>ID</th>
-                <th>{t('manageProducts.colProduct')}</th>
-                <th>{t('manageProducts.colCategory')}</th>
-                <th>{t('manageProducts.colBasePrice')}</th>
-                <th>{t('manageProducts.colStatus')}</th>
-                <th>{t('manageProducts.colStock')}</th>
-                <th style={{ textAlign: 'right' }}>{t('manageProducts.colActions')}</th>
+                <th>{t('manage.id')}</th>
+                <th>{t('ops.products')}</th>
+                <th>{t('catalog.categories')}</th>
+                <th>{t('manage.price')}</th>
+                <th>{t('manage.status')}</th>
+                <th>{t('ops.inventory')}</th>
+                <th style={{ textAlign: 'right' }}>{t('manage.actions')}</th>
               </tr>
             </thead>
             <tbody>
@@ -275,13 +283,11 @@ export default function ProductManagementPage() {
                   <td>{p.categoryName}</td>
                   <td>{formatVND(p.basePrice)}</td>
                   <td>
-                    <Badge status={p.status}>
-                      {p.status === 'ACTIVE' ? t('manageProducts.active') : t('manageProducts.inactive')}
-                    </Badge>
+                    <Badge status={p.status}>{t(p.status === 'ACTIVE' ? 'manage.active' : 'manage.inactive')}</Badge>
                   </td>
                   <td>
                     <Badge status={p.inStock ? 'IN_STOCK' : 'OUT_OF_STOCK'}>
-                      {p.inStock ? t('common.inStock') : t('common.outOfStock')}
+                      {t(p.inStock ? 'manage.inStock' : 'product.outOfStock')}
                     </Badge>
                   </td>
                   <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
@@ -291,7 +297,7 @@ export default function ProductManagementPage() {
                       style={{ marginRight: 8 }}
                       onClick={() => openEdit(p.productId)}
                     >
-                      {t('manageProducts.edit')}
+                      {t('manage.edit')}
                     </button>
                     {p.status === 'ACTIVE' && (
                       <button
@@ -300,7 +306,7 @@ export default function ProductManagementPage() {
                         style={{ color: 'var(--color-danger)', borderColor: 'var(--color-danger)' }}
                         onClick={() => onDeactivate(p)}
                       >
-                        {t('manageProducts.hide')}
+                        {t('manage.hide')}
                       </button>
                     )}
                   </td>
@@ -309,24 +315,24 @@ export default function ProductManagementPage() {
             </tbody>
           </table>
         ) : (
-          <EmptyState title={t('manageProducts.emptyTitle')} description={t('manageProducts.emptyDesc')} />
+          <EmptyState title={t('manage.empty')} description={t('manage.emptyHint')} />
         )}
       </div>
 
-      {result && (
+      {result && !result.failed && (
         <Pagination page={result.page} limit={result.limit} total={result.total} onPageChange={setPage} />
       )}
 
       {modalOpen && (
         <Modal
-          title={editingId ? t('manageProducts.editTitle', { id: editingId }) : t('manageProducts.createTitle')}
+          title={editingId ? t('manage.editTitle', { id: editingId }) : t('manage.createTitle')}
           wide
           onClose={() => !saving && setModalOpen(false)}
         >
           <form noValidate onSubmit={onSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
             <div style={{ display: 'grid', gridTemplateColumns: '1.4fr 1fr', gap: 14 }}>
               <TextField
-                label={t('manageProducts.nameLabel')}
+                label={t('manage.name')}
                 required
                 value={form.name}
                 onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
@@ -334,7 +340,7 @@ export default function ProductManagementPage() {
               />
               <div className="field">
                 <label className="field__label" htmlFor="prod-cat">
-                  {t('manageProducts.categoryLabel')} <span className="field__req">*</span>
+                  {t('catalog.categories')} <span className="field__req">*</span>
                 </label>
                 <select
                   id="prod-cat"
@@ -354,7 +360,7 @@ export default function ProductManagementPage() {
 
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
               <TextField
-                label={t('manageProducts.basePriceLabel')}
+                label={t('manage.priceVnd')}
                 type="number"
                 min={1}
                 required
@@ -364,7 +370,7 @@ export default function ProductManagementPage() {
               />
               <div className="field">
                 <label className="field__label" htmlFor="prod-status">
-                  {t('manageProducts.statusLabel')}
+                  {t('manage.status')}
                 </label>
                 <select
                   id="prod-status"
@@ -372,21 +378,21 @@ export default function ProductManagementPage() {
                   value={form.status}
                   onChange={(e) => setForm((f) => ({ ...f, status: e.target.value }))}
                 >
-                  <option value="ACTIVE">{t('manageProducts.statusActiveOpt')}</option>
-                  <option value="INACTIVE">{t('manageProducts.statusInactiveOpt')}</option>
+                  <option value="ACTIVE">{t('manage.active')}</option>
+                  <option value="INACTIVE">{t('manage.inactive')}</option>
                 </select>
               </div>
             </div>
 
             <TextField
-              label={t('manageProducts.descLabel')}
+              label={t('manage.description')}
               multiline
               value={form.description}
               onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
             />
 
             <div className="field">
-              <span className="field__label">{t('manageProducts.imagesLabel')}</span>
+              <span className="field__label">{t('manage.images')}</span>
               <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
                 {form.images.map((url, idx) => (
                   <div key={url} style={{ position: 'relative', width: 64, height: 80 }}>
@@ -398,7 +404,7 @@ export default function ProductManagementPage() {
                     <button
                       type="button"
                       className="icon-btn"
-                      aria-label={t('manageProducts.removeImage')}
+                      aria-label={t('manage.removeImage')}
                       style={{
                         position: 'absolute',
                         top: -6,
@@ -415,8 +421,7 @@ export default function ProductManagementPage() {
                   </div>
                 ))}
                 <label className="btn btn--secondary btn--sm" style={{ cursor: 'pointer' }}>
-                  <Icon name="upload" size={14} />{' '}
-                  {uploading ? t('manageProducts.uploading') : t('manageProducts.uploadImage')}
+                  <Icon name="upload" size={14} /> {t(uploading ? 'manage.uploading' : 'manage.upload')}
                   <input
                     type="file"
                     accept=".jpg,.jpeg,.png,.webp"
@@ -431,10 +436,10 @@ export default function ProductManagementPage() {
             <div className="field">
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <span className="field__label">
-                  {t('manageProducts.variantsLabel')} <span className="field__req">*</span>
+                  {t('manage.variants')} <span className="field__req">*</span>
                 </span>
                 <button type="button" className="btn btn--secondary btn--sm" onClick={addVariantRow}>
-                  {t('manageProducts.addVariant')}
+                  + {t('manage.addVariant')}
                 </button>
               </div>
               {form.variants.map((v, idx) => (
@@ -442,8 +447,8 @@ export default function ProductManagementPage() {
                   <input
                     className="input"
                     style={{ height: 36 }}
-                    placeholder={t('manageProducts.sizePlaceholder')}
-                    aria-label={`${t('manageProducts.sizePlaceholder')} #${idx + 1}`}
+                    placeholder={t('manage.variantSize')}
+                    aria-label={t('manage.variantField', { field: t('catalog.size'), index: idx + 1 })}
                     value={v.size}
                     readOnly={v.existing}
                     disabled={v.existing}
@@ -452,8 +457,8 @@ export default function ProductManagementPage() {
                   <input
                     className="input"
                     style={{ height: 36 }}
-                    placeholder={t('manageProducts.colorPlaceholder')}
-                    aria-label={`${t('manageProducts.colorPlaceholder')} #${idx + 1}`}
+                    placeholder={t('catalog.color')}
+                    aria-label={t('manage.variantField', { field: t('catalog.color'), index: idx + 1 })}
                     value={v.color}
                     readOnly={v.existing}
                     disabled={v.existing}
@@ -464,8 +469,8 @@ export default function ProductManagementPage() {
                     min={1}
                     className="input"
                     style={{ height: 36 }}
-                    placeholder={t('manageProducts.pricePlaceholder')}
-                    aria-label={`${t('manageProducts.pricePlaceholder')} #${idx + 1}`}
+                    placeholder={t('manage.variantPrice')}
+                    aria-label={t('manage.variantField', { field: t('manage.variantPrice'), index: idx + 1 })}
                     value={v.price}
                     onChange={(e) => updateVariant(idx, 'price', e.target.value)}
                   />
@@ -474,9 +479,9 @@ export default function ProductManagementPage() {
                     min={0}
                     className="input"
                     style={{ height: 36 }}
-                    placeholder={t('manageProducts.stockPlaceholder')}
-                    aria-label={`${t('manageProducts.stockPlaceholder')} #${idx + 1}`}
-                    title={v.existing ? t('manageProducts.existingStockTitle') : t('manageProducts.initialStockTitle')}
+                    placeholder={t('manage.initialStock')}
+                    aria-label={t('manage.variantField', { field: t('manage.initialStock'), index: idx + 1 })}
+                    title={t(v.existing ? 'manage.stockHint' : 'manage.initialStock')}
                     value={v.initialStock}
                     readOnly={v.existing}
                     disabled={v.existing}
@@ -486,7 +491,7 @@ export default function ProductManagementPage() {
                     <button
                       type="button"
                       className="icon-btn"
-                      aria-label={t('manageProducts.removeRow')}
+                      aria-label={t('manage.removeVariant')}
                       disabled={form.variants.length <= 1}
                       onClick={() => removeVariantRow(idx)}
                     >
@@ -513,14 +518,10 @@ export default function ProductManagementPage() {
                 disabled={saving}
                 onClick={() => setModalOpen(false)}
               >
-                {t('common.cancel')}
+                {t('account.cancel')}
               </button>
               <button type="submit" className="btn" disabled={saving}>
-                {saving
-                  ? t('common.saving')
-                  : editingId
-                    ? t('manageProducts.saveChanges')
-                    : t('manageProducts.createSubmit')}
+                {t(saving ? 'manage.saving' : editingId ? 'manage.save' : 'manage.create')}
               </button>
             </div>
           </form>

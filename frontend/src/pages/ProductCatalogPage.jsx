@@ -4,7 +4,7 @@ import { api } from '../api/client.js';
 import ProductCard, { ProductCardSkeleton } from '../components/ProductCard.jsx';
 import EmptyState from '../components/ui/EmptyState.jsx';
 import Pagination from '../components/ui/Pagination.jsx';
-import { useI18n } from '../i18n/I18nContext.jsx';
+import { useLocale } from '../locales/CatalogLocale.jsx';
 import './pages.css';
 import './catalog.css';
 
@@ -12,11 +12,11 @@ const SIZES = ['S', 'M', 'L', 'XL', '30', '32'];
 const COLORS = ['Trắng', 'Đen', 'Xám', 'Be', 'Xanh đậm', 'Xanh nhạt', 'Xanh navy', 'Nâu'];
 
 export default function ProductCatalogPage() {
-  const { t } = useI18n();
+  const { t } = useLocale();
   const [params, setParams] = useSearchParams();
   const [categories, setCategories] = useState([]);
   const [result, setResult] = useState(null);
-  const [error, setError] = useState(null);
+  const [error, setError] = useState(false);
   const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
 
   const q = params.get('q') ?? '';
@@ -28,7 +28,7 @@ export default function ProductCatalogPage() {
   const page = Math.max(1, Number(params.get('page') ?? 1) || 1);
 
   const [priceDraft, setPriceDraft] = useState({ min: minPrice, max: maxPrice });
-  const [priceError, setPriceError] = useState(null);
+  const [priceError, setPriceError] = useState(false);
 
   useEffect(() => {
     api('/categories')
@@ -52,17 +52,17 @@ export default function ProductCatalogPage() {
 
     api(`/products?${qs}`, { signal: controller.signal })
       .then((res) => {
-        setError(null);
+        setError(false);
         setResult({ key: queryKey, ...res });
       })
       .catch((err) => {
         if (err.name === 'AbortError') return;
-        setError(err.message || t('catalog.loadError'));
+        setError(true);
         setResult({ key: queryKey, data: [], total: 0, page, limit: 12 });
       });
 
     return () => controller.abort();
-  }, [queryKey, q, categoryId, size, color, minPrice, maxPrice, page, t]);
+  }, [queryKey, q, categoryId, size, color, minPrice, maxPrice, page]);
 
   const loading = result?.key !== queryKey;
 
@@ -81,16 +81,16 @@ export default function ProductCatalogPage() {
     const min = priceDraft.min.trim();
     const max = priceDraft.max.trim();
     if (min && max && Number(min) > Number(max)) {
-      setPriceError(t('catalog.priceInvalid'));
+      setPriceError(true);
       return;
     }
-    setPriceError(null);
+    setPriceError(false);
     updateParam({ minPrice: min, maxPrice: max });
   }
 
   function clearAll() {
     setPriceDraft({ min: '', max: '' });
-    setPriceError(null);
+    setPriceError(false);
     setParams(new URLSearchParams());
   }
 
@@ -100,15 +100,15 @@ export default function ProductCatalogPage() {
     <div className="container">
       <div className="catalog-head">
         <div>
-          <div className="eyebrow">{t('catalog.eyebrow')}</div>
-          <h1 className="page-title">{q ? t('catalog.resultsFor', { q }) : t('catalog.allProducts')}</h1>
+          <div className="eyebrow">{t('catalog.shop')}</div>
+          <h1 className="page-title">{q ? t('catalog.results', { query: q }) : t('catalog.allProducts')}</h1>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          {!loading && (
-            <span className="muted" aria-live="polite">
-              {t('catalog.productCount', { count: result?.total ?? 0 })}
-            </span>
-          )}
+          <span className="muted" aria-live="polite">
+            {!loading && !error && (result?.total === 1
+              ? t('catalog.oneProduct')
+              : t('catalog.count', { count: result?.total ?? 0 }))}
+          </span>
           <button
             type="button"
             className="btn btn--secondary btn--sm catalog-mobile-filter"
@@ -116,7 +116,7 @@ export default function ProductCatalogPage() {
             aria-controls="catalog-filters"
             onClick={() => setMobileFilterOpen((o) => !o)}
           >
-            {mobileFilterOpen ? t('catalog.hideFilter') : t('catalog.filter')}
+            {t(mobileFilterOpen ? 'catalog.hideFilters' : 'catalog.filters')}
           </button>
         </div>
       </div>
@@ -124,12 +124,12 @@ export default function ProductCatalogPage() {
       <div className="catalog-layout">
         <aside
           id="catalog-filters"
-          aria-label={t('catalog.filter')}
+          aria-label={t('catalog.filters')}
           className={`catalog-sidebar${mobileFilterOpen ? ' catalog-sidebar--open' : ''}`}
         >
           <div className="panel filter-box">
             <div>
-              <div className="filter-group__title">{t('catalog.category')}</div>
+              <div className="filter-group__title">{t('catalog.categories')}</div>
               <div className="pill-group">
                 <button
                   type="button"
@@ -181,22 +181,22 @@ export default function ProductCatalogPage() {
                     className={`pill${color === c ? ' pill--active' : ''}`}
                     onClick={() => updateParam({ color: color === c ? '' : c })}
                   >
-                    {c}
+                    {t(`color.${c}`)}
                   </button>
                 ))}
               </div>
             </div>
 
             <form onSubmit={applyPrice}>
-              <div className="filter-group__title">{t('catalog.priceRange')}</div>
+              <div className="filter-group__title">{t('catalog.price')}</div>
               <div className="price-row">
                 <input
                   type="number"
                   min={0}
                   className="input"
                   style={{ height: 36, padding: '0 10px' }}
-                  placeholder={t('catalog.priceFrom')}
-                  aria-label={t('catalog.priceFromAria')}
+                  placeholder={t('catalog.from')}
+                  aria-label={t('catalog.minPrice')}
                   value={priceDraft.min}
                   onChange={(e) => setPriceDraft((p) => ({ ...p, min: e.target.value }))}
                 />
@@ -205,15 +205,15 @@ export default function ProductCatalogPage() {
                   min={0}
                   className="input"
                   style={{ height: 36, padding: '0 10px' }}
-                  placeholder={t('catalog.priceTo')}
-                  aria-label={t('catalog.priceToAria')}
+                  placeholder={t('catalog.to')}
+                  aria-label={t('catalog.maxPrice')}
                   value={priceDraft.max}
                   onChange={(e) => setPriceDraft((p) => ({ ...p, max: e.target.value }))}
                 />
               </div>
               {priceError && (
                 <div className="hint hint--error" role="alert" style={{ marginTop: 6 }}>
-                  {priceError}
+                  {t('catalog.invalidPrice')}
                 </div>
               )}
               <button type="submit" className="btn btn--secondary btn--sm btn--block" style={{ marginTop: 10 }}>
@@ -223,31 +223,16 @@ export default function ProductCatalogPage() {
 
             {hasFilters && (
               <button type="button" className="btn btn--secondary btn--sm btn--block" onClick={clearAll}>
-                {t('catalog.clearAllFilters')}
+                {t('catalog.clearAll')}
               </button>
             )}
           </div>
         </aside>
 
-      <div>
-          <h2
-            style={{
-              position: 'absolute',
-              width: 1,
-              height: 1,
-              padding: 0,
-              margin: -1,
-              overflow: 'hidden',
-              clip: 'rect(0, 0, 0, 0)',
-              whiteSpace: 'nowrap',
-              border: 0,
-            }}
-          >
-            {t('catalog.allProducts')}
-          </h2>
+        <div>
           {error && (
             <div className="form-error" role="alert" style={{ marginBottom: 16 }}>
-              {error}
+              {t('catalog.loadError')}
             </div>
           )}
           {loading ? (
@@ -258,6 +243,7 @@ export default function ProductCatalogPage() {
             </div>
           ) : result?.data?.length ? (
             <>
+              <h2 className="sr-only">{t('catalog.productList')}</h2>
               <div className="product-grid">
                 {result.data.map((p) => (
                   <ProductCard key={p.productId} product={p} />
@@ -272,12 +258,12 @@ export default function ProductCatalogPage() {
             </>
           ) : (
             <EmptyState
-              title={t('catalog.emptyTitle')}
-              description={t('catalog.emptyDesc')}
+              title={t('catalog.empty')}
+              description={t('catalog.emptyHint')}
               action={
                 hasFilters && (
                   <button type="button" className="btn btn--secondary" onClick={clearAll}>
-                    {t('catalog.clearFilters')}
+                    {t('catalog.clear')}
                   </button>
                 )
               }

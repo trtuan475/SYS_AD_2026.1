@@ -9,7 +9,7 @@ import ProductReviewList from '../components/ProductReviewList.jsx';
 import RecommendationSection from '../components/RecommendationSection.jsx';
 import Badge from '../components/ui/Badge.jsx';
 import Modal from '../components/ui/Modal.jsx';
-import { useI18n } from '../i18n/I18nContext.jsx';
+import { useLocale } from '../locales/CatalogLocale.jsx';
 import { formatVND } from '../utils/format.js';
 import './pages.css';
 import './catalog.css';
@@ -17,7 +17,7 @@ import './catalog.css';
 const COLOR_TEST_IDS = { trắng: 'white', đen: 'black', xám: 'gray', be: 'beige' };
 
 export default function ProductPage() {
-  const { t } = useI18n();
+  const { language, t } = useLocale();
   const { id } = useParams();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
@@ -46,17 +46,18 @@ export default function ProductPage() {
       })
       .catch((err) => {
         if (err.name === 'AbortError') return;
-        setState({ id, product: null, error: err.status === 404 ? 'NOT_FOUND' : err.message });
+        setState({ id, product: null, error: err.status === 404 ? 'NOT_FOUND' : 'LOAD_FAILED' });
       });
     return () => controller.abort();
   }, [id]);
 
   if (state.id !== id) return <LoadingScreen label={t('product.loading')} />;
-  if (state.error === 'NOT_FOUND' || !state.product) {
+  if (!state.product) {
+    const notFound = state.error === 'NOT_FOUND';
     return (
       <div className="page-center">
-        <div className="eyebrow">{t('product.notFoundEyebrow')}</div>
-        <h1 className="page-title">{t('product.notFoundTitle')}</h1>
+        {notFound && <div className="eyebrow">{t('product.notFoundCode')}</div>}
+        <h1 className="page-title">{t(notFound ? 'product.notFound' : 'product.loadError')}</h1>
         <Link to="/products" className="btn">
           {t('product.backToShop')}
         </Link>
@@ -98,9 +99,10 @@ export default function ProductPage() {
         method: 'POST',
         body: { variantId: selectedVariant.variantId, quantity },
       });
-      toast.success(t('product.addedToCart'));
+      toast.success(t('product.added'));
     } catch (err) {
-      toast.error(err.message || t('product.addToCartError'));
+      const message = err.code === 'OUT_OF_STOCK' ? t('product.stockError') : t('product.addFailed');
+      toast.error((language === 'vi' && err.message) || message);
     } finally {
       setAdding(false);
     }
@@ -110,7 +112,7 @@ export default function ProductPage() {
 
   return (
     <div className="container">
-      <nav className="crumbs" aria-label="Breadcrumb">
+      <nav className="crumbs" aria-label={t('product.breadcrumb')}>
         <Link to="/">{t('product.home')}</Link>
         <span aria-hidden="true">/</span>
         <Link to={`/products?categoryId=${product.categoryId}`}>{product.categoryName}</Link>
@@ -140,7 +142,7 @@ export default function ProductPage() {
                   className={`pdp-thumb${idx === activeImg ? ' pdp-thumb--active' : ''}`}
                   onClick={() => setActiveImg(idx)}
                 >
-                  <img src={src} alt={`${product.name} ${idx + 1}`} />
+                  <img src={src} alt="" />
                 </button>
               ))}
             </div>
@@ -151,7 +153,7 @@ export default function ProductPage() {
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8 }}>
             <span className="eyebrow">{product.categoryName}</span>
             <Badge status={maxQty > 0 ? 'IN_STOCK' : 'OUT_OF_STOCK'}>
-              {maxQty > 0 ? t('product.inStockCount', { count: maxQty }) : t('common.outOfStock')}
+              {maxQty > 0 ? t('product.stock', { count: maxQty }) : t('product.outOfStock')}
             </Badge>
           </div>
           <h1 className="page-title" style={{ fontSize: 38 }}>
@@ -166,7 +168,7 @@ export default function ProductPage() {
           )}
 
           <div className="pdp-section">
-            <div className="filter-group__title">{t('product.colorLabel', { value: selectedColor })}</div>
+            <div className="filter-group__title">{t('product.color', { color: selectedColor && t(`color.${selectedColor}`, undefined, selectedColor) })}</div>
             <div className="pill-group">
               {colors.map((c) => {
                 const slug = COLOR_TEST_IDS[c.toLowerCase()];
@@ -179,7 +181,7 @@ export default function ProductPage() {
                     className={`pill${selectedColor === c ? ' pill--active' : ''}`}
                     onClick={() => onSelectColor(c)}
                   >
-                    {c}
+                    {t(`color.${c}`, undefined, c)}
                   </button>
                 );
               })}
@@ -189,7 +191,7 @@ export default function ProductPage() {
           <div className="pdp-section">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
               <div className="filter-group__title" style={{ margin: 0 }}>
-                {t('product.sizeLabel', { value: selectedSize })}
+                {t('product.size', { size: selectedSize })}
               </div>
               <button
                 type="button"
@@ -225,7 +227,7 @@ export default function ProductPage() {
             <div className="pdp-qty">
               <button
                 type="button"
-                aria-label={t('product.decreaseQty')}
+                aria-label={t('product.decrease')}
                 disabled={quantity <= 1 || maxQty === 0}
                 onClick={() => setQuantity((q) => Math.max(1, q - 1))}
               >
@@ -234,7 +236,7 @@ export default function ProductPage() {
               <span aria-live="polite">{maxQty === 0 ? 0 : quantity}</span>
               <button
                 type="button"
-                aria-label={t('product.increaseQty')}
+                aria-label={t('product.increase')}
                 disabled={quantity >= maxQty || maxQty === 0}
                 onClick={() => setQuantity((q) => Math.min(maxQty, q + 1))}
               >
@@ -251,7 +253,7 @@ export default function ProductPage() {
               disabled={maxQty === 0 || adding}
               onClick={onAddToCart}
             >
-              <Icon name="bag" size={17} /> {adding ? t('product.adding') : t('product.addToCart')}
+              <Icon name="bag" size={17} /> {t(adding ? 'product.adding' : 'product.add')}
             </button>
             <button
               type="button"
@@ -259,17 +261,17 @@ export default function ProductPage() {
               aria-expanded={showTryOn}
               onClick={() => setShowTryOn((v) => !v)}
             >
-              <Icon name="hanger" size={17} /> {showTryOn ? t('product.hideTryOn') : t('product.tryOn')}
+              <Icon name="hanger" size={17} /> {t(showTryOn ? 'product.hideTryOn' : 'product.virtualTryOn')}
             </button>
           </div>
 
           {showTryOn && (
             <div className="panel" style={{ padding: 18, marginTop: 20 }}>
               <div className="eyebrow" style={{ marginBottom: 6 }}>
-                U10 · Visual Try-On
+                {t('product.tryOnTitle')}
               </div>
               <p className="muted" style={{ margin: 0, fontSize: 13 }}>
-                {t('product.tryOnPlaceholder')}
+                {t('product.tryOnPlaceholder', { panel: 'VisualTryOnPanel', owner: 'Phan Hoàng Quân' })}
               </p>
             </div>
           )}
@@ -284,9 +286,9 @@ export default function ProductPage() {
           <table className="data-table">
             <thead>
               <tr>
-                <th>Size</th>
-                <th>{t('product.heightCm')}</th>
-                <th>{t('product.weightKg')}</th>
+                <th>{t('product.sizeColumn')}</th>
+                <th>{t('product.height')}</th>
+                <th>{t('product.weight')}</th>
               </tr>
             </thead>
             <tbody>

@@ -145,19 +145,19 @@ export default function CheckoutPage() {
             <div className="form-grid">
               <label className="field field--wide">
                 <span className="field__label">Tên người nhận <i>*</i></span>
-                <input className="input" autoComplete="name" maxLength={120} value={form.recipientName}
+                <input className="input" autoComplete="name" data-testid="checkout-recipientName" maxLength={120} value={form.recipientName}
                   aria-invalid={Boolean(errors.recipientName)} onChange={(e) => update('recipientName', e.target.value)} />
                 {errors.recipientName && <small className="hint hint--error">{errors.recipientName}</small>}
               </label>
               <label className="field field--wide">
                 <span className="field__label">Số điện thoại <i>*</i></span>
-                <input className="input" type="tel" autoComplete="tel" maxLength={20} value={form.contactPhone}
+                <input className="input" type="tel" autoComplete="tel" data-testid="checkout-contactPhone" maxLength={20} value={form.contactPhone}
                   aria-invalid={Boolean(errors.contactPhone)} onChange={(e) => update('contactPhone', e.target.value)} />
                 {errors.contactPhone && <small className="hint hint--error">{errors.contactPhone}</small>}
               </label>
               <label className="field field--wide">
                 <span className="field__label">Địa chỉ giao hàng <i>*</i></span>
-                <textarea className="input" rows={3} maxLength={500} autoComplete="street-address" value={form.shippingAddress}
+                <textarea className="input" rows={3} maxLength={500} autoComplete="street-address" data-testid="checkout-shippingAddress" value={form.shippingAddress}
                   aria-invalid={Boolean(errors.shippingAddress)} onChange={(e) => update('shippingAddress', e.target.value)} />
                 {errors.shippingAddress && <small className="hint hint--error">{errors.shippingAddress}</small>}
               </label>
@@ -173,7 +173,7 @@ export default function CheckoutPage() {
             <div className="section-heading"><span className="step-number">02</span><div><h2>Mã ưu đãi</h2><p className="muted">Mã sẽ được máy chủ kiểm tra khi tạo đơn hàng.</p></div></div>
             <label className="field">
               <span className="field__label">Mã giảm giá</span>
-              <input className="input" maxLength={20} value={form.promotionCode} placeholder="Nhập mã ưu đãi"
+              <input className="input" maxLength={20} data-testid="checkout-promotion-code" value={form.promotionCode} placeholder="Nhập mã ưu đãi"
                 aria-invalid={Boolean(errors.promotionCode)} onChange={(e) => update('promotionCode', e.target.value.toUpperCase())} />
               {errors.promotionCode && <small className="hint hint--error">{errors.promotionCode}</small>}
             </label>
@@ -183,7 +183,7 @@ export default function CheckoutPage() {
             <div className="section-heading"><span className="step-number">03</span><div><h2>Phương thức thanh toán</h2><p className="muted">Bạn sẽ được chuyển đến cổng thanh toán để hoàn tất giao dịch.</p></div></div>
             <div className="payment-options">
               <label className={`payment-option${form.paymentMethod === 'VNPAY' ? ' payment-option--active' : ''}`}>
-                <input type="radio" name="paymentMethod" value="VNPAY" checked={form.paymentMethod === 'VNPAY'}
+                <input type="radio" name="paymentMethod" value="VNPAY" aria-label="VNPay" checked={form.paymentMethod === 'VNPAY'}
                   onChange={(e) => update('paymentMethod', e.target.value)} />
                 <span className="payment-mark payment-mark--vnpay">V</span>
                 <span><strong>VNPay</strong><small>Thẻ ATM, Internet Banking, QR</small></span>
@@ -215,7 +215,7 @@ export default function CheckoutPage() {
           <div className="summary-row"><span>Vận chuyển</span><strong>{shippingFee ? formatVND(shippingFee) : 'Miễn phí'}</strong></div>
           <div className="summary-total"><span>Tổng thanh toán tạm tính</span><strong>{formatVND(estimatedTotal)}</strong></div>
           <p className="hint">Máy chủ sẽ tính lại giá, ưu đãi và tồn kho trước khi tạo đơn.</p>
-          <button type="submit" className="btn btn--block" disabled={!canCheckout || submitting}>
+          <button type="submit" className="btn btn--block" data-testid="checkout-place-order" disabled={!canCheckout || submitting}>
             {submitting ? 'Đang tạo đơn hàng…' : 'Đặt hàng & thanh toán'} <Icon name="right" size={16} />
           </button>
           <div className="secure-note"><Icon name="check" size={15} /> Giao dịch được xác minh bởi cổng thanh toán</div>

@@ -63,12 +63,18 @@ def search_products(
 ) -> tuple[list[dict], int]:
     where: list[str] = []
     params: list[object] = []
+    order_by = "p.product_id DESC"
+    ranking_params: tuple[str, ...] = ()
 
     if not include_inactive:
         where.append("p.status = 'ACTIVE'")
     if q:
-        where.append("MATCH(p.name, p.description) AGAINST(%s IN NATURAL LANGUAGE MODE)")
-        params.append(q)
+        exact_name = "p.name = %s"
+        relevance = "MATCH(p.name, p.description) AGAINST(%s IN NATURAL LANGUAGE MODE)"
+        where.append(f"({exact_name} OR {relevance})")
+        params.extend((q, q))
+        order_by = f"({exact_name}) DESC, {relevance} DESC, p.product_id DESC"
+        ranking_params = (q, q)
     if category_id is not None:
         where.append("p.category_id = %s")
         params.append(category_id)
@@ -90,18 +96,6 @@ def search_products(
 
     where_sql = f"WHERE {' AND '.join(where)}" if where else ""
 
-    select_extra = ""
-    select_params: list[object] = []
-    order_sql = "ORDER BY p.product_id DESC"
-    if q:
-        escaped_q = q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
-        select_extra = (
-            ", (p.name LIKE %s) AS name_match, "
-            "MATCH(p.name, p.description) AGAINST(%s IN NATURAL LANGUAGE MODE) AS relevance "
-        )
-        select_params.extend([f"%{escaped_q}%", q])
-        order_sql = "ORDER BY name_match DESC, relevance DESC, p.product_id DESC"
-
     with conn.cursor() as cur:
         cur.execute(f"SELECT COUNT(*) AS total FROM product p {where_sql}", tuple(params))
         total = int(cur.fetchone()["total"])
@@ -114,14 +108,13 @@ def search_products(
             f"  SELECT 1 FROM product_variant pv "
             f"  JOIN inventory i ON i.variant_id = pv.variant_id "
             f"  WHERE pv.product_id = p.product_id AND (i.quantity - i.reserved_quantity) > 0"
-            f") AS in_stock"
-            f"{select_extra} "
+            f") AS in_stock "
             f"FROM product p "
             f"JOIN category c ON c.category_id = p.category_id "
             f"{where_sql} "
-            f"{order_sql} "
+            f"ORDER BY {order_by} "
             f"LIMIT %s OFFSET %s",
-            tuple([*select_params, *params, limit, offset]),
+            (*params, *ranking_params, limit, offset),
         )
         rows = cur.fetchall()
 

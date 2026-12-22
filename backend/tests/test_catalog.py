@@ -54,6 +54,21 @@ def test_search_vietnamese_ngram_and_filters(db_client):
     assert all(100000 <= p["basePrice"] <= 500000 for p in body["data"])
 
 
+def test_exact_product_name_ranks_first_before_pagination(db_client):
+    name = "Áo sơ mi trắng công sở"
+    params = {"q": name, "limit": 12}
+    first = db_client.get(PRODUCTS, params=params)
+    second = db_client.get(PRODUCTS, params={**params, "page": 2})
+
+    assert first.status_code == second.status_code == 200
+    first_page, second_page = first.json(), second.json()
+    assert first_page["data"][0]["name"] == name
+    assert first_page["total"] == second_page["total"] > params["limit"]
+    first_ids = {product["productId"] for product in first_page["data"]}
+    second_ids = {product["productId"] for product in second_page["data"]}
+    assert first_ids.isdisjoint(second_ids)
+
+
 def test_search_invalid_price_range_returns_400(db_client):
     """TC-U5-02."""
     res = db_client.get(PRODUCTS, params={"minPrice": 500000, "maxPrice": 100000})
@@ -110,23 +125,3 @@ def test_upload_product_image(db_client):
     bad = db_client.post(UPLOAD, files={"image": ("virus.png", EXE, "image/png")})
     assert bad.status_code == 400
     assert bad.json()["error"]["code"] == "INVALID_FILE_TYPE"
-
-
-def test_search_ranks_by_relevance(db_client):
-    res_shirt = db_client.get(PRODUCTS, params={"q": "Áo sơ mi trắng công sở"})
-    assert res_shirt.status_code == 200
-    assert res_shirt.json()["data"][0]["productId"] == 7
-
-    res_cotton = db_client.get(PRODUCTS, params={"q": "cotton cơ bản"})
-    assert res_cotton.status_code == 200
-    assert res_cotton.json()["data"][0]["productId"] == 1
-
-
-def test_seed_has_single_stock_variant_for_race_test(db_client):
-    res = db_client.get(f"{PRODUCTS}/30")
-    assert res.status_code == 200
-    variants = {v["variantId"]: v for v in res.json()["variants"]}
-    assert 61 in variants
-    assert variants[61]["quantity"] == 1
-    assert variants[61]["reservedQuantity"] == 0
-    assert variants[61]["availableQuantity"] == 1

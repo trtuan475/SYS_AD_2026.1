@@ -4,13 +4,13 @@ import { api } from '../../api/client.js';
 import Badge from '../../components/ui/Badge.jsx';
 import EmptyState from '../../components/ui/EmptyState.jsx';
 import Pagination from '../../components/ui/Pagination.jsx';
-import { useI18n } from '../../i18n/I18nContext.jsx';
+import { useLocale } from '../../locales/CatalogLocale.jsx';
 import '../catalog.css';
 
 const LOW_STOCK_THRESHOLD = 5;
 
 export default function InventoryManagementPage() {
-  const { t } = useI18n();
+  const { language, t } = useLocale();
   const [lowStockOnly, setLowStockOnly] = useState(false);
   const [page, setPage] = useState(1);
   const [reloadKey, setReloadKey] = useState(0);
@@ -38,24 +38,23 @@ export default function InventoryManagementPage() {
       })
       .catch((err) => {
         if (err.name === 'AbortError') return;
-        toast.error(err.message || t('manageInventory.errLoad'));
-        setResult({ key: fetchKey, data: [], page, limit: 20, total: 0 });
+        setResult({ key: fetchKey, failed: true, data: [] });
       });
 
     return () => controller.abort();
-  }, [fetchKey, lowStockOnly, page, t]);
+  }, [fetchKey, lowStockOnly, page]);
 
   const loading = result?.key !== fetchKey;
 
   async function onUpdateStock(item) {
     const raw = (drafts[item.variantId] ?? '').trim();
     if (raw === '') {
-      toast.error(t('manageInventory.errEmpty'));
+      toast.error(t('inventory.quantityRequired'));
       return;
     }
     const qty = Number(raw);
     if (!Number.isInteger(qty) || qty < 0) {
-      toast.error(t('manageInventory.errInvalid'));
+      toast.error(t('inventory.quantityInvalid'));
       return;
     }
     setSavingId(item.variantId);
@@ -70,20 +69,21 @@ export default function InventoryManagementPage() {
           : prev,
       );
       setDrafts((d) => ({ ...d, [item.variantId]: String(updated.quantity) }));
-      toast.success(t('manageInventory.updated', { id: item.variantId }));
+      toast.success(t('inventory.updated', { id: item.variantId }));
     } catch (err) {
-      toast.error(err.message || t('manageInventory.errUpdate'));
+      const errorKey = err.code === 'STOCK_BELOW_RESERVED'
+        ? 'inventory.belowReserved'
+        : err.code === 'NOT_FOUND' ? 'inventory.notFound' : 'inventory.updateError';
+      toast.error((language === 'vi' && err.message) || t(errorKey));
     } finally {
       setSavingId(null);
     }
   }
 
   function stockBadge(available) {
-    if (available <= 0) return <Badge status="OUT_OF_STOCK">{t('common.outOfStock')}</Badge>;
-    if (available <= LOW_STOCK_THRESHOLD) {
-      return <Badge status="LOW_STOCK">{t('manageInventory.lowStock', { count: available })}</Badge>;
-    }
-    return <Badge status="IN_STOCK">{t('manageInventory.availableCount', { count: available })}</Badge>;
+    if (available <= 0) return <Badge status="OUT_OF_STOCK">{t('product.outOfStock')}</Badge>;
+    if (available <= LOW_STOCK_THRESHOLD) return <Badge status="LOW_STOCK">{t('inventory.lowStock', { count: available })}</Badge>;
+    return <Badge status="IN_STOCK">{t('inventory.inStockCount', { count: available })}</Badge>;
   }
 
   return (
@@ -98,33 +98,35 @@ export default function InventoryManagementPage() {
               setLowStockOnly(e.target.checked);
             }}
           />
-          {t('manageInventory.lowStockFilter', { threshold: LOW_STOCK_THRESHOLD })}
+          {t('inventory.lowOnly', { threshold: LOW_STOCK_THRESHOLD })}
         </label>
         <button
           type="button"
           className="btn btn--secondary btn--sm"
           onClick={() => setReloadKey((k) => k + 1)}
         >
-          {t('common.refresh')}
+          {t('inventory.refresh')}
         </button>
       </div>
 
       <div className="panel table-wrap">
         {loading ? (
           <div style={{ padding: 32, textAlign: 'center' }} className="muted">
-            {t('manageInventory.loading')}
+            {t('inventory.loading')}
           </div>
+        ) : result?.failed ? (
+          <div className="form-error" role="alert">{t('inventory.loadError')}</div>
         ) : result?.data?.length ? (
           <table className="data-table">
             <thead>
               <tr>
-                <th>SKU</th>
-                <th>{t('manageInventory.colProduct')}</th>
-                <th>{t('manageInventory.colVariant')}</th>
-                <th>{t('manageInventory.colTotal')}</th>
-                <th>{t('manageInventory.colReserved')}</th>
-                <th>{t('manageInventory.colAvailable')}</th>
-                <th style={{ textAlign: 'right' }}>{t('manageInventory.colUpdate')}</th>
+                <th>{t('inventory.sku')}</th>
+                <th>{t('ops.products')}</th>
+                <th>{t('inventory.variant')}</th>
+                <th>{t('inventory.total')}</th>
+                <th>{t('inventory.reserved')}</th>
+                <th>{t('inventory.available')}</th>
+                <th style={{ textAlign: 'right' }}>{t('inventory.updateTotal')}</th>
               </tr>
             </thead>
             <tbody>
@@ -138,7 +140,7 @@ export default function InventoryManagementPage() {
                     <td className="muted">#{item.variantId}</td>
                     <td style={{ fontWeight: 500 }}>{item.productName}</td>
                     <td>
-                      {item.size} / {item.color}
+                      {item.size} / {t(`color.${item.color}`, undefined, item.color)}
                     </td>
                     <td>{item.quantity}</td>
                     <td className="muted">{item.reservedQuantity}</td>
@@ -148,7 +150,7 @@ export default function InventoryManagementPage() {
                         type="number"
                         min={item.reservedQuantity}
                         className="input"
-                        aria-label={t('manageInventory.stockAria', { id: item.variantId })}
+                        aria-label={t('inventory.stockForSku', { id: item.variantId })}
                         style={{ width: 88, height: 34, display: 'inline-block', marginRight: 8, padding: '0 8px' }}
                         value={draft}
                         onChange={(e) => setDrafts((d) => ({ ...d, [item.variantId]: e.target.value }))}
@@ -159,7 +161,7 @@ export default function InventoryManagementPage() {
                         disabled={!changed || busy}
                         onClick={() => onUpdateStock(item)}
                       >
-                        {busy ? '…' : t('common.save')}
+                        {t(busy ? 'manage.saving' : 'inventory.save')}
                       </button>
                     </td>
                   </tr>
@@ -168,11 +170,14 @@ export default function InventoryManagementPage() {
             </tbody>
           </table>
         ) : (
-          <EmptyState title={t('manageInventory.emptyTitle')} description={t('manageInventory.emptyDesc')} />
+          <EmptyState
+            title={t(lowStockOnly ? 'inventory.noLowStock' : 'inventory.empty')}
+            description={lowStockOnly ? t('inventory.noLowStockDetail') : undefined}
+          />
         )}
       </div>
 
-      {result && (
+      {result && !result.failed && (
         <Pagination page={result.page} limit={result.limit} total={result.total} onPageChange={setPage} />
       )}
     </div>

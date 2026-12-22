@@ -1,23 +1,35 @@
 import { useState } from 'react';
-import { Link, NavLink, Outlet, useLocation } from 'react-router';
+import { Link, NavLink, Outlet, useLocation, useMatch } from 'react-router';
 import { useAuth } from '../auth/AuthContext.jsx';
 import AccountMenu from '../components/AccountMenu.jsx';
 import Icon from '../components/Icon.jsx';
-import LangSwitch from '../components/LangSwitch.jsx';
-import { useI18n } from '../i18n/I18nContext.jsx';
+import { CatalogLocaleProvider, useLocale } from '../locales/CatalogLocale.jsx';
+import LanguageSwitcher from '../locales/LanguageSwitcher.jsx';
 import './layouts.css';
 
+/** Menu theo role (rbac-matrix.md): Staff thấy A1–A3, Admin thấy A1–A5. */
 export const OPS_NAV = [
-  { to: '/manage/orders', icon: 'receipt', label: 'Đơn hàng', labelKey: 'ops.orders', roles: ['STAFF', 'ADMIN'] },
-  { to: '/manage/products', icon: 'box', label: 'Sản phẩm', labelKey: 'ops.products', roles: ['STAFF', 'ADMIN'] },
-  { to: '/manage/inventory', icon: 'layers', label: 'Tồn kho', labelKey: 'ops.inventory', roles: ['STAFF', 'ADMIN'] },
-  { to: '/manage/promotions', icon: 'tag', label: 'Khuyến mãi', labelKey: 'ops.promotions', roles: ['ADMIN'] },
-  { to: '/manage/reports', icon: 'chart', label: 'Báo cáo', labelKey: 'ops.reports', roles: ['ADMIN'] },
+  { to: '/manage/orders', icon: 'receipt', label: 'ops.orders', roles: ['STAFF', 'ADMIN'] },
+  { to: '/manage/products', icon: 'box', label: 'ops.products', roles: ['STAFF', 'ADMIN'] },
+  { to: '/manage/inventory', icon: 'layers', label: 'ops.inventory', roles: ['STAFF', 'ADMIN'] },
+  { to: '/manage/promotions', icon: 'tag', label: 'ops.promotions', roles: ['ADMIN'] },
+  { to: '/manage/reports', icon: 'chart', label: 'ops.reports', roles: ['ADMIN'] },
 ];
 
 export default function OperationsLayout() {
+  const productsMatch = useMatch('/manage/products');
+  const inventoryMatch = useMatch('/manage/inventory');
+  const localized = Boolean(productsMatch || inventoryMatch);
+  return (
+    <CatalogLocaleProvider enabled={localized}>
+      <OperationsContent localized={localized} />
+    </CatalogLocaleProvider>
+  );
+}
+
+function OperationsContent({ localized }) {
+  const { language, t } = useLocale();
   const { currentUser } = useAuth();
-  const { t } = useI18n();
   const [openAt, setOpenAt] = useState(null);
   const location = useLocation();
   const items = OPS_NAV.filter((n) => n.roles.includes(currentUser.role));
@@ -27,18 +39,16 @@ export default function OperationsLayout() {
   const setOpen = (fn) => setOpenAt(fn(open) ? location.key : null);
 
   return (
-    <div className="ops">
-      <aside className={`ops-side${open ? ' ops-side--open' : ''}`} aria-label={t('ops.title')}>
+    <div className="ops" lang={language}>
+      <aside className={`ops-side${open ? ' ops-side--open' : ''}`} aria-label={t('account.manage')}>
         <Link to="/" className="logo logo--ops">
           AURA WEAR
         </Link>
-        <div className="ops-side__sub">
-          {t('ops.title')} · {currentUser.role === 'ADMIN' ? 'Admin' : 'Staff'}
-        </div>
+        <div className="ops-side__sub">{t('account.manage')} · {currentUser.role === 'ADMIN' ? 'Admin' : 'Staff'}</div>
         <nav className="ops-side__nav">
           {items.map((n) => (
             <NavLink key={n.to} to={n.to} className="ops-nav">
-              <Icon name={n.icon} size={17} /> {t(n.labelKey)}
+              <Icon name={n.icon} size={17} /> {t(n.label)}
             </NavLink>
           ))}
         </nav>
@@ -52,17 +62,15 @@ export default function OperationsLayout() {
           <button
             type="button"
             className="icon-btn ops-top__burger"
-            aria-label={open ? t('common.closeMenu') : t('common.openMenu')}
+            aria-label={t(open ? 'store.closeMenu' : 'store.openMenu')}
             aria-expanded={open}
             onClick={() => setOpen((o) => !o)}
           >
             <Icon name={open ? 'x' : 'menu'} size={22} />
           </button>
-          <div className="ops-top__title serif">{current ? t(current.labelKey) : t('ops.title')}</div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <LangSwitch />
-            <AccountMenu />
-          </div>
+          <div className="ops-top__title serif">{t(current?.label ?? 'account.manage')}</div>
+          {localized && <LanguageSwitcher />}
+          <AccountMenu />
         </header>
         <main id="main" className="ops-main">
           <Outlet />

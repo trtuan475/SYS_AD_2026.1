@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api/client.js';
+import { useLocale } from '../locales/CatalogLocale.jsx';
 import { formatDateTime } from '../utils/datetime.js';
 import { StarRating } from './StarRating.jsx';
 import Pagination from './ui/Pagination.jsx';
@@ -8,6 +9,7 @@ import '../pages/promotion-review.css';
 
 /** Danh sách đánh giá công khai của một sản phẩm, nhúng ở ProductPage. */
 export default function ProductReviewList({ productId }) {
+  const { language, t } = useLocale();
   const [view, setView] = useState({ productId, page: 1 });
   const [result, setResult] = useState({ key: null, data: null });
   const page = view.productId === productId ? view.page : 1;
@@ -24,23 +26,23 @@ export default function ProductReviewList({ productId }) {
   }, [productId, page]);
 
   if (result.key !== key) return null;
-  if (!result.data) return <p className="muted review-section">Không tải được đánh giá.</p>;
+  if (!result.data) return <p className="muted review-section">{t('review.loadError')}</p>;
   const { items, summary, meta } = result.data;
 
   return (
     <section className="review-section" aria-labelledby="review-heading">
       <h2 id="review-heading" className="serif review-section__title">
-        Đánh giá sản phẩm
+        {t('review.title')}
       </h2>
       {summary.totalReviews === 0 ? (
-        <p className="muted">Sản phẩm chưa có đánh giá.</p>
+        <p className="muted">{t('review.empty')}</p>
       ) : (
         <>
           <div className="panel review-summary">
             <div className="review-summary__score">
               <div className="serif">{summary.averageRating.toFixed(1)}</div>
               <StarRating value={summary.averageRating} />
-              <div className="muted">{summary.totalReviews} đánh giá</div>
+              <div className="muted">{t(summary.totalReviews === 1 ? 'review.one' : 'review.count', { count: summary.totalReviews })}</div>
             </div>
             <div className="review-summary__bars">
               {[5, 4, 3, 2, 1].map((star) => (
@@ -49,7 +51,7 @@ export default function ProductReviewList({ productId }) {
                   <progress
                     max={summary.totalReviews}
                     value={summary.ratingCounts[star] ?? 0}
-                    aria-label={`${star} sao`}
+                    aria-label={t(star === 1 ? 'review.oneStar' : 'review.stars', { count: star })}
                   />
                   <span className="muted">{summary.ratingCounts[star] ?? 0}</span>
                 </div>
@@ -62,7 +64,7 @@ export default function ProductReviewList({ productId }) {
                 <div className="review-list__head">
                   <b>{review.authorName}</b>
                   <StarRating value={review.rating} size={14} />
-                  <span className="muted">{formatDateTime(review.createdAt)}</span>
+                  <span className="muted">{formatDateTime(review.createdAt, language)}</span>
                 </div>
                 {review.comment && <p>{review.comment}</p>}
               </li>

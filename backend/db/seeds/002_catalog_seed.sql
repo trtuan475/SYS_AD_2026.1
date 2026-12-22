@@ -1,7 +1,7 @@
 -- Seed: 002_catalog_seed.sql
 -- Module: Catalog & Inventory (U5, A1, A2)
 -- Author: Tran Ngoc Tuan
--- Idempotent seed: 5 categories, 30 products, 60 variants, 60 inventory rows.
+-- Idempotent seed: 5 categories, 30 products, 61 variants, 61 inventory rows.
 
 INSERT INTO category (category_id, name, description, status) VALUES
   (1, 'Áo thun', 'Áo thun nam nữ cotton thoáng mát', 'ACTIVE'),
@@ -85,8 +85,7 @@ INSERT INTO product_variant (variant_id, product_id, size, color, price) VALUES
   (53, 27, 'L', 'Xám tiêu', 549000), (54, 27, 'XL', 'Đen', 549000),
   (55, 28, 'L', 'Xanh rêu', 649000), (56, 28, 'XL', 'Đen', 649000),
   (57, 29, 'M', 'Nâu', 479000), (58, 29, 'L', 'Đen', 479000),
-  (59, 30, 'M', 'Đen', 899000), (60, 30, 'L', 'Be', 899000),
-  (61, 30, 'XL', 'Đen', 899000)
+  (59, 30, 'M', 'Đen', 899000), (60, 30, 'L', 'Be', 899000)
 AS new
 ON DUPLICATE KEY UPDATE
   product_id = new.product_id,
@@ -104,9 +103,21 @@ INSERT INTO inventory (inventory_id, variant_id, quantity, reserved_quantity) VA
   (37, 37, 24, 0), (38, 38, 20, 0), (39, 39, 18, 0), (40, 40, 16, 0), (41, 41, 14, 0), (42, 42, 12, 0),
   (43, 43, 10, 0), (44, 44, 8, 0), (45, 45, 21, 0), (46, 46, 17, 0), (47, 47, 15, 0), (48, 48, 13, 0),
   (49, 49, 11, 0), (50, 50, 9, 0), (51, 51, 8, 0), (52, 52, 6, 0), (53, 53, 14, 0), (54, 54, 12, 0),
-  (55, 55, 7, 0), (56, 56, 5, 0), (57, 57, 4, 0), (58, 58, 3, 0), (59, 59, 2, 0), (60, 60, 0, 0),
-  (61, 61, 1, 0)
+  (55, 55, 7, 0), (56, 56, 5, 0), (57, 57, 4, 0), (58, 58, 3, 0), (59, 59, 2, 0), (60, 60, 0, 0)
 AS new
 ON DUPLICATE KEY UPDATE
   quantity = new.quantity,
   reserved_quantity = new.reserved_quantity;
+
+-- TC-A2-04: Áo khoác blazer dáng suông, size S, màu Be chỉ còn 1 món khả dụng.
+-- Dùng khóa (product_id, size, color) để chạy lại seed mà không đụng ID đã cấp.
+INSERT INTO product_variant (product_id, size, color, price)
+VALUES (30, 'S', 'Be', 899000)
+AS new
+ON DUPLICATE KEY UPDATE price = new.price;
+
+INSERT INTO inventory (variant_id, quantity, reserved_quantity)
+SELECT variant_id, 1, 0
+FROM product_variant
+WHERE product_id = 30 AND size = 'S' AND color = 'Be'
+ON DUPLICATE KEY UPDATE quantity = 1, reserved_quantity = 0;
