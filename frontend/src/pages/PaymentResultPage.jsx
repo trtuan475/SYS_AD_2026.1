@@ -50,7 +50,7 @@ export default function PaymentResultPage() {
           {paid ? '✓' : failed || hasError ? '!' : <span className="spinner" />}
         </div>
         <div className="eyebrow">PAYMENT STATUS</div>
-        <h1 className="serif">{paid ? 'Thanh toán thành công' : failed ? 'Thanh toán chưa thành công' : hasError ? 'Chưa thể xác nhận giao dịch' : 'Đang xác minh thanh toán'}</h1>
+        <h1 className="serif" data-testid="payment-result-status">{paid ? 'Thanh toán thành công' : failed ? 'Thanh toán chưa thành công' : hasError ? 'Chưa thể xác nhận giao dịch' : 'Đang xác minh thanh toán'}</h1>
         <p className="muted">
           {paid
             ? 'Cảm ơn bạn đã mua sắm tại AURA WEAR. Đơn hàng đã được hệ thống xác nhận.'
@@ -68,7 +68,7 @@ export default function PaymentResultPage() {
         </div>}
         {!paid && !failed && !hasError && attempt >= 20 && <div className="notice">Giao dịch vẫn đang chờ cập nhật. Bạn có thể xem lại trạng thái trong mục Đơn hàng của tôi.</div>}
         <div className="payment-result__actions">
-          <Link className="btn" to="/orders">Xem đơn hàng</Link>
+          <Link className="btn" to="/orders" data-testid="payment-view-orders">Xem đơn hàng</Link>
           <Link className="btn btn--secondary" to="/products">Tiếp tục mua sắm</Link>
         </div>
         <p className="hint payment-result__footnote">

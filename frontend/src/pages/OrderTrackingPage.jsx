@@ -164,10 +164,12 @@ export default function OrderTrackingPage() {
         : orders.length === 0 ? <EmptyState title="Bạn chưa có đơn hàng nào" description="Đơn hàng của bạn sẽ xuất hiện tại đây sau khi đặt hàng."
           action={<Link className="btn" to="/products">Khám phá sản phẩm</Link>} />
         : <div className="orders-list">
-          {orders.map((order) => <article className="panel order-card" key={order.orderId}>
+          {orders.map((order) => <article className="panel order-card" key={order.orderId} data-testid={`customer-order-${order.orderId}`}>
             <div className="order-card__top">
               <div><span className="muted">Mã đơn hàng</span><strong>#{order.orderId}</strong></div>
-              <Badge status={order.orderStatus}>{STATUS_LABEL[order.orderStatus] ?? order.orderStatus}</Badge>
+              <span data-testid="order-status">
+                <Badge status={order.orderStatus}>{STATUS_LABEL[order.orderStatus] ?? order.orderStatus}</Badge>
+              </span>
             </div>
             <div className="order-card__meta">
               <span>Đặt ngày {dateTime(order.createdAt)}</span>
@@ -226,7 +228,7 @@ export default function OrderTrackingPage() {
             {selected.paymentStatus === 'FAILED' && <button type="button" className="btn btn--sm" disabled={retrying} onClick={retryPayment}>{retrying ? 'Đang chuyển…' : 'Thanh toán lại'}</button>}
           </div>}
           {selected.orderStatus === 'DELIVERED' && <div className="order-detail__actions">
-            <Link className="btn btn--secondary btn--sm" to={`/orders/${selected.orderId}/review`}>Viết đánh giá</Link>
+            <Link className="btn btn--secondary btn--sm" to={`/orders/${selected.orderId}/review`} data-testid="order-review">Viết đánh giá</Link>
           </div>}
         </div>
       </Modal>}
