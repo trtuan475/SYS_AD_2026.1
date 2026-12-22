@@ -104,10 +104,16 @@ export default function ProductCatalogPage() {
           <h1 className="page-title">{q ? t('catalog.results', { query: q }) : t('catalog.allProducts')}</h1>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          {!loading && <span className="muted">{result?.total === 1 ? t('catalog.oneProduct') : t('catalog.count', { count: result?.total ?? 0 })}</span>}
+          <span className="muted" aria-live="polite">
+            {!loading && !error && (result?.total === 1
+              ? t('catalog.oneProduct')
+              : t('catalog.count', { count: result?.total ?? 0 }))}
+          </span>
           <button
             type="button"
             className="btn btn--secondary btn--sm catalog-mobile-filter"
+            aria-expanded={mobileFilterOpen}
+            aria-controls="catalog-filters"
             onClick={() => setMobileFilterOpen((o) => !o)}
           >
             {t(mobileFilterOpen ? 'catalog.hideFilters' : 'catalog.filters')}
@@ -116,13 +122,18 @@ export default function ProductCatalogPage() {
       </div>
 
       <div className="catalog-layout">
-        <aside className={`catalog-sidebar${mobileFilterOpen ? ' catalog-sidebar--open' : ''}`}>
+        <aside
+          id="catalog-filters"
+          aria-label={t('catalog.filters')}
+          className={`catalog-sidebar${mobileFilterOpen ? ' catalog-sidebar--open' : ''}`}
+        >
           <div className="panel filter-box">
             <div>
               <div className="filter-group__title">{t('catalog.categories')}</div>
               <div className="pill-group">
                 <button
                   type="button"
+                  aria-pressed={!categoryId}
                   className={`pill${!categoryId ? ' pill--active' : ''}`}
                   onClick={() => updateParam({ categoryId: '' })}
                 >
@@ -132,6 +143,7 @@ export default function ProductCatalogPage() {
                   <button
                     key={c.categoryId}
                     type="button"
+                    aria-pressed={String(c.categoryId) === categoryId}
                     className={`pill${String(c.categoryId) === categoryId ? ' pill--active' : ''}`}
                     onClick={() => updateParam({ categoryId: c.categoryId })}
                   >
@@ -148,6 +160,7 @@ export default function ProductCatalogPage() {
                   <button
                     key={s}
                     type="button"
+                    aria-pressed={size === s}
                     className={`pill${size === s ? ' pill--active' : ''}`}
                     onClick={() => updateParam({ size: size === s ? '' : s })}
                   >
@@ -164,6 +177,7 @@ export default function ProductCatalogPage() {
                   <button
                     key={c}
                     type="button"
+                    aria-pressed={color === c}
                     className={`pill${color === c ? ' pill--active' : ''}`}
                     onClick={() => updateParam({ color: color === c ? '' : c })}
                   >
@@ -198,7 +212,7 @@ export default function ProductCatalogPage() {
                 />
               </div>
               {priceError && (
-                <div className="hint hint--error" style={{ marginTop: 6 }}>
+                <div className="hint hint--error" role="alert" style={{ marginTop: 6 }}>
                   {t('catalog.invalidPrice')}
                 </div>
               )}
@@ -229,6 +243,7 @@ export default function ProductCatalogPage() {
             </div>
           ) : result?.data?.length ? (
             <>
+              <h2 className="sr-only">{t('catalog.productList')}</h2>
               <div className="product-grid">
                 {result.data.map((p) => (
                   <ProductCard key={p.productId} product={p} />

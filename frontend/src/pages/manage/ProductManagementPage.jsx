@@ -448,7 +448,7 @@ export default function ProductManagementPage() {
                     className="input"
                     style={{ height: 36 }}
                     placeholder={t('manage.variantSize')}
-                    aria-label={t('catalog.size')}
+                    aria-label={t('manage.variantField', { field: t('catalog.size'), index: idx + 1 })}
                     value={v.size}
                     readOnly={v.existing}
                     disabled={v.existing}
@@ -458,7 +458,7 @@ export default function ProductManagementPage() {
                     className="input"
                     style={{ height: 36 }}
                     placeholder={t('catalog.color')}
-                    aria-label={t('catalog.color')}
+                    aria-label={t('manage.variantField', { field: t('catalog.color'), index: idx + 1 })}
                     value={v.color}
                     readOnly={v.existing}
                     disabled={v.existing}
@@ -470,7 +470,7 @@ export default function ProductManagementPage() {
                     className="input"
                     style={{ height: 36 }}
                     placeholder={t('manage.variantPrice')}
-                    aria-label={t('manage.variantPrice')}
+                    aria-label={t('manage.variantField', { field: t('manage.variantPrice'), index: idx + 1 })}
                     value={v.price}
                     onChange={(e) => updateVariant(idx, 'price', e.target.value)}
                   />
@@ -480,7 +480,7 @@ export default function ProductManagementPage() {
                     className="input"
                     style={{ height: 36 }}
                     placeholder={t('manage.initialStock')}
-                    aria-label={t('manage.initialStock')}
+                    aria-label={t('manage.variantField', { field: t('manage.initialStock'), index: idx + 1 })}
                     title={t(v.existing ? 'manage.stockHint' : 'manage.initialStock')}
                     value={v.initialStock}
                     readOnly={v.existing}

@@ -1,6 +1,7 @@
 {
   "catalog.shop": "Shop",
   "catalog.allProducts": "All products",
+  "catalog.productList": "Product list",
   "catalog.results": "Results for “{query}”",
   "catalog.count": "{count} products",
   "catalog.oneProduct": "1 product",
@@ -72,6 +73,7 @@
   "product.loadError": "Could not load the product",
   "product.backToShop": "Back to shop",
   "product.breadcrumb": "Breadcrumb",
+  "product.viewImage": "View image {index}",
   "product.home": "Home",
   "product.stock": "{count} in stock",
   "product.color": "Color: {color}",
@@ -159,6 +161,7 @@
   "manage.addVariant": "Add variant",
   "manage.variantSize": "Size (S, M…)",
   "manage.variantPrice": "Price (VND)",
+  "manage.variantField": "{field}, variant {index}",
   "manage.initialStock": "Initial stock",
   "manage.stockHint": "Adjust stock on the Inventory page",
   "manage.removeVariant": "Remove variant",

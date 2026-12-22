@@ -1,6 +1,7 @@
 {
   "catalog.shop": "Cửa hàng",
   "catalog.allProducts": "Tất cả sản phẩm",
+  "catalog.productList": "Danh sách sản phẩm",
   "catalog.results": "Kết quả cho “{query}”",
   "catalog.count": "{count} sản phẩm",
   "catalog.oneProduct": "1 sản phẩm",
@@ -72,6 +73,7 @@
   "product.loadError": "Không tải được sản phẩm",
   "product.backToShop": "Quay lại cửa hàng",
   "product.breadcrumb": "Đường dẫn điều hướng",
+  "product.viewImage": "Xem ảnh {index}",
   "product.home": "Trang chủ",
   "product.stock": "Còn {count} sản phẩm",
   "product.color": "Màu sắc: {color}",
@@ -159,6 +161,7 @@
   "manage.addVariant": "Thêm biến thể",
   "manage.variantSize": "Size (S, M…)",
   "manage.variantPrice": "Giá VND",
+  "manage.variantField": "{field}, biến thể {index}",
   "manage.initialStock": "Tồn kho ban đầu",
   "manage.stockHint": "Chỉnh tồn kho tại trang Quản lý tồn kho",
   "manage.removeVariant": "Xoá dòng",

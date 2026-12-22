@@ -137,10 +137,12 @@ export default function ProductPage() {
                 <button
                   key={src}
                   type="button"
+                  aria-label={t('product.viewImage', { index: idx + 1 })}
+                  aria-current={idx === activeImg ? 'true' : undefined}
                   className={`pdp-thumb${idx === activeImg ? ' pdp-thumb--active' : ''}`}
                   onClick={() => setActiveImg(idx)}
                 >
-                  <img src={src} alt={`${product.name} ${idx + 1}`} />
+                  <img src={src} alt="" />
                 </button>
               ))}
             </div>
@@ -174,6 +176,7 @@ export default function ProductPage() {
                   <button
                     key={c}
                     type="button"
+                    aria-pressed={selectedColor === c}
                     data-testid={slug ? `product-color-${slug}` : undefined}
                     className={`pill${selectedColor === c ? ' pill--active' : ''}`}
                     onClick={() => onSelectColor(c)}
@@ -204,6 +207,7 @@ export default function ProductPage() {
                 <button
                   key={v.variantId}
                   type="button"
+                  aria-pressed={selectedSize === v.size}
                   data-testid={`product-size-${v.size.toLowerCase()}`}
                   disabled={v.availableQuantity === 0}
                   className={`pill${selectedSize === v.size ? ' pill--active' : ''}`}
@@ -229,7 +233,7 @@ export default function ProductPage() {
               >
                 −
               </button>
-              <span>{maxQty === 0 ? 0 : quantity}</span>
+              <span aria-live="polite">{maxQty === 0 ? 0 : quantity}</span>
               <button
                 type="button"
                 aria-label={t('product.increase')}
@@ -251,7 +255,12 @@ export default function ProductPage() {
             >
               <Icon name="bag" size={17} /> {t(adding ? 'product.adding' : 'product.add')}
             </button>
-            <button type="button" className="btn btn--secondary" onClick={() => setShowTryOn((v) => !v)}>
+            <button
+              type="button"
+              className="btn btn--secondary"
+              aria-expanded={showTryOn}
+              onClick={() => setShowTryOn((v) => !v)}
+            >
               <Icon name="hanger" size={17} /> {t(showTryOn ? 'product.hideTryOn' : 'product.virtualTryOn')}
             </button>
           </div>
