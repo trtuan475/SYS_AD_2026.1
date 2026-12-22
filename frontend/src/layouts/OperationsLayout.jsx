@@ -17,7 +17,9 @@ export const OPS_NAV = [
 ];
 
 export default function OperationsLayout() {
-  const localized = Boolean(useMatch('/manage/products'));
+  const productsMatch = useMatch('/manage/products');
+  const inventoryMatch = useMatch('/manage/inventory');
+  const localized = Boolean(productsMatch || inventoryMatch);
   return (
     <CatalogLocaleProvider enabled={localized}>
       <OperationsContent localized={localized} />
