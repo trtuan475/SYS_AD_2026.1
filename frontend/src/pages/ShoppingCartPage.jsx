@@ -170,7 +170,7 @@ export default function ShoppingCartPage() {
             <div className="summary-row"><span>Phí vận chuyển</span><span className="muted">Tính khi thanh toán</span></div>
             <div className="summary-total"><span>Tổng cộng</span><strong>{formatVND(cart.subtotal)}</strong></div>
             {hasUnavailable && <p className="notice">Một số sản phẩm không đủ tồn kho. Vui lòng điều chỉnh số lượng trước khi thanh toán.</p>}
-            <button type="button" className="btn btn--block" disabled={hasUnavailable || items.length === 0 || busyId !== null}
+            <button type="button" className="btn btn--block" data-testid="cart-checkout" disabled={hasUnavailable || items.length === 0 || busyId !== null}
               onClick={() => navigate('/checkout')}>Tiến hành thanh toán <Icon name="right" size={16} /></button>
             <p className="hint">Phí vận chuyển và ưu đãi sẽ được tính ở bước tiếp theo.</p>
           </aside>

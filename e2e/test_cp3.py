@@ -146,11 +146,15 @@ def test_e2e_01_customer_purchase_and_review(page, new_context, seed_password, b
         lambda response: urlsplit(response.url).path == "/api/v1/orders" and response.request.method == "POST"
     ) as created:
         page.get_by_test_id("checkout-place-order").click()
-    checkout = response_json(created.value, 201)
-    order = checkout["order"]
+    assert created.value.status == 201
+    expect(page).to_have_url(re.compile(r"/payment/result\?"))
+    # The full-page redirect can discard the POST response body in Chromium.
+    payment_url = page.url
+    orders = response_json(page.request.get("/api/v1/orders"), 200)["items"]
+    assert len(orders) == 1  # This customer was created at the start of the test.
+    order = orders[0]
     assert order["discountAmount"] > 0
-    expect(page).to_have_url(checkout["paymentUrl"])
-    confirm_mock_payment(page.request, base_url, checkout)
+    confirm_mock_payment(page.request, base_url, {"order": order, "paymentUrl": payment_url})
     expect(page.get_by_test_id("payment-result-status")).to_have_text("Thanh toán thành công", timeout=15000)
     page.get_by_test_id("payment-view-orders").click()
 
@@ -163,9 +167,11 @@ def test_e2e_01_customer_purchase_and_review(page, new_context, seed_password, b
 
     page.reload()
     expect(row.get_by_test_id("order-status")).to_have_text("Đã giao")
-    row.get_by_test_id("order-review").click()
+    row.get_by_role("button", name="Xem chi tiết").click()
+    page.get_by_role("dialog").get_by_test_id("order-review").click()
     expect(page).to_have_url(re.compile(rf"/orders/{order_id}/review$"))
-    page.get_by_test_id(f"review-product-{PRODUCT_ID}").click()
+    item = page.get_by_test_id(f"review-product-{PRODUCT_ID}")
+    item.get_by_role("button", name="Viết đánh giá").click()
     page.get_by_test_id("review-rating-5").click()
     comment = f"Đánh giá E2E cho đơn {order_id}"
     page.get_by_test_id("review-comment").fill(comment)

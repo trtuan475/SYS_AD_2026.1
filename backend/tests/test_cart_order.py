@@ -18,8 +18,10 @@ def test_u6_01_add_item_success(monkeypatch):
         "subtotal": 200000,
     }
 
-    add_mock = MagicMock()
+    add_mock = MagicMock(return_value=11)
     detail_mock = MagicMock(return_value=expected_cart)
+    record_mock = MagicMock()
+    monkeypatch.setattr(cart_service.activity_service, "record_activity", record_mock)
 
     monkeypatch.setattr(cart_service.model, "add_cart_item", add_mock)
     monkeypatch.setattr(cart_service.model, "cart_detail", detail_mock)
@@ -27,15 +29,31 @@ def test_u6_01_add_item_success(monkeypatch):
     result = cart_service.add_item(conn, 10, 1, 2)
 
     add_mock.assert_called_once_with(conn, 10, 1, 2)
+    record_mock.assert_called_once_with(conn, 10, None, 11, "ADD_TO_CART")
     detail_mock.assert_called_once_with(conn, 10)
     assert result == expected_cart
     assert result["subtotal"] == 200000
+
+
+def test_add_item_succeeds_when_activity_recording_fails(monkeypatch, caplog):
+    conn = MagicMock()
+    cart = {"cart_id": 1, "items": [], "subtotal": 200000}
+    monkeypatch.setattr(cart_service.model, "add_cart_item", MagicMock(return_value=11))
+    monkeypatch.setattr(cart_service.model, "cart_detail", MagicMock(return_value=cart))
+    monkeypatch.setattr(
+        cart_service.activity_service, "record_activity", MagicMock(side_effect=RuntimeError("activity unavailable"))
+    )
+
+    assert cart_service.add_item(conn, 10, 1, 2) == cart
+    assert "ADD_TO_CART" in caplog.text
 
 
 def test_u6_02_add_item_exceeds_stock(monkeypatch):
     conn = MagicMock()
 
     cart_detail_mock = MagicMock()
+    record_mock = MagicMock()
+    monkeypatch.setattr(cart_service.activity_service, "record_activity", record_mock)
     monkeypatch.setattr(cart_service.model, "cart_detail", cart_detail_mock)
 
     monkeypatch.setattr(
@@ -50,6 +68,7 @@ def test_u6_02_add_item_exceeds_stock(monkeypatch):
     assert exc.value.status == 409
     assert exc.value.code == "OUT_OF_STOCK"
     cart_detail_mock.assert_not_called()
+    record_mock.assert_not_called()
 
 
 def test_u6_03_update_quantity_success(monkeypatch):

@@ -134,14 +134,14 @@ export default function OrderManagementPage() {
           : orders.length === 0 ? <EmptyState title="Không có đơn hàng" description="Không tìm thấy đơn hàng ở trạng thái này." />
           : <table className="data-table">
             <thead><tr><th>Mã đơn</th><th>Khách hàng</th><th>Ngày đặt</th><th>Thanh toán</th><th>Tổng tiền</th><th>Trạng thái</th><th /></tr></thead>
-            <tbody>{orders.map((order) => <tr key={order.orderId}>
+            <tbody>{orders.map((order) => <tr key={order.orderId} data-testid={`manage-order-${order.orderId}`}>
               <td><strong>#{order.orderId}</strong></td>
               <td><strong>{order.recipientName || `Khách #${order.userId}`}</strong><small className="table-sub">{order.contactPhone}</small></td>
               <td>{dateTime(order.createdAt)}</td>
               <td><Badge status={order.paymentStatus}>{order.paymentStatus === 'SUCCESS' ? 'Đã thanh toán' : order.paymentStatus === 'FAILED' ? 'Thất bại' : 'Chờ thanh toán'}</Badge></td>
               <td><strong>{formatVND(order.totalAmount)}</strong></td>
-              <td><Badge status={order.orderStatus}>{LABELS[order.orderStatus] ?? order.orderStatus}</Badge></td>
-              <td className="table-actions"><button type="button" className="btn btn--secondary btn--sm" onClick={() => openDetail(order)}>Chi tiết</button></td>
+              <td data-testid="order-status"><Badge status={order.orderStatus}>{LABELS[order.orderStatus] ?? order.orderStatus}</Badge></td>
+              <td className="table-actions"><button type="button" className="btn btn--secondary btn--sm" data-testid="order-update-status" onClick={() => openDetail(order)}>Chi tiết</button></td>
             </tr>)}</tbody>
           </table>}
       </div>
@@ -175,7 +175,7 @@ export default function OrderManagementPage() {
             <form className="ops-status-form" onSubmit={saveStatus}>
               <h3>Cập nhật trạng thái</h3>
               <label className="field"><span className="field__label">Trạng thái tiếp theo</span>
-                <select className="input" value={form.status} onChange={(e) => setForm((f) => ({ ...f, status: e.target.value }))}>
+                <select className="input" data-testid="order-next-status" value={form.status} onChange={(e) => setForm((f) => ({ ...f, status: e.target.value }))}>
                   <option value="">Chọn trạng thái</option>
                   {NEXT[selected.orderStatus].filter((status) => status !== 'CANCELLED' || isAdmin)
                     .map((status) => <option value={status} key={status}>{LABELS[status]}</option>)}
@@ -183,11 +183,11 @@ export default function OrderManagementPage() {
               </label>
               {form.status === 'SHIPPING' && <>
                 <label className="field"><span className="field__label">Đơn vị vận chuyển *</span>
-                  <input className="input" maxLength={100} value={form.carrier} onChange={(e) => setForm((f) => ({ ...f, carrier: e.target.value }))} placeholder="Ví dụ: GHN, GHTK" /></label>
+                  <input className="input" maxLength={100} data-testid="shipment-carrier" value={form.carrier} onChange={(e) => setForm((f) => ({ ...f, carrier: e.target.value }))} placeholder="Ví dụ: GHN, GHTK" /></label>
                 <label className="field"><span className="field__label">Mã vận đơn *</span>
-                  <input className="input" maxLength={150} value={form.trackingNumber} onChange={(e) => setForm((f) => ({ ...f, trackingNumber: e.target.value }))} /></label>
+                  <input className="input" maxLength={150} data-testid="shipment-tracking-number" value={form.trackingNumber} onChange={(e) => setForm((f) => ({ ...f, trackingNumber: e.target.value }))} /></label>
               </>}
-              <div className="form-actions"><button type="submit" className="btn btn--sm" disabled={saving || !form.status}>{saving ? 'Đang lưu…' : 'Lưu trạng thái'}</button></div>
+              <div className="form-actions"><button type="submit" className="btn btn--sm" data-testid="order-save-status" disabled={saving || !form.status}>{saving ? 'Đang lưu…' : 'Lưu trạng thái'}</button></div>
             </form>
           ) : <p className="hint">Không có trạng thái tiếp theo hợp lệ cho đơn hàng này.</p>}
         </div>
