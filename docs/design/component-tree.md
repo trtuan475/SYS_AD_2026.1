@@ -742,12 +742,12 @@ SalesReportPage
     │   └── Button "Tạo báo cáo"       (generateReportBtn)
     └── ReportResult                   (riêng — renderSalesReport)
         ├── REVENUE_SUMMARY
-        │   ├── MetricCard × 4         (Doanh thu · Số đơn · Giá trị đơn TB · Tổng giảm giá)
-        │   └── RevenueChart           (Recharts: cột = doanh thu, đường = số đơn, theo series)
+        │   ├── MetricCard             (Doanh thu thuần hàng hóa · Phí giao hàng · Tổng giá trị đơn · Số đơn · Giá trị đơn TB · Tổng giảm giá)
+        │   └── RevenueChart           (Recharts: cột = doanh thu thuần hàng hóa, đường = số đơn, theo series)
         ├── TOP_PRODUCTS
-        │   └── Table                  (hạng · sản phẩm · số lượng bán · doanh thu)
+        │   └── Table                  (hạng · sản phẩm · số lượng bán · doanh thu thuần hàng hóa)
         ├── CATEGORY_BREAKDOWN
-        │   ├── Table                  (danh mục · số lượng · doanh thu · tỉ trọng %)
+        │   ├── Table                  (danh mục · số lượng · doanh thu thuần hàng hóa · tỉ trọng %)
         │   └── BarChart ngang         (tỉ trọng theo danh mục)
         ├── ReportSkeleton             (khi đang tải)
         └── EmptyState                 ("Không có đơn đã thanh toán trong khoảng này")

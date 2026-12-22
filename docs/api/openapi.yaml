@@ -2341,9 +2341,11 @@ components:
 
     RevenueSummary:
       type: object
-      required: [totalRevenue, totalDiscount, orderCount, averageOrderValue, series]
+      required: [netRevenue, shippingFee, orderTotal, totalDiscount, orderCount, averageOrderValue, series]
       properties:
-        totalRevenue: { $ref: '#/components/schemas/Money' }
+        netRevenue: { $ref: '#/components/schemas/Money', description: 'Doanh thu thuần hàng hóa (subtotal - discount_amount)' }
+        shippingFee: { $ref: '#/components/schemas/Money', description: Phí giao hàng thu từ khách }
+        orderTotal: { $ref: '#/components/schemas/Money', description: Tổng giá trị đơn (total_amount) }
         totalDiscount: { $ref: '#/components/schemas/Money' }
         orderCount: { type: integer }
         averageOrderValue: { $ref: '#/components/schemas/Money' }
@@ -2354,7 +2356,9 @@ components:
             type: object
             properties:
               period: { type: string, example: '2026-12-16' }
-              revenue: { $ref: '#/components/schemas/Money' }
+              netRevenue: { $ref: '#/components/schemas/Money' }
+              shippingFee: { $ref: '#/components/schemas/Money' }
+              orderTotal: { $ref: '#/components/schemas/Money' }
               orderCount: { type: integer }
 
     TopProductRow:
@@ -2363,7 +2367,7 @@ components:
         productId: { type: integer }
         productName: { type: string }
         quantitySold: { type: integer }
-        revenue: { $ref: '#/components/schemas/Money' }
+        netRevenue: { $ref: '#/components/schemas/Money' }
 
     CategoryRevenueRow:
       type: object
@@ -2371,7 +2375,7 @@ components:
         categoryId: { type: integer }
         categoryName: { type: string }
         quantitySold: { type: integer }
-        revenue: { $ref: '#/components/schemas/Money' }
+        netRevenue: { $ref: '#/components/schemas/Money' }
         sharePercent: { type: number, example: 34.5 }
 
   responses:
