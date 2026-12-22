@@ -6,9 +6,13 @@ import StorefrontLayout from './layouts/StorefrontLayout.jsx';
 import HomePage from './pages/HomePage.jsx';
 import NotFoundPage from './pages/NotFoundPage.jsx';
 import PlaceholderPage from './pages/PlaceholderPage.jsx';
+import ProductCatalogPage from './pages/ProductCatalogPage.jsx';
+import ProductPage from './pages/ProductPage.jsx';
 import ProfilePage from './pages/ProfilePage.jsx';
 import LoginPage from './pages/auth/LoginPage.jsx';
 import RegisterPage from './pages/auth/RegisterPage.jsx';
+import InventoryManagementPage from './pages/manage/InventoryManagementPage.jsx';
+import ProductManagementPage from './pages/manage/ProductManagementPage.jsx';
 import { GuestOnlyRoute, RequireAuth, RequireRole } from './routes/guards.jsx';
 
 /**
@@ -34,8 +38,8 @@ export default function App() {
 
       <Route element={<StorefrontLayout />}>
         <Route index element={<HomePage />} />
-        <Route path="/products" element={todo('Sản phẩm', 'U5 · ProductCatalogPage', 'Trần Ngọc Tuấn', '/products')} />
-        <Route path="/products/:id" element={todo('Chi tiết sản phẩm', 'U5, U10 · ProductPage', 'Trần Ngọc Tuấn, Trần Quốc Tuấn', '/products/:id')} />
+        <Route path="/products" element={<ProductCatalogPage />} />
+        <Route path="/products/:id" element={<ProductPage />} />  
 
         <Route element={<RequireAuth />}>
           <Route path="/profile" element={<ProfilePage />} />
@@ -55,8 +59,8 @@ export default function App() {
         <Route path="/manage" element={<OperationsLayout />}>
           <Route index element={<ManageIndex />} />
           <Route path="orders" element={todo('Đơn hàng', 'A3 · OrderManagementPage', 'Nguyễn Thế Châu', '/manage/orders')} />
-          <Route path="products" element={todo('Sản phẩm', 'A1 · ProductManagementPage', 'Trần Ngọc Tuấn', '/manage/products')} />
-          <Route path="inventory" element={todo('Tồn kho', 'A2 · InventoryManagementPage', 'Trần Ngọc Tuấn', '/manage/inventory')} />
+          <Route path="products" element={<ProductManagementPage />} />
+          <Route path="inventory" element={<InventoryManagementPage />} />
           <Route element={<RequireRole roles={['ADMIN']} />}>
             <Route path="promotions" element={todo('Khuyến mãi', 'A4 · PromotionManagementPage', 'Lê Hoàng Việt', '/manage/promotions')} />
             <Route path="reports" element={todo('Báo cáo bán hàng', 'A5 · SalesReportPage', 'Lê Hoàng Việt', '/manage/reports')} />
