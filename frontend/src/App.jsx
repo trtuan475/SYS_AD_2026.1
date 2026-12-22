@@ -9,9 +9,14 @@ import PlaceholderPage from './pages/PlaceholderPage.jsx';
 import ProductCatalogPage from './pages/ProductCatalogPage.jsx';
 import ProductPage from './pages/ProductPage.jsx';
 import ProfilePage from './pages/ProfilePage.jsx';
+import ShoppingCartPage from './pages/ShoppingCartPage.jsx';
+import CheckoutPage from './pages/CheckoutPage.jsx';
+import OrderTrackingPage from './pages/OrderTrackingPage.jsx';
+import PaymentResultPage from './pages/PaymentResultPage.jsx';
 import LoginPage from './pages/auth/LoginPage.jsx';
 import RegisterPage from './pages/auth/RegisterPage.jsx';
 import InventoryManagementPage from './pages/manage/InventoryManagementPage.jsx';
+import OrderManagementPage from './pages/manage/OrderManagementPage.jsx';
 import ProductManagementPage from './pages/manage/ProductManagementPage.jsx';
 import { GuestOnlyRoute, RequireAuth, RequireRole } from './routes/guards.jsx';
 
@@ -39,16 +44,17 @@ export default function App() {
       <Route element={<StorefrontLayout />}>
         <Route index element={<HomePage />} />
         <Route path="/products" element={<ProductCatalogPage />} />
-        <Route path="/products/:id" element={<ProductPage />} />  
+        <Route path="/products/:id" element={<ProductPage />} />
 
         <Route element={<RequireAuth />}>
           <Route path="/profile" element={<ProfilePage />} />
         </Route>
 
         <Route element={<RequireRole roles={['CUSTOMER']} />}>
-          <Route path="/cart" element={todo('Giỏ hàng', 'U6 · ShoppingCartPage', 'Nguyễn Thế Châu', '/cart')} />
-          <Route path="/checkout" element={todo('Thanh toán', 'U7 · CheckoutPage', 'Nguyễn Thế Châu', '/checkout')} />
-          <Route path="/orders" element={todo('Đơn hàng của tôi', 'U8 · OrderTrackingPage', 'Nguyễn Thế Châu', '/orders')} />
+          <Route path="/cart" element={<ShoppingCartPage />} />
+          <Route path="/checkout" element={<CheckoutPage />} />
+          <Route path="/orders" element={<OrderTrackingPage />} />
+          <Route path="/payment/result" element={<PaymentResultPage />} />
           <Route path="/orders/:id/review" element={todo('Đánh giá sản phẩm', 'U9 · ProductReviewPage', 'Lê Hoàng Việt', '/orders/:id/review')} />
         </Route>
 
@@ -58,7 +64,7 @@ export default function App() {
       <Route element={<RequireRole roles={['STAFF', 'ADMIN']} />}>
         <Route path="/manage" element={<OperationsLayout />}>
           <Route index element={<ManageIndex />} />
-          <Route path="orders" element={todo('Đơn hàng', 'A3 · OrderManagementPage', 'Nguyễn Thế Châu', '/manage/orders')} />
+          <Route path="orders" element={<OrderManagementPage />} />
           <Route path="products" element={<ProductManagementPage />} />
           <Route path="inventory" element={<InventoryManagementPage />} />
           <Route element={<RequireRole roles={['ADMIN']} />}>
