@@ -37,6 +37,7 @@ Ví dụ: tồn 10. Khách A giữ 3 → (10, 3), còn bán 7. Khách B giữ 2 
 # items: list[StockItem], StockItem = {"variant_id": int, "quantity": int}
 # Sắp xếp items theo variant_id tăng dần trước khi chạy.
 
+
 def reserve_stock(conn, items) -> None:
     """1. Tạo đơn PENDING (U7). Mỗi item:
     UPDATE inventory SET reserved_quantity = reserved_quantity + %s
@@ -44,10 +45,12 @@ def reserve_stock(conn, items) -> None:
     cursor.rowcount == 0 → raise AppError(409, "OUT_OF_STOCK", ..., {"variantId": ..., "available": ...})
     """
 
+
 def release_stock(conn, items) -> None:
     """2. Đơn PENDING bị huỷ / hết hạn.
     UPDATE inventory SET reserved_quantity = reserved_quantity - %s WHERE variant_id = %s
     """
+
 
 def commit_stock(conn, items) -> None:
     """3. Thanh toán thành công (order -> CONFIRMED).
