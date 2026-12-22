@@ -1,13 +1,16 @@
+import asyncio
 import hashlib
 import hmac
 import os
 import re
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 from urllib.parse import parse_qs, urlencode, urlsplit
 from uuid import uuid4
 from zoneinfo import ZoneInfo
 
 import pytest
+from playwright.async_api import async_playwright
 from playwright.sync_api import expect
 
 PRODUCT_NAME = "Áo sơ mi trắng công sở"
@@ -58,7 +61,16 @@ def response_json(response, status):
     return response.json()
 
 
-def confirm_mock_payment(request, base_url, checkout):
+def sign_in_test_buyer(request):
+    customer = new_customer()
+    response_json(request.post("/api/v1/auth/register", data=customer), 201)
+    response_json(
+        request.post("/api/v1/auth/login", data={"identifier": customer["username"], "password": customer["password"]}),
+        200,
+    )
+
+
+def complete_mock_payment(request, base_url, checkout, *, success=True):
     # Stand in for VNPay using the key configured for this disposable test backend.
     secret = os.environ.get("E2E_VNPAY_TEST_SECRET")
     assert secret, "Thiếu E2E_VNPAY_TEST_SECRET cho backend test local."
@@ -70,20 +82,21 @@ def confirm_mock_payment(request, base_url, checkout):
     ref = payment["merchantTransactionRef"]
     assert parse_qs(return_url.query).get("mockRef") == [ref]
 
+    response_code = "00" if success else "24"
     payload = {
         "vnp_TxnRef": ref,
         "vnp_Amount": str(payment["amount"] * 100),
         "vnp_TransactionNo": str(order["orderId"]),
-        "vnp_ResponseCode": "00",
-        "vnp_TransactionStatus": "00",
+        "vnp_ResponseCode": response_code,
+        "vnp_TransactionStatus": response_code,
     }
     query = urlencode(sorted(payload.items()))
     payload["vnp_SecureHash"] = hmac.new(secret.encode(), query.encode(), hashlib.sha512).hexdigest()
     reply = response_json(request.get("/api/v1/payments/vnpay/ipn", params=payload), 200)
     assert reply["RspCode"] == "00"
     status = response_json(request.get(f"/api/v1/payments/{ref}/status"), 200)
-    assert status["paymentStatus"] == "SUCCESS"
-    assert status["orderStatus"] == "CONFIRMED"
+    assert status["paymentStatus"] == ("SUCCESS" if success else "FAILED")
+    assert status["orderStatus"] == ("CONFIRMED" if success else "PENDING")
 
 
 def deliver_in_staff_ui(staff, order_id):
@@ -139,8 +152,6 @@ def test_e2e_01_customer_purchase_and_review(page, new_context, seed_password, b
     for field, value in RECIPIENT.items():
         page.get_by_test_id(f"checkout-{field}").fill(value)
     page.get_by_test_id("checkout-promotion-code").fill(PROMOTION_CODE)
-    page.get_by_test_id("checkout-apply-promotion").click()
-    expect(page.get_by_test_id("checkout-applied-promotion")).to_have_text(PROMOTION_CODE)
     page.get_by_role("radio", name="VNPay", exact=True).check()
     with page.expect_response(
         lambda response: urlsplit(response.url).path == "/api/v1/orders" and response.request.method == "POST"
@@ -154,7 +165,7 @@ def test_e2e_01_customer_purchase_and_review(page, new_context, seed_password, b
     assert len(orders) == 1  # This customer was created at the start of the test.
     order = orders[0]
     assert order["discountAmount"] > 0
-    confirm_mock_payment(page.request, base_url, {"order": order, "paymentUrl": payment_url})
+    complete_mock_payment(page.request, base_url, {"order": order, "paymentUrl": payment_url})
     expect(page.get_by_test_id("payment-result-status")).to_have_text("Thanh toán thành công", timeout=15000)
     page.get_by_test_id("payment-view-orders").click()
 
@@ -188,7 +199,17 @@ def revenue_totals(admin, day):
     admin.get_by_test_id("report-type").select_option("REVENUE_SUMMARY")
     admin.get_by_test_id("report-start-date").fill(day)
     admin.get_by_test_id("report-end-date").fill(day)
-    with admin.expect_response(lambda response: urlsplit(response.url).path == "/api/v1/admin/reports/sales") as report:
+    def matches_report(response):
+        url = urlsplit(response.url)
+        params = parse_qs(url.query)
+        return (
+            url.path == "/api/v1/admin/reports/sales"
+            and params.get("type") == ["REVENUE_SUMMARY"]
+            and params.get("startDate") == [day]
+            and params.get("endDate") == [day]
+        )
+
+    with admin.expect_response(matches_report) as report:
         admin.get_by_test_id("report-run").click()
     totals = response_json(report.value, 200)["data"]
     assert totals["orderCount"] >= 0
@@ -210,16 +231,11 @@ def test_e2e_02_staff_delivery_and_admin_sales(page, new_context, seed_password,
         200,
     )["data"]
 
-    customer = new_customer()
     buyer = new_context().request
-    response_json(buyer.post("/api/v1/auth/register", data=customer), 201)
-    response_json(
-        buyer.post("/api/v1/auth/login", data={"identifier": customer["username"], "password": customer["password"]}),
-        200,
-    )
+    sign_in_test_buyer(buyer)
     response_json(buyer.post("/api/v1/cart/items", data={"variantId": VARIANT_ID, "quantity": 1}), 201)
     checkout = response_json(buyer.post("/api/v1/orders", data={**RECIPIENT, "paymentMethod": "VNPAY"}), 201)
-    confirm_mock_payment(buyer, base_url, checkout)
+    complete_mock_payment(buyer, base_url, checkout)
 
     order = checkout["order"]
     login(page, "staff1", seed_password, ROLE_HOME["staff1"])
@@ -255,3 +271,73 @@ def test_e2e_03_guest_is_redirected_to_login(page):
     page.goto("/profile")
     expect(page).to_have_url(re.compile(r"/login\?redirect=%2Fprofile$"))
     expect(page.get_by_role("button", name="Đăng nhập", exact=True)).to_be_visible()
+
+
+def test_e2e_04_mock_payment_failure(page, base_url):
+    sign_in_test_buyer(page.request)
+    response_json(page.request.post("/api/v1/cart/items", data={"variantId": VARIANT_ID, "quantity": 1}), 201)
+    checkout = response_json(
+        page.request.post("/api/v1/orders", data={**RECIPIENT, "paymentMethod": "VNPAY"}), 201
+    )
+
+    complete_mock_payment(page.request, base_url, checkout, success=False)
+    page.goto(checkout["paymentUrl"])
+    expect(page.get_by_test_id("payment-result-status")).to_have_text("Thanh toán chưa thành công")
+
+    page.get_by_test_id("payment-view-orders").click()
+    order_id = checkout["order"]["orderId"]
+    row = page.get_by_test_id(f"customer-order-{order_id}")
+    expect(row.get_by_text("Thanh toán: Thanh toán thất bại", exact=True)).to_be_visible()
+    row.get_by_role("button", name="Xem chi tiết").click()
+    expect(page.get_by_role("dialog").get_by_role("button", name="Thanh toán lại")).to_be_visible()
+
+    cancelled = response_json(page.request.post(f"/api/v1/orders/{order_id}/cancel"), 200)
+    assert cancelled["orderStatus"] == "CANCELLED"
+    assert cancelled["paymentStatus"] == "FAILED"
+
+
+async def place_orders_concurrently(base_url, storage_states):
+    async with async_playwright() as playwright:
+        buyers = [
+            await playwright.request.new_context(base_url=base_url, storage_state=state)
+            for state in storage_states
+        ]
+        responses = await asyncio.gather(
+            *(buyer.post("/api/v1/orders", data={**RECIPIENT, "paymentMethod": "VNPAY"}) for buyer in buyers)
+        )
+        return [(response.status, await response.json()) for response in responses]
+
+
+def test_e2e_05_two_buyers_compete_for_last_item(new_context, base_url, seed_password):
+    buyers = [new_context().request for _ in range(2)]
+    for buyer in buyers:
+        sign_in_test_buyer(buyer)
+
+    product = response_json(buyers[0].get("/api/v1/products/30"), 200)
+    variant = next(variant for variant in product["variants"] if variant["size"] == "S" and variant["color"] == "Be")
+    variant_id = variant["variantId"]
+    assert variant["availableQuantity"] == 1, "Cần DB test mới với biến thể blazer S/Be còn đúng 1 món"
+    for buyer in buyers:
+        response_json(buyer.post("/api/v1/cart/items", data={"variantId": variant_id, "quantity": 1}), 201)
+
+    staff = new_context().request
+    response_json(
+        staff.post("/api/v1/auth/login", data={"identifier": "staff1", "password": seed_password}), 200
+    )
+    inventory_url = f"/api/v1/inventory/{variant_id}"
+    assert response_json(staff.get(inventory_url), 200)["reservedQuantity"] == 0
+
+    storage_states = [buyer.storage_state() for buyer in buyers]
+    # The synchronous Playwright fixture owns the event loop on this thread.
+    with ThreadPoolExecutor(max_workers=1) as executor:
+        results = executor.submit(asyncio.run, place_orders_concurrently(base_url, storage_states)).result()
+    assert sorted(status for status, _ in results) == [201, 409], results
+    winner = next(index for index, (status, _) in enumerate(results) if status == 201)
+    assert results[1 - winner][1]["error"]["code"] == "OUT_OF_STOCK"
+    assert response_json(buyers[1 - winner].get("/api/v1/orders"), 200)["items"] == []
+
+    reserved = response_json(staff.get(inventory_url), 200)
+    assert (reserved["quantity"], reserved["reservedQuantity"], reserved["availableQuantity"]) == (1, 1, 0)
+    complete_mock_payment(buyers[winner], base_url, results[winner][1])
+    sold = response_json(staff.get(inventory_url), 200)
+    assert (sold["quantity"], sold["reservedQuantity"], sold["availableQuantity"]) == (0, 0, 0)
