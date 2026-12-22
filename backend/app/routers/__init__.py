@@ -25,6 +25,7 @@ from app.routers import (
     products,
     promotions,
     recommendations,
+    reports,
     reviews,
     users,
 )
@@ -41,3 +42,4 @@ api_router.include_router(payments.router)
 api_router.include_router(recommendations.router)
 api_router.include_router(reviews.router)
 api_router.include_router(promotions.router)
+api_router.include_router(reports.router)
