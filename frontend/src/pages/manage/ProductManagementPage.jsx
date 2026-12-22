@@ -7,6 +7,7 @@ import EmptyState from '../../components/ui/EmptyState.jsx';
 import Modal from '../../components/ui/Modal.jsx';
 import Pagination from '../../components/ui/Pagination.jsx';
 import TextField from '../../components/ui/TextField.jsx';
+import { useLocale } from '../../locales/CatalogLocale.jsx';
 import { formatVND } from '../../utils/format.js';
 import '../catalog.css';
 
@@ -42,6 +43,7 @@ function toFormState(product, defaultCatId) {
 }
 
 export default function ProductManagementPage() {
+  const { language, t } = useLocale();
   const [categories, setCategories] = useState([]);
   const [q, setQ] = useState('');
   const [searchInput, setSearchInput] = useState('');
@@ -74,8 +76,7 @@ export default function ProductManagementPage() {
       .then((res) => setResult({ key: fetchKey, ...res }))
       .catch((err) => {
         if (err.name === 'AbortError') return;
-        toast.error(err.message || 'Không tải được danh sách sản phẩm');
-        setResult({ key: fetchKey, data: [], page, limit: 15, total: 0 });
+        setResult({ key: fetchKey, failed: true });
       });
 
     return () => controller.abort();
@@ -100,7 +101,7 @@ export default function ProductManagementPage() {
       setFormError(null);
       setModalOpen(true);
     } catch (err) {
-      toast.error(err.message || 'Không tải được chi tiết sản phẩm');
+      toast.error((language === 'vi' && err.message) || t('manage.detailsError'));
     }
   }
 
@@ -108,10 +109,10 @@ export default function ProductManagementPage() {
     if (product.status === 'INACTIVE') return;
     try {
       await api(`/products/${product.productId}/deactivate`, { method: 'PATCH' });
-      toast.success(`Đã ẩn "${product.name}"`);
+      toast.success(t('manage.hidden', { name: product.name }));
       setReloadKey((k) => k + 1);
     } catch (err) {
-      toast.error(err.message || 'Không thể ẩn sản phẩm');
+      toast.error((language === 'vi' && err.message) || t('manage.hideError'));
     }
   }
 
@@ -125,9 +126,9 @@ export default function ProductManagementPage() {
       fd.append('image', file);
       const { url } = await api('/products/upload-image', { method: 'POST', body: fd });
       setForm((f) => ({ ...f, images: [...f.images, url] }));
-      toast.success('Đã tải ảnh lên');
+      toast.success(t('manage.uploaded'));
     } catch (err) {
-      toast.error(err.message || 'Tải ảnh thất bại');
+      toast.error((language === 'vi' && err.message) || t('manage.uploadError'));
     } finally {
       setUploading(false);
     }
@@ -162,19 +163,19 @@ export default function ProductManagementPage() {
     if (saving) return;
 
     const nextErr = {};
-    if (form.name.trim().length < 3) nextErr.name = 'Tên sản phẩm tối thiểu 3 ký tự';
-    if (!form.categoryId) nextErr.categoryId = 'Chọn danh mục';
-    if (!Number(form.basePrice) || Number(form.basePrice) <= 0) nextErr.basePrice = 'Giá gốc phải lớn hơn 0';
+    if (form.name.trim().length < 3) nextErr.name = t('manage.nameError');
+    if (!form.categoryId) nextErr.categoryId = t('manage.categoryError');
+    if (!Number(form.basePrice) || Number(form.basePrice) <= 0) nextErr.basePrice = t('manage.priceError');
 
     const seen = new Set();
     for (const v of form.variants) {
       if (!v.size.trim() || !v.color.trim() || Number(v.price) <= 0 || Number(v.initialStock) < 0) {
-        nextErr.variants = 'Mỗi biến thể cần đủ size, màu, giá > 0 và tồn kho ≥ 0';
+        nextErr.variants = t('manage.variantError');
         break;
       }
       const key = `${v.size.trim().toLowerCase()}|${v.color.trim().toLowerCase()}`;
       if (seen.has(key)) {
-        nextErr.variants = `Biến thể trùng lặp: ${v.size} / ${v.color}`;
+        nextErr.variants = t('manage.duplicateVariant', { size: v.size, color: v.color });
         break;
       }
       seen.add(key);
@@ -203,16 +204,23 @@ export default function ProductManagementPage() {
     try {
       if (editingId) {
         await api(`/products/${editingId}`, { method: 'PUT', body });
-        toast.success('Đã cập nhật sản phẩm');
+        toast.success(t('manage.updated'));
       } else {
         await api('/products', { method: 'POST', body });
-        toast.success('Đã tạo sản phẩm mới');
+        toast.success(t('manage.created'));
       }
       setModalOpen(false);
       setReloadKey((k) => k + 1);
     } catch (err) {
-      if (err.status === 400) setErrors(fieldErrorsFrom(err));
-      setFormError(err.message || 'Lưu sản phẩm thất bại');
+      if (err.status === 400) {
+        const fields = fieldErrorsFrom(err);
+        setErrors(
+          language === 'vi'
+            ? fields
+            : Object.fromEntries(Object.keys(fields).map((field) => [field, t('manage.invalidField')])),
+        );
+      }
+      setFormError((language === 'vi' && err.message) || t('manage.saveError'));
     } finally {
       setSaving(false);
     }
@@ -233,35 +241,38 @@ export default function ProductManagementPage() {
             type="search"
             className="input"
             style={{ height: 38 }}
-            placeholder="Tìm theo tên sản phẩm…"
+            placeholder={t('manage.searchHint')}
+            aria-label={t('store.search')}
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
           />
           <button type="submit" className="btn btn--secondary btn--sm" style={{ height: 38 }}>
-            <Icon name="search" size={15} /> Tìm
+            <Icon name="search" size={15} /> {t('manage.search')}
           </button>
         </form>
         <button type="button" className="btn btn--sm" style={{ height: 38 }} onClick={openCreate}>
-          + Thêm sản phẩm
+          + {t('manage.add')}
         </button>
       </div>
 
       <div className="panel table-wrap">
         {loading ? (
           <div style={{ padding: 32, textAlign: 'center' }} className="muted">
-            Đang tải danh sách sản phẩm…
+            {t('manage.loading')}
           </div>
+        ) : result?.failed ? (
+          <div className="form-error" role="alert">{t('catalog.loadError')}</div>
         ) : result?.data?.length ? (
           <table className="data-table">
             <thead>
               <tr>
-                <th>ID</th>
-                <th>Sản phẩm</th>
-                <th>Danh mục</th>
-                <th>Giá gốc</th>
-                <th>Trạng thái</th>
-                <th>Tồn kho</th>
-                <th style={{ textAlign: 'right' }}>Thao tác</th>
+                <th>{t('manage.id')}</th>
+                <th>{t('ops.products')}</th>
+                <th>{t('catalog.categories')}</th>
+                <th>{t('manage.price')}</th>
+                <th>{t('manage.status')}</th>
+                <th>{t('ops.inventory')}</th>
+                <th style={{ textAlign: 'right' }}>{t('manage.actions')}</th>
               </tr>
             </thead>
             <tbody>
@@ -272,11 +283,11 @@ export default function ProductManagementPage() {
                   <td>{p.categoryName}</td>
                   <td>{formatVND(p.basePrice)}</td>
                   <td>
-                    <Badge status={p.status}>{p.status === 'ACTIVE' ? 'Đang bán' : 'Đã ẩn'}</Badge>
+                    <Badge status={p.status}>{t(p.status === 'ACTIVE' ? 'manage.active' : 'manage.inactive')}</Badge>
                   </td>
                   <td>
                     <Badge status={p.inStock ? 'IN_STOCK' : 'OUT_OF_STOCK'}>
-                      {p.inStock ? 'Còn hàng' : 'Hết hàng'}
+                      {t(p.inStock ? 'manage.inStock' : 'product.outOfStock')}
                     </Badge>
                   </td>
                   <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
@@ -286,7 +297,7 @@ export default function ProductManagementPage() {
                       style={{ marginRight: 8 }}
                       onClick={() => openEdit(p.productId)}
                     >
-                      Sửa
+                      {t('manage.edit')}
                     </button>
                     {p.status === 'ACTIVE' && (
                       <button
@@ -295,7 +306,7 @@ export default function ProductManagementPage() {
                         style={{ color: 'var(--color-danger)', borderColor: 'var(--color-danger)' }}
                         onClick={() => onDeactivate(p)}
                       >
-                        Ẩn
+                        {t('manage.hide')}
                       </button>
                     )}
                   </td>
@@ -304,24 +315,24 @@ export default function ProductManagementPage() {
             </tbody>
           </table>
         ) : (
-          <EmptyState title="Chưa có sản phẩm nào" description="Bấm 'Thêm sản phẩm' để tạo mới." />
+          <EmptyState title={t('manage.empty')} description={t('manage.emptyHint')} />
         )}
       </div>
 
-      {result && (
+      {result && !result.failed && (
         <Pagination page={result.page} limit={result.limit} total={result.total} onPageChange={setPage} />
       )}
 
       {modalOpen && (
         <Modal
-          title={editingId ? `Chỉnh sửa sản phẩm #${editingId}` : 'Thêm sản phẩm mới'}
+          title={editingId ? t('manage.editTitle', { id: editingId }) : t('manage.createTitle')}
           wide
           onClose={() => !saving && setModalOpen(false)}
         >
           <form noValidate onSubmit={onSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
             <div style={{ display: 'grid', gridTemplateColumns: '1.4fr 1fr', gap: 14 }}>
               <TextField
-                label="Tên sản phẩm"
+                label={t('manage.name')}
                 required
                 value={form.name}
                 onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
@@ -329,7 +340,7 @@ export default function ProductManagementPage() {
               />
               <div className="field">
                 <label className="field__label" htmlFor="prod-cat">
-                  Danh mục <span className="field__req">*</span>
+                  {t('catalog.categories')} <span className="field__req">*</span>
                 </label>
                 <select
                   id="prod-cat"
@@ -349,7 +360,7 @@ export default function ProductManagementPage() {
 
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
               <TextField
-                label="Giá gốc (VND)"
+                label={t('manage.priceVnd')}
                 type="number"
                 min={1}
                 required
@@ -359,7 +370,7 @@ export default function ProductManagementPage() {
               />
               <div className="field">
                 <label className="field__label" htmlFor="prod-status">
-                  Trạng thái
+                  {t('manage.status')}
                 </label>
                 <select
                   id="prod-status"
@@ -367,21 +378,21 @@ export default function ProductManagementPage() {
                   value={form.status}
                   onChange={(e) => setForm((f) => ({ ...f, status: e.target.value }))}
                 >
-                  <option value="ACTIVE">Đang bán (ACTIVE)</option>
-                  <option value="INACTIVE">Đã ẩn (INACTIVE)</option>
+                  <option value="ACTIVE">{t('manage.active')}</option>
+                  <option value="INACTIVE">{t('manage.inactive')}</option>
                 </select>
               </div>
             </div>
 
             <TextField
-              label="Mô tả sản phẩm"
+              label={t('manage.description')}
               multiline
               value={form.description}
               onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
             />
 
             <div className="field">
-              <span className="field__label">Ảnh sản phẩm</span>
+              <span className="field__label">{t('manage.images')}</span>
               <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
                 {form.images.map((url, idx) => (
                   <div key={url} style={{ position: 'relative', width: 64, height: 80 }}>
@@ -393,7 +404,7 @@ export default function ProductManagementPage() {
                     <button
                       type="button"
                       className="icon-btn"
-                      aria-label="Xoá ảnh"
+                      aria-label={t('manage.removeImage')}
                       style={{
                         position: 'absolute',
                         top: -6,
@@ -410,7 +421,7 @@ export default function ProductManagementPage() {
                   </div>
                 ))}
                 <label className="btn btn--secondary btn--sm" style={{ cursor: 'pointer' }}>
-                  <Icon name="upload" size={14} /> {uploading ? 'Đang tải…' : 'Tải ảnh lên'}
+                  <Icon name="upload" size={14} /> {t(uploading ? 'manage.uploading' : 'manage.upload')}
                   <input
                     type="file"
                     accept=".jpg,.jpeg,.png,.webp"
@@ -425,10 +436,10 @@ export default function ProductManagementPage() {
             <div className="field">
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <span className="field__label">
-                  Biến thể (Size / Màu / Giá / Tồn kho đầu) <span className="field__req">*</span>
+                  {t('manage.variants')} <span className="field__req">*</span>
                 </span>
                 <button type="button" className="btn btn--secondary btn--sm" onClick={addVariantRow}>
-                  + Thêm biến thể
+                  + {t('manage.addVariant')}
                 </button>
               </div>
               {form.variants.map((v, idx) => (
@@ -436,7 +447,8 @@ export default function ProductManagementPage() {
                   <input
                     className="input"
                     style={{ height: 36 }}
-                    placeholder="Size (S, M…)"
+                    placeholder={t('manage.variantSize')}
+                    aria-label={t('catalog.size')}
                     value={v.size}
                     readOnly={v.existing}
                     disabled={v.existing}
@@ -445,7 +457,8 @@ export default function ProductManagementPage() {
                   <input
                     className="input"
                     style={{ height: 36 }}
-                    placeholder="Màu sắc"
+                    placeholder={t('catalog.color')}
+                    aria-label={t('catalog.color')}
                     value={v.color}
                     readOnly={v.existing}
                     disabled={v.existing}
@@ -456,7 +469,8 @@ export default function ProductManagementPage() {
                     min={1}
                     className="input"
                     style={{ height: 36 }}
-                    placeholder="Giá VND"
+                    placeholder={t('manage.variantPrice')}
+                    aria-label={t('manage.variantPrice')}
                     value={v.price}
                     onChange={(e) => updateVariant(idx, 'price', e.target.value)}
                   />
@@ -465,8 +479,9 @@ export default function ProductManagementPage() {
                     min={0}
                     className="input"
                     style={{ height: 36 }}
-                    placeholder="Tồn kho"
-                    title={v.existing ? 'Chỉnh tồn kho tại trang Quản lý tồn kho' : 'Tồn kho ban đầu'}
+                    placeholder={t('manage.initialStock')}
+                    aria-label={t('manage.initialStock')}
+                    title={t(v.existing ? 'manage.stockHint' : 'manage.initialStock')}
                     value={v.initialStock}
                     readOnly={v.existing}
                     disabled={v.existing}
@@ -476,7 +491,7 @@ export default function ProductManagementPage() {
                     <button
                       type="button"
                       className="icon-btn"
-                      aria-label="Xoá dòng"
+                      aria-label={t('manage.removeVariant')}
                       disabled={form.variants.length <= 1}
                       onClick={() => removeVariantRow(idx)}
                     >
@@ -503,10 +518,10 @@ export default function ProductManagementPage() {
                 disabled={saving}
                 onClick={() => setModalOpen(false)}
               >
-                Huỷ
+                {t('account.cancel')}
               </button>
               <button type="submit" className="btn" disabled={saving}>
-                {saving ? 'Đang lưu…' : editingId ? 'Lưu thay đổi' : 'Tạo sản phẩm'}
+                {t(saving ? 'manage.saving' : editingId ? 'manage.save' : 'manage.create')}
               </button>
             </div>
           </form>
