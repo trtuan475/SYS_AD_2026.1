@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { toast } from 'sonner';
 import { api, fieldErrorsFrom } from '../../api/client.js';
 import Modal from '../../components/ui/Modal.jsx';
 import TextField from '../../components/ui/TextField.jsx';
+import ProductPicker from './ProductPicker.jsx';
 import { fromVnInput, toVnInput } from '../../utils/datetime.js';
 
 function initialForm(promotion) {
@@ -13,6 +14,7 @@ function initialForm(promotion) {
     discountValue: String(promotion?.discountValue ?? ''),
     minOrderValue: String(promotion?.minOrderValue ?? 0),
     productIds: promotion?.productIds ?? [],
+    allProducts: promotion ? promotion.productIds.length === 0 : false,
     startDate: toVnInput(promotion?.startDate),
     endDate: toVnInput(promotion?.endDate),
     isActive: promotion?.isActive ?? true,
@@ -32,43 +34,8 @@ function validate(form) {
   if (!form.startDate) errors.startDate = 'Chọn ngày bắt đầu';
   if (!form.endDate) errors.endDate = 'Chọn ngày kết thúc';
   else if (form.startDate && form.endDate <= form.startDate) errors.endDate = 'Phải sau ngày bắt đầu';
+  if (!form.allProducts && form.productIds.length === 0) errors.productIds = 'Chọn ít nhất một sản phẩm';
   return errors;
-}
-
-function ProductPicker({ selected, onChange, error }) {
-  const [products, setProducts] = useState(null);
-
-  useEffect(() => {
-    let alive = true;
-    api('/products?limit=100&includeInactive=true')
-      .then((res) => alive && setProducts(res.data ?? res.items ?? []))
-      .catch(() => alive && setProducts([]));
-    return () => {
-      alive = false;
-    };
-  }, []);
-
-  function toggle(productId) {
-    onChange(selected.includes(productId) ? selected.filter((id) => id !== productId) : [...selected, productId]);
-  }
-
-  return (
-    <fieldset className="product-picker">
-      <legend className="field__label">
-        Sản phẩm áp dụng ({selected.length ? `${selected.length} đã chọn` : 'tất cả'})
-      </legend>
-      <div className="product-picker__list">
-        {products === null && <span className="muted">Đang tải…</span>}
-        {products?.map((p) => (
-          <label key={p.productId}>
-            <input type="checkbox" checked={selected.includes(p.productId)} onChange={() => toggle(p.productId)} />
-            {p.name}
-          </label>
-        ))}
-      </div>
-      {error && <span className="hint hint--error">{error}</span>}
-    </fieldset>
-  );
 }
 
 export default function PromotionFormModal({ promotion, onClose, onSaved }) {
@@ -93,10 +60,12 @@ export default function PromotionFormModal({ promotion, onClose, onSaved }) {
     if (Object.keys(found).length) return;
     setSaving(true);
     try {
+      const { allProducts, ...values } = form;
       await api(promotion ? `/admin/promotions/${promotion.promotionId}` : '/admin/promotions', {
         method: promotion ? 'PUT' : 'POST',
         body: {
-          ...form,
+          ...values,
+          productIds: allProducts ? [] : values.productIds,
           name: form.name.trim(),
           code: form.code.trim(),
           discountValue: Number(form.discountValue),
@@ -154,7 +123,21 @@ export default function PromotionFormModal({ promotion, onClose, onSaved }) {
           <TextField label="Bắt đầu (giờ VN)" required type="datetime-local" {...field('startDate')} />
           <TextField label="Kết thúc (giờ VN)" required type="datetime-local" {...field('endDate')} />
         </div>
-        <ProductPicker selected={form.productIds} error={errors.productIds} onChange={(ids) => set('productIds', ids)} />
+        <fieldset className="scope">
+          <legend className="field__label">Sản phẩm áp dụng</legend>
+          {[
+            [true, 'Tất cả sản phẩm'],
+            [false, 'Chỉ sản phẩm đã chọn'],
+          ].map(([value, label]) => (
+            <label key={label} className="check-row">
+              <input type="radio" name="scope" checked={form.allProducts === value} onChange={() => set('allProducts', value)} />
+              {label}
+            </label>
+          ))}
+        </fieldset>
+        {!form.allProducts && (
+          <ProductPicker selected={form.productIds} error={errors.productIds} onChange={(ids) => set('productIds', ids)} />
+        )}
         <label className="check-row">
           <input type="checkbox" checked={form.isActive} onChange={(e) => set('isActive', e.target.checked)} />
           Đang bật

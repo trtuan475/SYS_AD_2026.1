@@ -46,14 +46,20 @@ function Table({ columns, rows, rowKey }) {
   );
 }
 
+const NET = 'Doanh thu thuần hàng hóa';
+const SHIPPING = 'Phí giao hàng thu từ khách';
+const TOTAL = 'Tổng giá trị đơn';
+
 function Report({ report }) {
   const { type, data } = report;
   if (type === 'REVENUE_SUMMARY') {
     const metrics = [
-      ['Doanh thu', formatVND(data.totalRevenue), 'report-total-revenue'],
-      ['Tổng giảm giá', formatVND(data.totalDiscount)],
+      [NET, formatVND(data.netRevenue), 'report-total-revenue'],
+      [SHIPPING, formatVND(data.shippingFee), 'report-shipping-fee'],
+      [TOTAL, formatVND(data.orderTotal), 'report-order-total'],
       ['Số đơn', data.orderCount],
-      ['Giá trị đơn trung bình', formatVND(data.averageOrderValue)],
+      ['Doanh thu thuần trung bình mỗi đơn', formatVND(data.averageOrderValue)],
+      ['Tổng giảm giá', formatVND(data.totalDiscount)],
     ];
     return (
       <>
@@ -69,11 +75,13 @@ function Report({ report }) {
         </div>
         <Table
           rowKey="period"
-          rows={data.series}
+          rows={data.orderCount ? data.series : []}
           columns={[
             ['Kỳ', (r) => r.period.split('-').reverse().join('/')],
             ['Số đơn', (r) => r.orderCount],
-            ['Doanh thu', (r) => formatVND(r.revenue)],
+            [NET, (r) => formatVND(r.netRevenue)],
+            [SHIPPING, (r) => formatVND(r.shippingFee)],
+            [TOTAL, (r) => formatVND(r.orderTotal)],
           ]}
         />
       </>
@@ -81,7 +89,7 @@ function Report({ report }) {
   }
   const common = [
     ['Số lượng bán', (r) => r.quantitySold],
-    ['Doanh thu', (r) => formatVND(r.revenue)],
+    [NET, (r) => formatVND(r.netRevenue)],
   ];
   if (type === 'TOP_PRODUCTS') {
     return <Table rowKey="productId" rows={data} columns={[['Sản phẩm', (r) => r.productName], ...common]} />;
