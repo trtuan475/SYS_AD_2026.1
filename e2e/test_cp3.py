@@ -187,7 +187,7 @@ def revenue_totals(admin, day):
     totals = response_json(report.value, 200)["data"]
     assert totals["orderCount"] >= 0
     displayed = admin.get_by_test_id("report-total-revenue")
-    amount_pattern = r"[.\s,]*".join(str(totals["totalRevenue"]))
+    amount_pattern = r"[.\s,]*".join(str(totals["netRevenue"]))
     expect(displayed).to_have_text(re.compile(rf"^{amount_pattern}\s*₫$"))
     return totals
 
@@ -221,7 +221,8 @@ def test_e2e_02_staff_delivery_and_admin_sales(page, new_context, seed_password,
     admin.reload()
     after = revenue_totals(admin, day)
     assert after["orderCount"] == before["orderCount"] + 1
-    assert after["totalRevenue"] == before["totalRevenue"] + order["totalAmount"]
+    assert after["netRevenue"] == before["netRevenue"] + order["subtotal"] - order["discountAmount"]
+    assert after["orderTotal"] == before["orderTotal"] + order["totalAmount"]
 
 
 @pytest.mark.parametrize(
