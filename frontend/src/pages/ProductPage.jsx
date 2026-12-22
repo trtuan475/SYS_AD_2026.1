@@ -5,6 +5,7 @@ import { api } from '../api/client.js';
 import { useAuth } from '../auth/AuthContext.jsx';
 import Icon from '../components/Icon.jsx';
 import LoadingScreen from '../components/LoadingScreen.jsx';
+import ProductReviewList from '../components/ProductReviewList.jsx';
 import RecommendationSection from '../components/RecommendationSection.jsx';
 import Badge from '../components/ui/Badge.jsx';
 import Modal from '../components/ui/Modal.jsx';
@@ -264,6 +265,7 @@ export default function ProductPage() {
         </div>
       </div>
 
+      <ProductReviewList productId={product.productId} />
       <RecommendationSection productId={product.productId} />
 
       {showSizeChart && (
