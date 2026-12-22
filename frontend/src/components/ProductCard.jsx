@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import { useLocale } from '../locales/CatalogLocale.jsx';
 import { formatVND } from '../utils/format.js';
-import Icon from './Icon.jsx';
 
 const TINTS = ['#e6ebf1', '#efe7e0', '#e4eae5', '#f1ebe0', '#eeeae5', '#f2e4df'];
 
@@ -28,9 +27,6 @@ export default function ProductCard({ product }) {
       </h3>
       <div className="product-card__price">{formatVND(product.basePrice)}</div>
       <div className="product-card__actions">
-        <Link to={`${href}?tryOn=1`} className="muted">
-          <Icon name="hanger" size={15} /> <span className="uline">{t('product.tryOn')}</span>
-        </Link>
         <Link to={href} className="muted">
           <span className="uline">{t('product.view')}</span>
         </Link>

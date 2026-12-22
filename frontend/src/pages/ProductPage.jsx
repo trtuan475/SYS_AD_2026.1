@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
+import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import { toast } from 'sonner';
 import { api } from '../api/client.js';
 import { useAuth } from '../auth/AuthContext.jsx';
@@ -19,7 +19,6 @@ const COLOR_TEST_IDS = { trắng: 'white', đen: 'black', xám: 'gray', be: 'bei
 export default function ProductPage() {
   const { language, t } = useLocale();
   const { id } = useParams();
-  const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const location = useLocation();
   const { currentUser } = useAuth();
@@ -31,7 +30,6 @@ export default function ProductPage() {
   const [quantity, setQuantity] = useState(1);
   const [adding, setAdding] = useState(false);
   const [showSizeChart, setShowSizeChart] = useState(false);
-  const [showTryOn, setShowTryOn] = useState(searchParams.get('tryOn') === '1');
 
   useEffect(() => {
     const controller = new AbortController();
@@ -255,26 +253,7 @@ export default function ProductPage() {
             >
               <Icon name="bag" size={17} /> {t(adding ? 'product.adding' : 'product.add')}
             </button>
-            <button
-              type="button"
-              className="btn btn--secondary"
-              aria-expanded={showTryOn}
-              onClick={() => setShowTryOn((v) => !v)}
-            >
-              <Icon name="hanger" size={17} /> {t(showTryOn ? 'product.hideTryOn' : 'product.virtualTryOn')}
-            </button>
           </div>
-
-          {showTryOn && (
-            <div className="panel" style={{ padding: 18, marginTop: 20 }}>
-              <div className="eyebrow" style={{ marginBottom: 6 }}>
-                {t('product.tryOnTitle')}
-              </div>
-              <p className="muted" style={{ margin: 0, fontSize: 13 }}>
-                {t('product.tryOnPlaceholder', { panel: 'VisualTryOnPanel', owner: 'Phan Hoàng Quân' })}
-              </p>
-            </div>
-          )}
         </div>
       </div>
 

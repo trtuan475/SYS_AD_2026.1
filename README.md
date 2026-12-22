@@ -2,7 +2,7 @@
 
 Hệ thống quản lý cửa hàng quần áo trực tuyến, đồ án môn System Analysis & Design (SYS AD 2026.1).
 
-Hệ thống phục vụ 3 vai trò Customer, Staff và Admin, với các chức năng: quản lý sản phẩm và tồn kho, mua hàng trực tuyến, thanh toán, theo dõi đơn, đánh giá sản phẩm, khuyến mãi, báo cáo doanh thu, gợi ý sản phẩm và Visual Try-On.
+Hệ thống phục vụ 3 vai trò Customer, Staff và Admin, với các chức năng: quản lý sản phẩm và tồn kho, mua hàng trực tuyến, thanh toán, theo dõi đơn, đánh giá sản phẩm, khuyến mãi, báo cáo doanh thu và gợi ý sản phẩm.
 
 ## Tài liệu
 

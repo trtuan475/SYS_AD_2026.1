@@ -9,7 +9,6 @@ api_router.include_router(payments.router)        # Nguyễn Thế Châu – U7:
 api_router.include_router(reviews.router)         # Lê Hoàng Việt – U9: /reviews
 api_router.include_router(promotions.router)      # Lê Hoàng Việt – A4: /promotions, /admin/promotions
 api_router.include_router(reports.router)         # Lê Hoàng Việt – A5: /admin/reports
-api_router.include_router(try_on.router)          # Trần Quốc Tuấn – U10: /try-on
 api_router.include_router(recommendations.router) # Trần Quốc Tuấn – U11: /recommendations, /activities
 """
 

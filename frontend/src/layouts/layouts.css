@@ -309,6 +309,12 @@
   display: flex;
   align-items: center;
   justify-content: center;
+  padding-block: 24px;
+}
+.auth__art img {
+  width: min(100%, 340px, 41vh);
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
 }
 .auth__quote {
   font-family: var(--font-serif);
