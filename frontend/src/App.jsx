@@ -6,8 +6,6 @@ import StorefrontLayout from './layouts/StorefrontLayout.jsx';
 import HomePage from './pages/HomePage.jsx';
 import NotFoundPage from './pages/NotFoundPage.jsx';
 import PlaceholderPage from './pages/PlaceholderPage.jsx';
-import ProductCatalogPage from './pages/ProductCatalogPage.jsx';
-import ProductPage from './pages/ProductPage.jsx';
 import ProfilePage from './pages/ProfilePage.jsx';
 import ShoppingCartPage from './pages/ShoppingCartPage.jsx';
 import CheckoutPage from './pages/CheckoutPage.jsx';
@@ -15,8 +13,6 @@ import OrderTrackingPage from './pages/OrderTrackingPage.jsx';
 import PaymentResultPage from './pages/PaymentResultPage.jsx';
 import LoginPage from './pages/auth/LoginPage.jsx';
 import RegisterPage from './pages/auth/RegisterPage.jsx';
-import InventoryManagementPage from './pages/manage/InventoryManagementPage.jsx';
-import ProductManagementPage from './pages/manage/ProductManagementPage.jsx';
 import OrderManagementPage from './pages/manage/OrderManagementPage.jsx';
 import { GuestOnlyRoute, RequireAuth, RequireRole } from './routes/guards.jsx';
 
@@ -43,8 +39,8 @@ export default function App() {
 
       <Route element={<StorefrontLayout />}>
         <Route index element={<HomePage />} />
-        <Route path="/products" element={<ProductCatalogPage />} />
-        <Route path="/products/:id" element={<ProductPage />} />  
+        <Route path="/products" element={todo('Sản phẩm', 'U5 · ProductCatalogPage', 'Trần Ngọc Tuấn', '/products')} />
+        <Route path="/products/:id" element={todo('Chi tiết sản phẩm', 'U5, U10 · ProductPage', 'Trần Ngọc Tuấn, Trần Quốc Tuấn', '/products/:id')} />
 
         <Route element={<RequireAuth />}>
           <Route path="/profile" element={<ProfilePage />} />
