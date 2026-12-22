@@ -88,7 +88,16 @@ LIMIT 1;
 ### Báo cáo đọc thẳng bảng đơn hàng
 
 - Report (Lê Hoàng Việt) chỉ **đọc** `orders`, `order_item`, `payment`, `product`, `category`; không ghi.
-- Đơn được tính doanh thu: `order_status IN ('CONFIRMED', 'SHIPPING', 'DELIVERED')`. Doanh thu = `SUM(total_amount)`, tổng giảm giá = `SUM(discount_amount)`.
+- Đơn được tính doanh thu: `order_status IN ('CONFIRMED', 'SHIPPING', 'DELIVERED')`. Khoảng ngày theo Asia/Ho_Chi_Minh.
+- Ba chỉ số (JSON):
+  - `netRevenue`, **Doanh thu thuần hàng hóa** (chỉ số chính của cả ba báo cáo) = `SUM(subtotal - discount_amount)`.
+  - `shippingFee`, **Phí giao hàng thu từ khách** = `SUM(shipping_fee)`.
+  - `orderTotal`, **Tổng giá trị đơn** = `SUM(total_amount)`.
+- `totalDiscount` = `SUM(discount_amount)`; `averageOrderValue` = `netRevenue / orderCount`, làm tròn đến đồng.
+- Theo sản phẩm và danh mục, giảm giá của đơn được phân bổ cho các dòng:
+  - Giá trị gốc mỗi dòng = `quantity × unit_price`. Đơn không lưu dòng nào được áp mã nên **phân bổ trên toàn đơn**; không tra cấu hình khuyến mãi hiện tại để tính lại đơn cũ.
+  - Phần giảm của dòng tỷ lệ theo giá trị gốc, làm tròn xuống đến đồng; số đồng dư chia theo phần lẻ giảm dần, bằng nhau thì `order_item_id` nhỏ hơn trước. Tổng phân bổ bằng đúng `discount_amount`.
+- `TOP_PRODUCTS` xếp theo số lượng bán. Tỷ trọng danh mục tính trên tổng `netRevenue`, bằng 0% khi tổng bằng 0.
 - Nguyễn Thế Châu báo trước khi đổi tên cột hay giá trị trạng thái của các bảng này.
 
 ### `record_activity(conn, user_id, visitor_id, product_id, activity_type)` (`recordActivity`)

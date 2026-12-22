@@ -7,6 +7,7 @@ report_model.py (C4), không gọi lớp của module Order.
 
 from datetime import UTC, date, datetime, timedelta, timezone
 from decimal import ROUND_HALF_UP, Decimal
+from itertools import groupby
 
 from pymysql.connections import Connection
 
@@ -50,23 +51,69 @@ def _percent(part: int, whole: int) -> float:
     return float((Decimal(part) * 100 / Decimal(whole)).quantize(Decimal("0.1"), rounding=ROUND_HALF_UP))
 
 
+def allocate_discount(discount: int, grosses: list[int]) -> list[int]:
+    """Chia giảm giá của một đơn cho các dòng theo tỷ lệ giá trị gốc (`grosses` xếp theo order_item_id).
+
+    Làm tròn xuống đến đồng, rồi chia số đồng còn dư theo phần lẻ giảm dần; phần lẻ bằng nhau thì dòng
+    đứng trước (order_item_id nhỏ hơn) được trước. Đơn không lưu dòng nào được áp mã nên phân bổ trên
+    toàn đơn (quy ước trong module-contracts.md, C4).
+    """
+    total = sum(grosses)
+    discount = min(discount, total)
+    if discount <= 0:
+        return [0] * len(grosses)
+    shares = [discount * gross // total for gross in grosses]
+    order = sorted(range(len(grosses)), key=lambda i: (-(discount * grosses[i] % total), i))
+    for i in order[: discount - sum(shares)]:
+        shares[i] += 1
+    return shares
+
+
+def _net_lines(conn: Connection, bounds) -> list[dict]:
+    """Dòng hàng kèm `net_revenue` = quantity x unit_price - phần giảm giá được phân bổ."""
+    result = []
+    for _, group in groupby(report_model.order_lines(conn, *bounds), key=lambda row: row["order_id"]):
+        lines = list(group)
+        grosses = [line["quantity"] * to_vnd(line["unit_price"]) for line in lines]
+        shares = allocate_discount(to_vnd(lines[0]["discount_amount"]), grosses)
+        result += [
+            {**line, "net_revenue": gross - share} for line, gross, share in zip(lines, grosses, shares, strict=True)
+        ]
+    return result
+
+
+def _sum_by(lines: list[dict], id_key: str, name_key: str) -> list[dict]:
+    rows: dict[int, dict] = {}
+    for line in lines:
+        row = rows.setdefault(
+            line[id_key], {id_key: line[id_key], name_key: line[name_key], "quantity_sold": 0, "net_revenue": 0}
+        )
+        row["quantity_sold"] += line["quantity"]
+        row["net_revenue"] += line["net_revenue"]
+    return list(rows.values())
+
+
+def _money(row: dict | None) -> dict:
+    return {key: to_vnd(row[key]) if row else 0 for key in ("net_revenue", "shipping_fee", "order_total")}
+
+
 def _revenue_summary(conn: Connection, start_date: date, end_date: date, group_by: str, bounds) -> dict:
     totals = report_model.revenue_totals(conn, *bounds)
     by_period = {row["period"]: row for row in report_model.revenue_series(conn, *bounds, group_by)}
-    total_revenue = to_vnd(totals["total_revenue"])
+    money = _money(totals)
     order_count = totals["order_count"]
     average = 0
     if order_count:
-        average = int((Decimal(total_revenue) / order_count).quantize(Decimal("1"), rounding=ROUND_HALF_UP))
+        average = int((Decimal(money["net_revenue"]) / order_count).quantize(Decimal("1"), rounding=ROUND_HALF_UP))
     return {
-        "total_revenue": total_revenue,
+        **money,
         "total_discount": to_vnd(totals["total_discount"]),
         "order_count": order_count,
         "average_order_value": average,
         "series": [
             {
                 "period": period,
-                "revenue": to_vnd(by_period[period]["revenue"]) if period in by_period else 0,
+                **_money(by_period.get(period)),
                 "order_count": by_period[period]["order_count"] if period in by_period else 0,
             }
             for period in _periods(start_date, end_date, group_by)
@@ -84,26 +131,12 @@ def get_sales_report(
     if report_type == "REVENUE_SUMMARY":
         data = _revenue_summary(conn, start_date, end_date, group_by, bounds)
     elif report_type == "TOP_PRODUCTS":
-        data = [
-            {
-                "product_id": row["product_id"],
-                "product_name": row["product_name"],
-                "quantity_sold": int(row["quantity_sold"]),
-                "revenue": to_vnd(row["revenue"]),
-            }
-            for row in report_model.top_products(conn, *bounds, limit)
-        ]
+        rows = _sum_by(_net_lines(conn, bounds), "product_id", "product_name")
+        rows.sort(key=lambda row: (-row["quantity_sold"], -row["net_revenue"], row["product_id"]))
+        data = rows[:limit]
     else:  # CATEGORY_BREAKDOWN
-        rows = report_model.category_revenue(conn, *bounds)
-        total = sum(to_vnd(row["revenue"]) for row in rows)
-        data = [
-            {
-                "category_id": row["category_id"],
-                "category_name": row["category_name"],
-                "quantity_sold": int(row["quantity_sold"]),
-                "revenue": to_vnd(row["revenue"]),
-                "share_percent": _percent(to_vnd(row["revenue"]), total) if total else 0.0,
-            }
-            for row in rows
-        ]
+        rows = _sum_by(_net_lines(conn, bounds), "category_id", "category_name")
+        rows.sort(key=lambda row: (-row["net_revenue"], row["category_id"]))
+        total = sum(row["net_revenue"] for row in rows)
+        data = [{**row, "share_percent": _percent(row["net_revenue"], total) if total else 0.0} for row in rows]
     return {"type": report_type, "start_date": start_date, "end_date": end_date, "data": data}

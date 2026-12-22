@@ -12,12 +12,16 @@ GroupBy = Literal["DAY", "MONTH"]
 
 class RevenuePoint(CamelModel):
     period: str  # "2026-12-16" (DAY) hoặc "2026-12" (MONTH)
-    revenue: int
+    net_revenue: int
+    shipping_fee: int
+    order_total: int
     order_count: int
 
 
 class RevenueSummary(CamelModel):
-    total_revenue: int
+    net_revenue: int
+    shipping_fee: int
+    order_total: int
     total_discount: int
     order_count: int
     average_order_value: int
@@ -28,14 +32,14 @@ class TopProductRow(CamelModel):
     product_id: int
     product_name: str
     quantity_sold: int
-    revenue: int
+    net_revenue: int
 
 
 class CategoryRevenueRow(CamelModel):
     category_id: int
     category_name: str
     quantity_sold: int
-    revenue: int
+    net_revenue: int
     share_percent: float
 
 
