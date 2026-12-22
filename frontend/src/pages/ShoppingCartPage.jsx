@@ -19,10 +19,10 @@ export default function ShoppingCartPage() {
   const navigate = useNavigate();
 
   const loadCart = useCallback(async () => {
-    setLoading(true);
-    setError('');
     try {
-      setCart(await api('/cart'));
+      const data = await api('/cart');
+      setCart(data);
+      setError('');
     } catch (err) {
       setError(err.message || 'Không thể tải giỏ hàng');
     } finally {
@@ -30,7 +30,21 @@ export default function ShoppingCartPage() {
     }
   }, []);
 
-  useEffect(() => { loadCart(); }, [loadCart]);
+  useEffect(() => {
+    let active = true;
+    api('/cart')
+      .then((data) => { if (active) { setCart(data); setError(''); } })
+      .catch((err) => { if (active) setError(err.message || 'Không thể tải giỏ hàng'); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, []);
+
+  async function reloadCart() {
+    setLoading(true);
+    setError('');
+    await loadCart();
+    setLoading(false);
+  }
 
   async function changeQuantity(item, quantity) {
     if (quantity < 1 || quantity > item.availableQuantity) return;
@@ -44,7 +58,7 @@ export default function ShoppingCartPage() {
       announceCartChanged();
     } catch (err) {
       toast.error(err.message || 'Không thể cập nhật số lượng');
-      await loadCart();
+      await reloadCart();
     } finally {
       setBusyId(null);
     }
@@ -96,7 +110,7 @@ export default function ShoppingCartPage() {
         <div className="commerce-loading"><span className="spinner" /> Đang tải giỏ hàng…</div>
       ) : error ? (
         <div className="form-error" role="alert">
-          {error} <button className="text-link" type="button" onClick={loadCart}>Thử lại</button>
+          {error} <button className="text-link" type="button" onClick={reloadCart}>Thử lại</button>
         </div>
       ) : items.length === 0 ? (
         <EmptyState

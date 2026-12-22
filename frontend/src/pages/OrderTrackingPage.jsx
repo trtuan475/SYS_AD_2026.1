@@ -45,10 +45,10 @@ export default function OrderTrackingPage() {
   const [editForm, setEditForm] = useState({});
 
   const loadOrders = useCallback(async () => {
-    setLoading(true);
-    setError('');
     try {
-      setResult(await api(`/orders?page=${page}&limit=10`));
+      const data = await api(`/orders?page=${page}&limit=10`);
+      setResult(data);
+      setError('');
     } catch (err) {
       setError(err.message || 'Không thể tải đơn hàng');
     } finally {
@@ -56,7 +56,21 @@ export default function OrderTrackingPage() {
     }
   }, [page]);
 
-  useEffect(() => { loadOrders(); }, [loadOrders]);
+  useEffect(() => {
+    let active = true;
+    api(`/orders?page=${page}&limit=10`)
+      .then((data) => { if (active) { setResult(data); setError(''); } })
+      .catch((err) => { if (active) setError(err.message || 'Không thể tải đơn hàng'); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [page]);
+
+  async function refreshOrders() {
+    setLoading(true);
+    setError('');
+    await loadOrders();
+    setLoading(false);
+  }
 
   async function openOrder(orderId) {
     setSelected(null);
@@ -86,7 +100,7 @@ export default function OrderTrackingPage() {
       await api(`/orders/${selected.orderId}/cancel`, { method: 'POST' });
       toast.success('Đơn hàng đã được hủy');
       setSelected(null);
-      await loadOrders();
+      await refreshOrders();
     } catch (err) {
       toast.error(err.message || 'Không thể hủy đơn hàng');
     } finally {
@@ -127,7 +141,7 @@ export default function OrderTrackingPage() {
       setSelected((old) => ({ ...old, ...updated }));
       setEditing(false);
       toast.success('Đã cập nhật thông tin giao hàng');
-      await loadOrders();
+      await refreshOrders();
     } catch (err) {
       toast.error(err.message || 'Không thể cập nhật đơn hàng');
     } finally {
@@ -146,7 +160,7 @@ export default function OrderTrackingPage() {
       </div>
 
       {loading ? <div className="commerce-loading"><span className="spinner" /> Đang tải đơn hàng…</div>
-        : error ? <div className="form-error" role="alert">{error} <button type="button" className="text-link" onClick={loadOrders}>Thử lại</button></div>
+        : error ? <div className="form-error" role="alert">{error} <button type="button" className="text-link" onClick={refreshOrders}>Thử lại</button></div>
         : orders.length === 0 ? <EmptyState title="Bạn chưa có đơn hàng nào" description="Đơn hàng của bạn sẽ xuất hiện tại đây sau khi đặt hàng."
           action={<Link className="btn" to="/products">Khám phá sản phẩm</Link>} />
         : <div className="orders-list">

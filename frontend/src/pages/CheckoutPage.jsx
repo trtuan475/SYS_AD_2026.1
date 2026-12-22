@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { Link } from 'react-router';
 import { toast } from 'sonner';
 import { api, fieldErrorsFrom } from '../api/client.js';
 import { useAuth } from '../auth/AuthContext.jsx';
@@ -36,7 +36,6 @@ function validate(form) {
 
 export default function CheckoutPage() {
   const { currentUser } = useAuth();
-  const navigate = useNavigate();
   const [cart, setCart] = useState(null);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
