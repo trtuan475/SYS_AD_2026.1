@@ -17,6 +17,8 @@ from app.schemas.checkout import (
     OrderUpdate,
     PaymentRetry,
     PaymentRetryResponse,
+    ShipmentOut,
+    ShipmentUpdate,
 )
 from app.services import order_service
 
@@ -178,7 +180,7 @@ def admin_update_status(
     conn: Connection = Depends(get_conn),
 ):
     with transaction(conn):
-        row = model.get_order(conn, order_id)
+        row = model.get_order(conn, order_id, lock=True)
         if not row:
             raise AppError(404, "NOT_FOUND", "Không tìm thấy đơn hàng")
         old = row["order_status"]
@@ -209,6 +211,33 @@ def admin_update_status(
             model.update_shipping(conn, order_id, body.carrier, body.tracking_number, "DELIVERED")
         model.mark_order_status(conn, order_id, new)
     return model.get_order(conn, order_id)
+
+
+@admin.patch("/{order_id}/shipment", response_model=ShipmentOut)
+def admin_update_shipment(
+    order_id: int,
+    body: ShipmentUpdate,
+    _user: CurrentUser = Depends(require_role("STAFF", "ADMIN")),
+    conn: Connection = Depends(get_conn),
+):
+    changes = body.model_dump(exclude_unset=True)
+    if body.estimated_delivery is not None and body.estimated_delivery.tzinfo is not None:
+        changes["estimated_delivery"] = body.estimated_delivery.astimezone(UTC).replace(tzinfo=None)
+    if body.delivery_status is None:
+        changes.pop("delivery_status", None)
+
+    with transaction(conn):
+        order = model.get_order(conn, order_id, lock=True)
+        if not order or not order["shipment"]:
+            raise AppError(404, "NOT_FOUND", "Không tìm thấy vận đơn")
+        status = order["order_status"]
+        requested = body.delivery_status
+        if status not in {"SHIPPING", "DELIVERED"} or (status == "DELIVERED" and requested not in {None, "DELIVERED"}):
+            raise AppError(409, "INVALID_ORDER_TRANSITION", "Trạng thái đơn không cho phép cập nhật vận đơn này")
+        model.patch_shipment(conn, order_id, changes)
+        if status == "SHIPPING" and requested == "DELIVERED":
+            model.mark_order_status(conn, order_id, "DELIVERED")
+        return model.get_shipment(conn, order_id, lock=True)
 
 
 router.include_router(orders)

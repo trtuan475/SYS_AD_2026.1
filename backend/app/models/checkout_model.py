@@ -240,12 +240,14 @@ def create_payment(
         return int(cur.lastrowid)
 
 
-def get_order(conn: Connection, order_id: int, user_id: int | None = None) -> dict | None:
+def get_order(conn: Connection, order_id: int, user_id: int | None = None, *, lock: bool = False) -> dict | None:
     sql = "SELECT * FROM orders WHERE order_id=%s"
     params = [order_id]
     if user_id is not None:
         sql += " AND user_id=%s"
         params.append(user_id)
+    if lock:
+        sql += " FOR UPDATE"
     with conn.cursor() as cur:
         cur.execute(sql, tuple(params))
         o = cur.fetchone()
@@ -291,17 +293,39 @@ def get_order(conn: Connection, order_id: int, user_id: int | None = None) -> di
             for r in cur.fetchall()
         ]
         o["payment_status"] = o["payments"][0]["payment_status"] if o["payments"] else "PENDING"
+    o["shipment"] = get_shipment(conn, order_id, lock=lock)
+    return o
+
+
+def get_shipment(conn: Connection, order_id: int, *, lock: bool = False) -> dict | None:
+    sql = (
+        "SELECT shipment_id,carrier,tracking_number,delivery_status,estimated_delivery,shipped_at,delivered_at "
+        "FROM shipment WHERE order_id=%s"
+    )
+    with conn.cursor() as cur:
+        cur.execute(sql + (" FOR UPDATE" if lock else ""), (order_id,))
+        shipment = cur.fetchone()
+    if shipment:
+        for key in ("estimated_delivery", "shipped_at", "delivered_at"):
+            shipment[key] = _attach_utc(shipment[key])
+    return shipment
+
+
+def patch_shipment(conn: Connection, order_id: int, changes: dict) -> None:
+    columns = ("carrier", "tracking_number", "estimated_delivery", "delivery_status")
+    assignments = [f"{column}=%s" for column in columns if column in changes]
+    if not assignments:
+        return
+    status = changes.get("delivery_status")
+    if status in {"SHIPPED", "IN_TRANSIT", "DELIVERED"}:
+        assignments.append("shipped_at=COALESCE(shipped_at,UTC_TIMESTAMP())")
+    if status == "DELIVERED":
+        assignments.append("delivered_at=COALESCE(delivered_at,UTC_TIMESTAMP())")
+    with conn.cursor() as cur:
         cur.execute(
-            "SELECT shipment_id,carrier,tracking_number,delivery_status,estimated_delivery,shipped_at,delivered_at "
-            "FROM shipment "
-            "WHERE order_id=%s",
-            (order_id,),
+            f"UPDATE shipment SET {','.join(assignments)} WHERE order_id=%s",
+            (*[changes[column] for column in columns if column in changes], order_id),
         )
-        o["shipment"] = cur.fetchone()
-        if o["shipment"]:
-            for key in ("estimated_delivery", "shipped_at", "delivered_at"):
-                o["shipment"][key] = _attach_utc(o["shipment"].get(key))
-        return o
 
 
 def list_orders(
