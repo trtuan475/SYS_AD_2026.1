@@ -1,5 +1,14 @@
 > Chuyển tự động từ file `SYSAD_Report_Part 1-4_Introduction, Planning, Analysis and Design.docx`.
 
+# Member Contributions
+
+| **No.** | **Full name** | **Role** | **Contributions** |
+|---|---|---|---|
+| 1 | Tran Quoc Tuan | Leader, Architect | Authentication and user module (U1–U4) with role-based access control; recommendations and activity tracking (U11); architecture, database integration, repository, Docker and CI; testing, end-to-end scripts and non-functional requirements. |
+| 2 | Tran Ngoc Tuan | Developer | Catalog and inventory module (U5, A1, A2): categories, products, variants, stock, search and filtering; UI design system and Vietnamese/English localization. |
+| 3 | Nguyen The Chau | Developer | Cart, order, payment and shipping module (U6–U8, A3): shopping cart, checkout with stock reservation, VNPay/MoMo sandbox integration and order tracking. |
+| 4 | Le Hoang Viet | Developer | Promotion, review and report module (U9, A4, A5): discount codes, product reviews and sales reports; report consolidation, conclusion and future work, presentation slides. |
+
 # 1. Introduction
 
 ## 1.1. Problem Definition
@@ -99,7 +108,7 @@ The project is entirely technically feasible by leveraging well-established mode
 - Infrastructure and Scalability: Utilizing cloud-based hosting platforms (such as AWS, Google Cloud, or Azure) ensures the system can scale dynamically to handle high traffic volumes during promotional campaigns or seasonal sales without performance degradation.
 - System Integration: The platform can seamlessly integrate with third-party APIs for essential services, including secure payment gateways (e.g., VNPay, Stripe, MoMo), shipping/tracking providers, and automated email/SMS notification services.
 - Containerization: Using Docker will standardize the development and deployment environments, ensuring that all system components operate synchronously and consistently across local and production servers.
-- Advanced Features Risk Management: While core e-commerce functions carry low technical risk, the proposed "Visual Try-On" feature poses a moderate challenge. It requires integrating Augmented Reality (AR) or machine learning libraries. This is mitigated by scheduling its development in a later sprint (Sprint 7) after the core system is stable.
+- Advanced Features Risk Management: Core e-commerce functions carry low technical risk. Personalized recommendations depend on collected customer activity, so their development is scheduled in a later sprint (Sprint 7) after the core system is stable.
 
 ### 2.3.2 Operational Feasibility
 
@@ -134,53 +143,83 @@ The system aligns perfectly with current market trends and consumer expectations
 
 - Target Audience Alignment: The primary demographic comprises young, tech-savvy consumers who prefer online shopping. The system caters exactly to their expectations for fast browsing, detailed filtering, mobile responsiveness, and transparent order tracking.
 - Competitive Advantage: While many small clothing shops rely entirely on social media or shared e-commerce marketplaces (where they blend in with thousands of competitors), having a dedicated, professional online store strengthens brand identity and builds trust.
-- Unique Selling Propositions (USPs): Advanced features like the Visual Try-On and personalized recommendations provide an interactive and tailored shopping experience, setting the store apart from standard retail competitors.
+- Unique Selling Propositions (USPs): Advanced features like personalized recommendations provide an interactive and tailored shopping experience, setting the store apart from standard retail competitors.
 - Customer Retention: Interactive tools such as customer reviews, wishlists, and loyalty discount codes foster a sense of community and encourage repeat purchases, ensuring long-term market viability.
 
 ## 2.4 Initial Project Plan
 
-The plan defines the scope, development approach, staffing requirements, and supporting tools for Online Clothing Shop Management System. Based on the business requirements identified in Section 2.2, the system is designed to support product management, inventory management, online shopping, order and payment processing, customer interaction, sales analytics, personalized recommendations, promotional management, and visual try-on functionality.
+The plan defines the scope, development approach, staffing requirements, and supporting tools for Online Clothing Shop Management System. Based on the business requirements identified in Section 2.2, the system is designed to support product management, inventory management, online shopping, order and payment processing, customer interaction, sales analytics, personalized recommendations, and promotional management.
 
-The project adopts an Agile development approach to facilitate iterative development, continuous testing, and regular refinement of system requirements. The initial plan focuses on establishing a manageable development scope while ensuring that the core business functions can be implemented and integrated into a coherent system.
+The project adopts an Agile development approach to facilitate iterative development, continuous testing, and regular refinement of system requirements. The initial plan focuses on establishing a manageable development scope while ensuring that the core business functions can be implemented and integrated into a coherent system.
 
 ### 2.4.1 Project Scope Estimation
 
-The project has a moderate scope, as the proposed system integrates multiple functional areas required for the operation of an online clothing business. The main functions included in the initial project scope are as follows:
+The project has a moderate scope, as the proposed system integrates multiple functional areas required for the operation of an online clothing business. The main functions included in the initial project scope are as follows:
 
-- User and Role Management: Support different system roles, including customers, staff, and administrators, with appropriate access privileges.
-- Product Management: Enable staff and administrators to create, update, categorize, and manage product information, including names, descriptions, tags, prices, images, sizes, colors, and available quantities.
-- Inventory Management: Maintain and update product inventory based on product availability and transactions.
-- Product Browsing and Search: Allow customers to browse products and search or filter products according to relevant attributes.
-- Shopping Cart and Wishlist: Allow customers to add products to a shopping cart and maintain a wishlist for products of interest.
-- Order Management: Support order creation, modification, cancellation, and status management throughout the purchasing process.
-- Payment Management: Provide online payment processing and maintain payment status information associated with orders.
-- Order Tracking and Notifications: Provide customers with order status updates and relevant notifications throughout order processing and delivery.
-- Review and Rating: Allow customers to provide feedback and ratings for purchased products.
-- Sales Analytics: Provide sales reports and dashboards to support business monitoring and decision-making.
-- Promotion and Discount Management: Support the creation and management of promotional programs and discount codes.
-- Personalized Product Recommendation: Recommend products based on customer activity and purchase history.
-- Visual Try-On: Provide customers with a visual try-on function that allows them to preview how selected clothing items may appear on their own uploaded image or supported visual representation before making a purchase.
+- User and Role Management: Support different system roles, including customers, staff, and administrators, with appropriate access privileges.
+- Product Management: Enable staff and administrators to create, update, categorize, and manage product information, including names, descriptions, tags, prices, images, sizes, colors, and available quantities.
+- Inventory Management: Maintain and update product inventory based on product availability and transactions.
+- Product Browsing and Search: Allow customers to browse products and search or filter products according to relevant attributes.
+- Shopping Cart and Wishlist: Allow customers to add products to a shopping cart and maintain a wishlist for products of interest.
+- Order Management: Support order creation, modification, cancellation, and status management throughout the purchasing process.
+- Payment Management: Provide online payment processing and maintain payment status information associated with orders.
+- Order Tracking and Notifications: Provide customers with order status updates and relevant notifications throughout order processing and delivery.
+- Review and Rating: Allow customers to provide feedback and ratings for purchased products.
+- Sales Analytics: Provide sales reports and dashboards to support business monitoring and decision-making.
+- Promotion and Discount Management: Support the creation and management of promotional programs and discount codes.
+- Personalized Product Recommendation: Recommend products based on customer activity and purchase history.
 
-The inclusion of Visual Try-On extends the system beyond conventional e-commerce functionality by providing an interactive product visualization feature. This feature is intended to improve the customer's product evaluation process and provide additional information before purchase. Its implementation should be considered an advanced feature and may require additional development and integration effort compared with standard product browsing and ordering functions.
 
-Considering the number of functional modules and their interdependencies, the initial project schedule is estimated at approximately eight development sprints, with each sprint lasting around two weeks. The proposed schedule is organized as follows:
+Considering the number of functional modules and their interdependencies, the initial project schedule is estimated at approximately eight development sprints, with each sprint lasting around two weeks. The proposed schedule is organized as follows:
 
-- Sprint 1 - Project Inception and Requirements: Conduct project inception, analyze business requirements, define the initial system scope, and establish the preliminary system architecture.
-- Sprints 2-4 - Core System Development: Develop the core modules, including user and role management, product management, inventory management, product browsing and search, shopping cart, and wishlist.
-- Sprints 5-6 - Transaction and Customer Features: Implement order management, payment management, order tracking, notifications, product reviews and ratings, and promotion and discount management.
-- Sprint 7 - Advanced Features: Develop and integrate personalized product recommendation and Visual Try-On functionalities.
-- Sprint 8 - Testing, Integration, and Deployment: Perform system integration, functional testing, debugging, performance verification, and deployment preparation.
+- Sprint 1 - Project Inception and Requirements: Conduct project inception, analyze business requirements, define the initial system scope, and establish the preliminary system architecture.
+- Sprints 2-4 - Core System Development: Develop the core modules, including user and role management, product management, inventory management, product browsing and search, shopping cart, and wishlist.
+- Sprints 5-6 - Transaction and Customer Features: Implement order management, payment management, order tracking, notifications, product reviews and ratings, and promotion and discount management.
+- Sprint 7 - Advanced Features: Develop and integrate personalized product recommendation functionality.
+- Sprint 8 - Testing, Integration, and Deployment: Perform system integration, functional testing, debugging, performance verification, and deployment preparation.
 
 This schedule provides an initial estimation rather than a fixed implementation commitment. The actual duration of individual tasks may be adjusted according to technical complexity, integration dependencies, testing results, and changes identified during development.
 
-### 2.4.2 CASE Tools
+### 2.4.2 Staffing Plan
+
+The project is carried out by a team of four members. Work is divided by functional module (vertical slices): each member owns a group of use cases end to end, including the related Model, Controller and View classes, database tables, API endpoints, screens and tests. This reduces conflicts between members and makes responsibilities clear. In addition, each member takes one cross-cutting role that serves the whole team.
+
+| **Member** | **Role** | **Responsibilities** |
+|---|---|---|
+| Tran Quoc Tuan | Team Leader, System Architect; QA | Authentication and user module (U1-U4): user, user_session, role-based access control and route guards. Personalized recommendation (U11) and customer activity tracking. Repository, Docker, CI, overall ERD, integration and deployment. Test plan, end-to-end tests and verification of the non-functional requirements. |
+| Tran Ngoc Tuan | Developer: Catalog and Inventory | Product catalog and inventory module (U5, A1, A2): category, product, product variant, inventory, search and filter. Shared UI design system and Vietnamese/English localization. |
+| Nguyen The Chau | Developer: Order and Payment | Cart, order, payment and shipping module (U6-U8, A3): shopping cart, order placement with stock reservation, VNPay/MoMo sandbox integration, order tracking and notifications. |
+| Le Hoang Viet | Developer: Promotion and Reporting; Documentation | Promotion, review and report module (U9, A4, A5): discount codes, product reviews and sales dashboard. Compiles the documentation and the final report. |
+
+Responsibilities are organized according to the phases of the development life cycle:
+
+**Detailed Design Phase:**
+
+- **All members** - Produce the detailed design of their own module: database migration, API specification, mapping between sequence diagrams and class methods, front-end component tree and test cases.
+- **Tran Quoc Tuan** - Designs authentication, session handling and the RBAC matrix, merges the overall ERD of the 16 tables, writes the overall test plan and reviews the security design.
+- **Nguyen The Chau and Tran Ngoc Tuan** - Design the order state machine and the transaction that reserves stock when an order is created.
+
+**Development Phase:**
+
+- Every member implements the back-end API and the screens of the module they own, following the MVC architecture in Section 4.1.
+- **Tran Quoc Tuan** - Integrates the modules daily, resolves conflicts and reviews pull requests.
+- **Tran Ngoc Tuan** - Builds the shared UI components so that all 16 screens have a consistent look and responsive layout.
+- **Nguyen The Chau** - Integrates third-party services: payment gateways and email notifications.
+
+**Testing and Deployment Phase:**
+
+- **Tran Quoc Tuan** - Runs the test plan, checks the non-functional requirements (response time, security), deploys the system with Docker and sets up daily database backups.
+- **Tran Ngoc Tuan and Nguyen The Chau** - Test search performance and the payment flows, including failed payments and concurrent purchases of the last item in stock.
+- **Le Hoang Viet** - Finalizes the report, references and presentation slides.
+
+### 2.4.3 CASE Tools
 
 The project uses the following tools to support system analysis, database design, project management, and local execution:
 
-- UML Modeling: Draw.io or StarUML for designing system diagrams.
-- Database Design: MySQL Workbench for database schema design and management.
-- Project Management: Trello or Jira for task and sprint management.
-- Containerization: Docker for running and managing the system components in a local environment.
+- UML Modeling: Draw.io or StarUML for designing system diagrams.
+- Database Design: MySQL Workbench for database schema design and management.
+- Project Management: Trello or Jira for task and sprint management.
+- Containerization: Docker for running and managing the system components in a local environment.
 
 # 3. Analysis
 
@@ -190,12 +229,13 @@ The project uses the following tools to support system analysis, database design
 
 *Figure 3.1: General use case diagram of the Online Clothing Shop Management System*
 
-The diagram above depicts the general use case diagram for the Online Clothing Shop Management System. The system includes five actors: User (Guest), Customer, Staff, Admin, and the External Payment System. Customer, Staff and Admin are specializations of User, so they inherit the use cases available to User.
+The diagram above depicts the general use case diagram for the Online Clothing Shop Management System. It has six actors: Guest, Registered User, Customer, Staff, Admin and the External Payment System. Actor generalization shows which use cases are inherited: Registered User specializes Guest, Customer and Staff specialize Registered User, and Admin specializes Staff.
 
-- User (or Guest User): Represents individuals who access the online shop, including visitors who have not logged in. Users can register for an account, browse and search clothing products (filtering by category, size, color, or price), view product details, use Visual Try-On, and receive personalized product recommendations. Once logged in, they can also update their profile and log out of the session. Upon successfully creating an account, they are assigned a specific role (Customer, Staff, or Admin) which grants them additional functions.
-- Customer: Represents registered users who purchase clothing through the platform. In addition to the User functions, customers can log in, manage their shopping carts, place orders and make payments, track their orders, and submit product reviews.
-- Staff: Represents employees responsible for daily shop operations. Staff can log in, manage product information, manage inventory quantities, and process customer orders by updating their statuses.
-- Admin: Represents the administrator who manages the entire system. Admins can log in, manage products and inventory, process orders, manage promotions, and view sales reports.
+- Guest: A visitor who has not logged in. A guest can register, log in, browse and search clothing products (filtering by category, size, color or price), view product details and receive product recommendations.
+- Registered User (abstract): Any account holder who has logged in. In addition to the Guest use cases, a registered user can log out and update the profile.
+- Customer: A registered user who purchases clothing. A customer can manage the shopping cart, place orders and make payments, track orders and submit product reviews.
+- Staff: An employee responsible for daily shop operations. Staff can manage products, manage inventory and process customer orders.
+- Admin: The administrator of the system. An admin inherits all Staff use cases and can also manage promotions and view sales reports.
 - External Payment System: Represents a third-party payment service integrated with the online shop. It processes payment requests and returns transaction results so that the shop can update payment statuses accordingly.
 
 This use case diagram serves as an overview of the interactions between the system’s actors and its primary functionalities.
@@ -208,7 +248,7 @@ This use case diagram serves as an overview of the interactions between the syst
 
 | **Use case code** | U1 | **Use case name** | Register |
 |---|---|---|---|
-| **Actor** | User |  |  |
+| **Actor** | Guest |  |  |
 | **Usage** | Create a new account |  |  |
 | **Activation Event** | User selects “Register” |  |  |
 | **Preconditions** | The account must not have been created |  |  |
@@ -225,7 +265,7 @@ This use case diagram serves as an overview of the interactions between the syst
 
 | **Use case code** | U2 | **Use case name** | Log in |
 |---|---|---|---|
-| **Actor** | Customer, Staff, Admin |  |  |
+| **Actor** | Guest |  |  |
 | **Usage** | Authenticate a registered user to access the system |  |  |
 | **Activation Event** | User selects "Log In" |  |  |
 | **Preconditions** | The user must already be registered and have an active account |  |  |
@@ -242,7 +282,7 @@ This use case diagram serves as an overview of the interactions between the syst
 
 | **Use case code** | U3 | **Use case name** | Log out |
 |---|---|---|---|
-| **Actor** | User |  |  |
+| **Actor** | Registered User |  |  |
 | **Usage** | Safely terminate a user’s session in the system |  |  |
 | **Activation Event** | User selects “Log out” |  |  |
 | **Preconditions** | The user must already be logged in to the valid active account |  |  |
@@ -259,7 +299,7 @@ This use case diagram serves as an overview of the interactions between the syst
 
 | **Use case code** | U4 | **Use case name** | Update profile |
 |---|---|---|---|
-| **Actor** | User |  |  |
+| **Actor** | Registered User |  |  |
 | **Usage** | Allow logged-in users to view and update their personal account information |  |  |
 | **Activation Event** | User selects “Edit Profile” from the account menu |  |  |
 | **Preconditions** | The user must already be logged in to a valid active account |  |  |
@@ -276,7 +316,7 @@ This use case diagram serves as an overview of the interactions between the syst
 
 | **Use case code** | U5 | **Use case name** | Browse and search product |
 |---|---|---|---|
-| **Actor** | User, Customer |  |  |
+| **Actor** | Guest, Customer |  |  |
 | **Usage** | Enables users to discover clothing products available in the shop |  |  |
 | **Activation Event** | The user opens the product catalog or enters a search query |  |  |
 | **Preconditions** | The online shop is accessible and product information is available |  |  |
@@ -359,29 +399,11 @@ This use case diagram serves as an overview of the interactions between the syst
 |  | 6 | System | Saves the review and displays a confirmation message |
 | **Postconditions** | The review is saved and associated with the product and customer, subject to any moderation rules |  |  |
 
-#### U10: Visual Try-On
-
-| **Use case code** | U10 | **Use case name** | Visual Try-On |
-|---|---|---|---|
-| **Actor** | User, Customer |  |  |
-| **Usage** | Allow users to preview how selected clothing items may appear on an uploaded image or supported visual representation before purchasing |  |  |
-| **Activation Event** | The user selects the Visual Try-On option on a product detail page |  |  |
-| **Preconditions** | The selected product exists in the product catalog<br>The Visual Try-On feature is available<br>The user provides an image if required by the implementation |  |  |
-| **Main Event Flow** | **Index** | **Done by** | **Action** |
-|  | 1 | User | Opens a product detail page |
-|  | 2 | System | Displays the product information and Visual Try-On option |
-|  | 3 | User | Selects the Visual Try-On option and upload an image if required |
-|  | 4 | System | Validates the uploaded image and selected product |
-|  | 5 | System | Processes the input and generates a try-on preview |
-|  | 6 | System | Displays the generated preview to the user |
-|  | 7 | User | Review the preview and may return to the product page to continue shopping |
-| **Postconditions** | The user can view the generated preview and continue browsing or purchasing the selected product |  |  |
-
 #### U11: Receive personalized product recommendation
 
 | **Use case code** | U11 | **Use case name** | Receive personalized product recommendation |
 |---|---|---|---|
-| **Actor** | User, Customer |  |  |
+| **Actor** | Guest, Customer |  |  |
 | **Usage** | Provide product recommendations based on available customer activity and purchase history |  |  |
 | **Activation Event** | The user opens the homepage or recommendation section |  |  |
 | **Preconditions** | Product information is available in the system<br>The recommendation feature is operational<br>Relevant customer activity or purchase history is available if required by the recommendation method |  |  |
@@ -524,10 +546,6 @@ The following activity diagrams describe the flow of actions for each use case d
 
 ![](media/image10.png)
 
-#### U10: Visual Try-On
-
-![](media/image11.png)
-
 #### U11: Receive personalized product recommendation
 
 ![](media/image12.png)
@@ -596,10 +614,6 @@ The following sequence diagrams show the realization of each use case using UML 
 
 ![](media/image26.png)
 
-#### U10: Visual Try-On
-
-![](media/image27.png)
-
 #### U11: Receive personalized product recommendation
 
 ![](media/image28.png)
@@ -644,7 +658,7 @@ Besides the functional requirements described by the use cases, the Online Cloth
 - Product listing, search, and filtering results should be returned within 2 seconds for 95% of requests under normal load.
 - Inventory quantities and product availability must be updated in real time after each order, payment result, or stock adjustment, so that customers do not see outdated stock information.
 - Order submission and payment status updates should be processed within 5 seconds, excluding the processing time of the external payment system.
-- Personalized product recommendations should be displayed within 2 seconds of opening the homepage, and Visual Try-On previews should be generated within 10 seconds.
+- Personalized product recommendations should be displayed within 2 seconds of opening the homepage.
 
 **Operational Requirements:**
 
@@ -663,7 +677,6 @@ Besides the functional requirements described by the use cases, the Online Cloth
 - Card and bank account details must not be stored on the system’s servers; all payments must be processed through PCI-DSS compliant payment gateways.
 - User sessions must expire after a period of inactivity and must be fully invalidated when the user logs out.
 - All user input must be validated on the server side to prevent common attacks such as SQL injection and cross-site scripting (XSS).
-- Images uploaded for Visual Try-On must be used only to generate the preview and must not be retained or shared without the user’s consent.
 
 **Cultural and Political Requirements:**
 
@@ -687,9 +700,9 @@ Our project is constructed based on **MVC** Architecture.
 
 **MVC** abbreviates **Model-View-Controller**. This architecture helps divide the Front-end and Back-end into separate parts, so that they can be updated and managed independently without any conflicts.
 
-- **Model** encapsulates the core business logic and data management of the platform. Operating independently from the user interface, it governs database interactions, data validation, and domain rules across the online clothing shop—handling user profiles, product catalogs, real-time stock levels, shopping carts, orders, payments, shipments, promotions, reviews, and Visual Try-On sessions
-- **View** serves as the user-facing presentation layer, rendering system data visually and collecting inputs from visitors, customers, and staff. It comprises all front-end screens, forms, and interactive elements—such as the product catalog, item detail and Visual Try-On interfaces, shopping cart, checkout flow, order tracking views, and administrative management portals.
-- **Controller** connects the Model and the View. It processes user actions (e.g. form submissions, filter selections, and image uploads), interacts with the Model and external services (such as the External Payment System and Notification Service) to handle data, and updates the View if so. Consequently, the application can respond to user input while separation of concern is ensured.
+- **Model** encapsulates the core business logic and data management of the platform. Operating independently from the user interface, it governs database interactions, data validation, and domain rules across the online clothing shop—handling user profiles, product catalogs, real-time stock levels, shopping carts, orders, payments, shipments, promotions, reviews, and customer activity.
+- **View** serves as the user-facing presentation layer, rendering system data visually and collecting inputs from visitors, customers, and staff. It comprises all front-end screens, forms, and interactive elements—such as the product catalog, item detail page, shopping cart, checkout flow, order tracking views, and administrative management portals.
+- **Controller** connects the Model and the View. It processes user actions (e.g. form submissions, and filter selections), interacts with the Model and external services (such as the External Payment System and Notification Service) to handle data, and updates the View if so. Consequently, the application can respond to user input while separation of concern is ensured.
 
 ### 4.1.2 Detailed Package Diagram
 
@@ -731,9 +744,8 @@ The method names of the Model classes match the messages sent to the entity life
 | ShipmentDatabase | M_Shipment |
 | PromotionDatabase | M_Promotion |
 | ReviewDatabase | M_Review |
-| TryOnSession | M_TryOnSession |
 | CustomerData | M_CustomerActivity |
-| PaymentGateway, TryOnService, NotificationService | External systems (boundary); no model class |
+| PaymentGateway, NotificationService | External systems (boundary); no model class |
 
 #### 4.2.1.1 Class M_User
 
@@ -879,7 +891,7 @@ Methods:
 |---|---|---|---|---|
 | retrieveProducts() | None | Product list | public | Returns the active products for the catalog page (U5). |
 | findMatchingProducts() | keywords, filters | Product list | public | Returns active products matching the keywords and the category, size, color and price filters (U5). |
-| retrieveProductDetails() | product_id | Product details | public | Returns the description, variants, price and stock of one product (U5, U10, U11). |
+| retrieveProductDetails() | product_id | Product details | public | Returns the description, variants, price and stock of one product (U5, U11). |
 | getAvailableProducts() | None | Product list | public | Returns the products that can be recommended (U11). |
 | findAllProducts() | None | Product list | public | Returns all products, including inactive ones, for product management (A1). |
 | findProduct() | product_id | Product details | public | Returns one product for editing (A1). |
@@ -1126,28 +1138,7 @@ Methods:
 | saveReview() | review | Success/Failure | public | Saves the review with PENDING moderation status (U9). |
 | getProductReviews() | product_id | Review list | public | Returns the approved reviews of a product. |
 
-#### 4.2.1.18 Class M_TryOnSession
-
-**Description:** Records a Visual Try-On request made by a guest or a customer. The uploaded image and the generated preview are processed temporarily and are not stored, in line with the privacy requirement in Section 3.5.
-
-Attributes:
-
-| **Attribute** | **Datatype** | **Accessibility** | **Description** |
-|---|---|---|---|
-| session_id | string | private | Unique identifier of the try-on session. |
-| user_id | string | private | Customer who made the request; empty for a guest. |
-| product_id | string | private | Product selected for the try-on. |
-| status | string | private | PROCESSING, COMPLETED or FAILED. |
-| created_at | datetime | private | Date and time of the request. |
-
-Methods:
-
-| **Method** | **Input** | **Output** | **Accessibility** | **Description** |
-|---|---|---|---|---|
-| saveSession() | product_id, status | session_id | public | Records the try-on request and its result status (U10). |
-| clearSessionData() | session_id | Success/Failure | public | Deletes the temporary uploaded image and preview after the preview has been shown (U10). |
-
-#### 4.2.1.19 Class M_CustomerActivity
+#### 4.2.1.18 Class M_CustomerActivity
 
 **Description:** Records browsing and purchasing activity of guests and customers, used to generate personalized recommendations.
 
@@ -1282,7 +1273,7 @@ Methods:
 
 #### 4.2.2.6 Class V_ProductDetailView
 
-**Description:** Product detail page showing the description, variants, stock and reviews of one product (U5, U6, U10).
+**Description:** Product detail page showing the description, variants, stock and reviews of one product (U5, U6).
 
 Attributes:
 
@@ -1293,7 +1284,6 @@ Attributes:
 | colorSelector | list | private | Available colors. |
 | quantityInput | integer | private | Selected quantity. |
 | addToCartButton | button | private | Button that adds the selected variant to the cart. |
-| tryOnButton | button | private | Button that opens Visual Try-On. |
 | reviewSection | list | private | Approved reviews of the product. |
 
 Methods:
@@ -1302,30 +1292,8 @@ Methods:
 |---|---|---|---|---|
 | displayProductDetails() | product_details | None | public | Displays the product information and stock. |
 | selectVariant() | size, color | None | public | Updates price and availability for the selected variant. |
-| triggerVisualTryOn() | product_id | None | public | Opens the Visual Try-On view for the product. |
 
-#### 4.2.2.7 Class V_VisualTryOnView
-
-**Description:** Visual Try-On panel where a guest or customer uploads an image and views the generated preview (U10).
-
-Attributes:
-
-| **Attribute** | **Datatype** | **Accessibility** | **Description** |
-|---|---|---|---|
-| imageUploadInput | file | private | Control for uploading the user's image. |
-| productPreview | image | private | Image of the selected product. |
-| generatedResultPanel | image | private | Area that shows the generated preview. |
-| statusLabel | string | private | Processing or error status. |
-
-Methods:
-
-| **Method** | **Input** | **Output** | **Accessibility** | **Description** |
-|---|---|---|---|---|
-| uploadUserImage() | image | None | public | Sends the image and selected product for validation and processing. |
-| displayPreview() | preview_result | None | public | Shows the generated preview. |
-| showUploadError() | message | None | public | Displays an error when the image cannot be processed. |
-
-#### 4.2.2.8 Class V_RecommendationSection
+#### 4.2.2.7 Class V_RecommendationSection
 
 **Description:** Section of the homepage that shows personalized recommendations (U11).
 
@@ -1343,7 +1311,7 @@ Methods:
 | displayRecommendations() | product_list | None | public | Displays the recommended products. |
 | selectRecommendedItem() | product_id | None | public | Opens the detail page of a recommended product. |
 
-#### 4.2.2.9 Class V_ShoppingCartView
+#### 4.2.2.8 Class V_ShoppingCartView
 
 **Description:** Shopping cart page (U6).
 
@@ -1366,7 +1334,7 @@ Methods:
 | proceedToCheckout() | None | None | public | Opens the checkout page. |
 | showStockError() | message | None | public | Displays an availability error. |
 
-#### 4.2.2.10 Class V_CheckoutForm
+#### 4.2.2.9 Class V_CheckoutForm
 
 **Description:** Checkout page for entering delivery details, choosing the payment method and seeing the payment result (U7).
 
@@ -1390,7 +1358,7 @@ Methods:
 | submitOrder() | order_data | None | public | Submits the order and redirects to the payment gateway. |
 | displayPaymentResult() | payment_status | None | public | Shows the order confirmation or the payment failure message. |
 
-#### 4.2.2.11 Class V_OrderTrackingView
+#### 4.2.2.10 Class V_OrderTrackingView
 
 **Description:** Order history and tracking page (U8).
 
@@ -1411,7 +1379,7 @@ Methods:
 | displayTrackingInfo() | tracking_details | None | public | Shows the status and delivery details of the selected order. |
 | displayErrorMessage() | message | None | public | Displays an error when tracking information cannot be retrieved. |
 
-#### 4.2.2.12 Class V_ProductReviewForm
+#### 4.2.2.11 Class V_ProductReviewForm
 
 **Description:** Review form for a purchased product (U9).
 
@@ -1431,7 +1399,7 @@ Methods:
 | submitReview() | review_data | None | public | Sends the review for validation and saving. |
 | showEligibilityError() | message | None | public | Displays a message when the customer is not eligible to review. |
 
-#### 4.2.2.13 Class V_ProductManagementForm
+#### 4.2.2.12 Class V_ProductManagementForm
 
 **Description:** Product management page for staff and administrators (A1).
 
@@ -1453,7 +1421,7 @@ Methods:
 | refreshProductList() | None | None | public | Reloads the list after a save. |
 | displayErrors() | errors | None | public | Shows validation errors. |
 
-#### 4.2.2.14 Class V_InventoryManagementView
+#### 4.2.2.13 Class V_InventoryManagementView
 
 **Description:** Inventory management page for staff and administrators (A2).
 
@@ -1475,7 +1443,7 @@ Methods:
 | showConfirmation() | message | None | public | Shows the update confirmation. |
 | displayErrors() | errors | None | public | Shows an invalid-quantity error. |
 
-#### 4.2.2.15 Class V_OrderManagementView
+#### 4.2.2.14 Class V_OrderManagementView
 
 **Description:** Order processing page for staff and administrators (A3).
 
@@ -1497,7 +1465,7 @@ Methods:
 | updateOrderStatus() | order_id, status | None | public | Sends the status update. |
 | displayErrors() | errors | None | public | Shows an invalid-transition error. |
 
-#### 4.2.2.16 Class V_PromotionManagementForm
+#### 4.2.2.15 Class V_PromotionManagementForm
 
 **Description:** Promotion management page for administrators (A4).
 
@@ -1519,7 +1487,7 @@ Methods:
 | showSaveSuccess() | message | None | public | Shows the save confirmation. |
 | displayErrors() | errors | None | public | Shows invalid settings or date-range errors. |
 
-#### 4.2.2.17 Class V_SalesReportView
+#### 4.2.2.16 Class V_SalesReportView
 
 **Description:** Sales report page for administrators (A5).
 
@@ -1716,27 +1684,7 @@ Methods:
 | validateReview() | review_data | Valid/Invalid with error list | private | Checks the rating and comment against the review rules. |
 | submitReview() | review_data | Success/Failure | public | Validates the review and saves it through M_Review, subject to moderation, and returns a confirmation. |
 
-#### 4.2.3.9 Class C_TryOnController
-
-Description: Handles Visual Try-On (U10): validates the uploaded image and the selected product, requests a preview from the external try-on service and returns it to the View. Uploaded images are used only to generate the preview.
-
-Attributes:
-
-| **Attribute** | **Datatype** | **Accessibility** | **Description** |
-|---|---|---|---|
-| uploaded_image | image | private | Photo uploaded by the user for the try-on. |
-| product_details | object | private | Details of the selected product and variant used to generate the preview. |
-| preview_result | image | private | Generated try-on preview returned to the user. |
-
-Methods:
-
-| **Method** | **Input** | **Output** | **Accessibility** | **Description** |
-|---|---|---|---|---|
-| validateImage() | uploaded_image | Valid/Invalid | public | Checks through the try-on service that the uploaded image can be processed. |
-| startTryOn() | product_id, uploaded_image | preview_result/Failure | public | Retrieves the product details, validates the image, requests the preview and records the request through M_TryOnSession; returns an upload error if the image is invalid. |
-| generateTryOnPreview() | uploaded_image, product_details | preview_result | public | Sends the image and product details to the external try-on service and returns the generated preview. |
-
-#### 4.2.3.10 Class C_RecommendationController
+#### 4.2.3.9 Class C_RecommendationController
 
 Description: Handles personalized recommendations (U11): gathers the customer's activity and purchase history, ranks the available products and returns the list to the View.
 
@@ -1757,7 +1705,7 @@ Methods:
 | requestRecommendations() | user_id | Product list | public | Collects the history and the product catalog, ranks the products and returns the recommended list for the homepage. |
 | getProductDetails() | product_id | Product details | public | Retrieves the details of the selected recommended product through M_Product. |
 
-#### 4.2.3.11 Class C_InventoryController
+#### 4.2.3.10 Class C_InventoryController
 
 Description: Handles inventory management by staff and administrators (A2): shows current stock, validates adjustments and updates the availability shown to customers.
 
@@ -1778,7 +1726,7 @@ Methods:
 | updateStock() | variant_id, stock_quantity | Success/Failure | public | Validates the quantity and records the inventory change through M_Inventory. |
 | updateAvailability() | variant_id | Success/Failure | public | Updates the availability shown to customers after a stock change. |
 
-#### 4.2.3.12 Class C_PromotionController
+#### 4.2.3.11 Class C_PromotionController
 
 Description: Handles promotion management by administrators (A4): lists promotions, validates their settings and saves them with the correct active status.
 
@@ -1800,7 +1748,7 @@ Methods:
 | savePromotion() | promotion_data | Success/Failure | public | Validates the settings and creates or updates the promotion through M_Promotion. |
 | setActiveStatus() | promotion_id | boolean | public | Sets the promotion's active status according to its validity period. |
 
-#### 4.2.3.13 Class C_ReportController
+#### 4.2.3.12 Class C_ReportController
 
 Description: Handles sales reports for administrators (A5): retrieves order and payment data for the chosen period and calculates the sales metrics.
 
@@ -1826,7 +1774,7 @@ Methods:
 
 ### 4.3.1 Overview
 
-The database of the Online Clothing Shop Management System is derived from the Model package in Section 4.2.1. The user table stores customer, staff and administrator accounts, distinguished by role, and user_session supports session expiry and logout. The category, product, product_variant and inventory tables describe the catalog and the stock of each size and color combination. Shopping and purchasing data are stored in shopping_cart, cart_item, orders, order_item, payment and shipment. The promotion and promotion_product tables store discounts and the products they apply to. The review, try_on_session and customer_activity tables support product reviews, Visual Try-On and personalized recommendations; try_on_session does not store uploaded images, in line with the privacy requirement in Section 3.5.
+The database of the Online Clothing Shop Management System is derived from the Model package in Section 4.2.1. The user table stores customer, staff and administrator accounts, distinguished by role, and user_session supports session expiry and logout. The category, product, product_variant and inventory tables describe the catalog and the stock of each size and color combination. Shopping and purchasing data are stored in shopping_cart, cart_item, orders, order_item, payment and shipment. The promotion and promotion_product tables store discounts and the products they apply to. The review and customer_activity tables support product reviews and personalized recommendations.
 
 | **Index** | **Table Name** | **Description** |
 |---|---|---|
@@ -1845,8 +1793,7 @@ The database of the Online Clothing Shop Management System is derived from the M
 | 13 | promotion | Stores discounts and promotional campaigns with their validity period and eligibility. |
 | 14 | promotion_product | Maps a promotion to the products it applies to. |
 | 15 | review | Stores customer ratings and comments for purchased products, with moderation status. |
-| 16 | try_on_session | Records Visual Try-On requests of guests and customers. Uploaded images and previews are not stored. |
-| 17 | customer_activity | Records guest and customer activity used to generate personalized recommendations. |
+| 16 | customer_activity | Records guest and customer activity used to generate personalized recommendations. |
 
 ### 4.3.2 Detailed Data Storage Design
 
@@ -1855,7 +1802,7 @@ The following tables describe the fields of each table. Identifiers are generate
 **User Table**
 
 | **Index** | **Field Name** | **Datatype** | **Nullable** | **Constraint** | **Description** |
-|---|---|---|---|---|---|
+|---|---|---|---|---|
 | 1 | user_id | BIGINT | No | Primary Key | Unique identifier of the account. |
 | 2 | username | VARCHAR(50) | No | Unique | Username used for login. |
 | 3 | email | VARCHAR(255) | No | Unique | Email address used for login and notifications. |
@@ -1871,7 +1818,7 @@ The following tables describe the fields of each table. Identifiers are generate
 **User Session Table**
 
 | **Index** | **Field Name** | **Datatype** | **Nullable** | **Constraint** | **Description** |
-|---|---|---|---|---|---|
+|---|---|---|---|---|
 | 1 | session_id | VARCHAR(64) | No | Primary Key | Unique session identifier. |
 | 2 | user_id | BIGINT | No | Foreign Key | References user.user_id. |
 | 3 | created_at | DATETIME2 | No | DEFAULT | Date and time of login. |
@@ -1881,7 +1828,7 @@ The following tables describe the fields of each table. Identifiers are generate
 **Category Table**
 
 | **Index** | **Field Name** | **Datatype** | **Nullable** | **Constraint** | **Description** |
-|---|---|---|---|---|---|
+|---|---|---|---|---|
 | 1 | category_id | BIGINT | No | Primary Key | Unique identifier of the category. |
 | 2 | name | NVARCHAR(100) | No | Unique | Category name. |
 | 3 | description | NVARCHAR(500) | Yes | - | Short description. |
@@ -1890,7 +1837,7 @@ The following tables describe the fields of each table. Identifiers are generate
 **Product Table**
 
 | **Index** | **Field Name** | **Datatype** | **Nullable** | **Constraint** | **Description** |
-|---|---|---|---|---|---|
+|---|---|---|---|---|
 | 1 | product_id | BIGINT | No | Primary Key | Unique identifier of the product. |
 | 2 | category_id | BIGINT | No | Foreign Key | References category.category_id. |
 | 3 | name | NVARCHAR(200) | No | - | Product name. |
@@ -1903,7 +1850,7 @@ The following tables describe the fields of each table. Identifiers are generate
 **Product Variant Table**
 
 | **Index** | **Field Name** | **Datatype** | **Nullable** | **Constraint** | **Description** |
-|---|---|---|---|---|---|
+|---|---|---|---|---|
 | 1 | variant_id | BIGINT | No | Primary Key | Unique identifier of the variant. |
 | 2 | product_id | BIGINT | No | Foreign Key | References product.product_id. |
 | 3 | size | VARCHAR(20) | No | Unique with product_id and color | Size of the variant. |
@@ -1913,7 +1860,7 @@ The following tables describe the fields of each table. Identifiers are generate
 **Inventory Table**
 
 | **Index** | **Field Name** | **Datatype** | **Nullable** | **Constraint** | **Description** |
-|---|---|---|---|---|---|
+|---|---|---|---|---|
 | 1 | inventory_id | BIGINT | No | Primary Key | Unique identifier of the inventory record. |
 | 2 | variant_id | BIGINT | No | Foreign Key, Unique | References product_variant.variant_id. |
 | 3 | quantity | INT | No | CHECK >= 0 | Quantity available for sale. |
@@ -1923,7 +1870,7 @@ The following tables describe the fields of each table. Identifiers are generate
 **Shopping Cart Table**
 
 | **Index** | **Field Name** | **Datatype** | **Nullable** | **Constraint** | **Description** |
-|---|---|---|---|---|---|
+|---|---|---|---|---|
 | 1 | cart_id | BIGINT | No | Primary Key | Unique identifier of the cart. |
 | 2 | user_id | BIGINT | No | Foreign Key, Unique | References user.user_id. |
 | 3 | subtotal | DECIMAL(12,2) | No | DEFAULT 0 | Current subtotal of the cart. |
@@ -1932,7 +1879,7 @@ The following tables describe the fields of each table. Identifiers are generate
 **Cart Item Table**
 
 | **Index** | **Field Name** | **Datatype** | **Nullable** | **Constraint** | **Description** |
-|---|---|---|---|---|---|
+|---|---|---|---|---|
 | 1 | cart_item_id | BIGINT | No | Primary Key | Unique identifier of the cart item. |
 | 2 | cart_id | BIGINT | No | Foreign Key | References shopping_cart.cart_id. |
 | 3 | variant_id | BIGINT | No | Foreign Key | References product_variant.variant_id. |
@@ -1942,7 +1889,7 @@ The following tables describe the fields of each table. Identifiers are generate
 **Orders Table**
 
 | **Index** | **Field Name** | **Datatype** | **Nullable** | **Constraint** | **Description** |
-|---|---|---|---|---|---|
+|---|---|---|---|---|
 | 1 | order_id | BIGINT | No | Primary Key | Unique identifier of the order. |
 | 2 | user_id | BIGINT | No | Foreign Key | References user.user_id. |
 | 3 | promotion_id | BIGINT | Yes | Foreign Key | References promotion.promotion_id when a promotion is applied. |
@@ -1957,7 +1904,7 @@ The following tables describe the fields of each table. Identifiers are generate
 **Order Item Table**
 
 | **Index** | **Field Name** | **Datatype** | **Nullable** | **Constraint** | **Description** |
-|---|---|---|---|---|---|
+|---|---|---|---|---|
 | 1 | order_item_id | BIGINT | No | Primary Key | Unique identifier of the order item. |
 | 2 | order_id | BIGINT | No | Foreign Key | References orders.order_id. |
 | 3 | variant_id | BIGINT | No | Foreign Key | References product_variant.variant_id. |
@@ -1967,7 +1914,7 @@ The following tables describe the fields of each table. Identifiers are generate
 **Payment Table**
 
 | **Index** | **Field Name** | **Datatype** | **Nullable** | **Constraint** | **Description** |
-|---|---|---|---|---|---|
+|---|---|---|---|---|
 | 1 | payment_id | BIGINT | No | Primary Key | Unique identifier of the payment. |
 | 2 | order_id | BIGINT | No | Foreign Key | References orders.order_id. |
 | 3 | gateway | VARCHAR(20) | No | CHECK | VNPAY, MOMO or STRIPE. |
@@ -1979,7 +1926,7 @@ The following tables describe the fields of each table. Identifiers are generate
 **Shipment Table**
 
 | **Index** | **Field Name** | **Datatype** | **Nullable** | **Constraint** | **Description** |
-|---|---|---|---|---|---|
+|---|---|---|---|---|
 | 1 | shipment_id | BIGINT | No | Primary Key | Unique identifier of the shipment. |
 | 2 | order_id | BIGINT | No | Foreign Key, Unique | References orders.order_id. |
 | 3 | carrier | NVARCHAR(100) | No | - | Delivery carrier. |
@@ -1990,7 +1937,7 @@ The following tables describe the fields of each table. Identifiers are generate
 **Promotion Table**
 
 | **Index** | **Field Name** | **Datatype** | **Nullable** | **Constraint** | **Description** |
-|---|---|---|---|---|---|
+|---|---|---|---|---|
 | 1 | promotion_id | BIGINT | No | Primary Key | Unique identifier of the promotion. |
 | 2 | name | NVARCHAR(150) | No | - | Campaign name. |
 | 3 | code | VARCHAR(20) | No | Unique | Code entered at checkout. |
@@ -2004,14 +1951,14 @@ The following tables describe the fields of each table. Identifiers are generate
 **Promotion Product Table**
 
 | **Index** | **Field Name** | **Datatype** | **Nullable** | **Constraint** | **Description** |
-|---|---|---|---|---|---|
+|---|---|---|---|---|
 | 1 | promotion_id | BIGINT | No | Primary Key, Foreign Key | References promotion.promotion_id. |
 | 2 | product_id | BIGINT | No | Primary Key, Foreign Key | References product.product_id. |
 
 **Review Table**
 
 | **Index** | **Field Name** | **Datatype** | **Nullable** | **Constraint** | **Description** |
-|---|---|---|---|---|---|
+|---|---|---|---|---|
 | 1 | review_id | BIGINT | No | Primary Key | Unique identifier of the review. |
 | 2 | product_id | BIGINT | No | Foreign Key | References product.product_id. |
 | 3 | user_id | BIGINT | No | Foreign Key | References user.user_id. |
@@ -2020,20 +1967,10 @@ The following tables describe the fields of each table. Identifiers are generate
 | 6 | status | VARCHAR(20) | No | DEFAULT 'PENDING' | PENDING, APPROVED or REJECTED. |
 | 7 | created_at | DATETIME2 | No | DEFAULT | Date and time of submission. |
 
-**Try On Session Table**
-
-| **Index** | **Field Name** | **Datatype** | **Nullable** | **Constraint** | **Description** |
-|---|---|---|---|---|---|
-| 1 | session_id | BIGINT | No | Primary Key | Unique identifier of the try-on session. |
-| 2 | user_id | BIGINT | Yes | Foreign Key | References user.user_id; empty for a guest. |
-| 3 | product_id | BIGINT | No | Foreign Key | References product.product_id. |
-| 4 | status | VARCHAR(20) | No | CHECK | PROCESSING, COMPLETED or FAILED. |
-| 5 | created_at | DATETIME2 | No | DEFAULT | Date and time of the request. |
-
 **Customer Activity Table**
 
 | **Index** | **Field Name** | **Datatype** | **Nullable** | **Constraint** | **Description** |
-|---|---|---|---|---|---|
+|---|---|---|---|---|
 | 1 | activity_id | BIGINT | No | Primary Key | Unique identifier of the activity. |
 | 2 | user_id | BIGINT | Yes | Foreign Key | References user.user_id; empty for a guest. |
 | 3 | visitor_id | VARCHAR(64) | Yes | - | Anonymous identifier of a guest's browser. |
@@ -2043,9 +1980,9 @@ The following tables describe the fields of each table. Identifiers are generate
 
 ## 4.4 User Interface Design
 
-### 4.4.1 Interface Prototype
+### 4.4.1 Interface Screens
 
-The user interface is designed around a clean, responsive layout that adapts seamlessly across desktop, tablet, and mobile viewports. Below are the high-fidelity prototype screens (desktop, 1280 px wide) for all 16 primary screens and modals corresponding to the system's use cases. They follow the "Editorial" visual direction defined in `docs/ui-guidelines.md`: a cream background, serif display type, and a single rust accent shared by the storefront and the Operations Portal.
+The user interface uses a responsive layout for desktop, tablet and mobile viewports. The figures below are screenshots of the implemented system (desktop, 1280 px wide) running with demonstration data, covering the 16 primary screens and modals. They follow the "Editorial" visual direction defined in `docs/ui-guidelines.md`: a cream background, serif display type, and a single rust accent shared by the storefront and the Operations Portal.
 
 #### 4.4.1.1 Homepage (HomePage — U5, U11)
 
@@ -2071,7 +2008,7 @@ The user interface is designed around a clean, responsive layout that adapts sea
 
 ![](media/image43.png)
 
-#### 4.4.1.7 Product Detail & Visual Try-On (ProductPage — U5, U10)
+#### 4.4.1.7 Product Detail (ProductPage — U5)
 
 ![](media/image44.png)
 
@@ -2113,7 +2050,7 @@ The user interface is designed around a clean, responsive layout that adapts sea
 
 ### 4.4.2 Interface Specification
 
-Each prototype screen is governed by strict field-level data types, mandatory rules, and client/server validation logic:
+Each screen is governed by strict field-level data types, mandatory rules, and client/server validation logic:
 
 #### 4.4.2.1 Homepage (HomePage)
 
@@ -2129,9 +2066,8 @@ Each prototype screen is governed by strict field-level data types, mandatory ru
 |---|---|---|---|---|
 | **searchInput** | Text Input | String | No | Max 100 chars; submitting navigates to ProductCatalogPage with ?q= |
 | **categoryNavLinks** | Navigation Links | CategoryID | No | Filters catalog by selected category ID |
-| **languageToggle** | Dropdown / Switch | Enum(VI, EN) | Yes | Switches UI locale between Vietnamese and English |
+| **languageToggle** | Switch | Enum(VI, EN) | No | Switches the interface language on the translated screens (catalog, product page, product and inventory management) |
 | **recommendedGrid** | Dynamic Card List | List<ProductDTO> | Yes | Loads up to 8 personalized items via RecommendationController within 2s |
-| **tryOnQuickBtn** | Action Button | Event | No | Opens ProductPage with Visual Try-On panel active |
 
 #### 4.4.2.2 Register Form (RegisterPage)
 
@@ -2219,11 +2155,11 @@ Each prototype screen is governed by strict field-level data types, mandatory ru
 | **minPrice / maxPrice** | Numeric Inputs | Decimal | No | Non-negative VND values; enforces minPrice <= maxPrice |
 | **applyFilterBtn** | Action Button | Event | No | Queries GET /api/products and renders results within 2 seconds |
 
-#### 4.4.2.7 Product Detail & Visual Try-On (ProductPage)
+#### 4.4.2.7 Product Detail (ProductPage)
 
-| **Interface** | Product Detail & Visual Try-On |
+| **Interface** | Product Detail |
 |---|---|
-| **Content** | Interface for viewing product details, selecting a variant, adding it to the cart and generating a Visual Try-On preview |
+| **Content** | Interface for viewing product details, selecting a variant, adding it to the cart and reading reviews |
 | **Condition** | User selects a product from the catalog, search results or recommendations |
 | **Complexity** | Complex |
 
@@ -2235,8 +2171,6 @@ Each prototype screen is governed by strict field-level data types, mandatory ru
 | **sizeSelector** | Radio Buttons | String | Yes | Disables sizes where stockQuantity == 0 |
 | **quantityStepper** | Number Stepper | Integer | Yes | Integer between 1 and variant.stockQuantity |
 | **addToCartBtn** | Primary Button | Event | Yes | Calls POST /api/cart/items; prompts login if user is Guest |
-| **tryOnImageInput** | File Upload | Image File | Yes (U10) | Accepts .jpg/.png (<= 5 MB); validated before AI synthesis |
-| **generateTryOnBtn** | Action Button | Event | Yes (U10) | Calls POST /api/try-on; displays preview within 10s and deletes uploaded file |
 
 #### 4.4.2.8 Shopping Cart (ShoppingCartPage)
 
@@ -2269,8 +2203,8 @@ Each prototype screen is governed by strict field-level data types, mandatory ru
 | **recipientNameInput** | Text Input | String | Yes | 2–120 characters; pre-filled from user profile |
 | **recipientPhoneInput** | Tel Input | String | Yes | Required valid phone number for courier delivery |
 | **shippingAddressInput** | Textarea | String | Yes | Non-empty full delivery address (max 500 chars) |
-| **promoCodeInput** | Text Input | String | No | Optional; clicking Apply checks the validity period, minimum order value and applicable products |
-| **paymentMethodRadio** | Radio Group | Enum | Yes | Must select one of VNPay, MoMo or Stripe |
+| **promoCodeInput** | Text Input | String | No | Optional; the server checks the validity period, minimum order value and applicable products when the order is placed |
+| **paymentMethodRadio** | Radio Group | Enum | Yes | Must select VNPay or MoMo |
 | **policyLinks** | Read-only Links | URL | Yes | Shows the Terms of Service, Privacy Policy and Return and Refund policies before the order is placed |
 | **placeOrderBtn** | Submit Button | Event | Yes | Validates and reserves stock, creates a PENDING order and redirects to the external payment gateway |
 
@@ -2389,6 +2323,7 @@ Each prototype screen is governed by strict field-level data types, mandatory ru
 |---|---|---|---|---|
 | **startDate / endDate** | Date Pickers | Date | Yes | Valid date range with startDate <= endDate |
 | **reportTypeSelect** | Dropdown | Enum | Yes | Options: REVENUE_SUMMARY, TOP_PRODUCTS, CATEGORY_BREAKDOWN |
+| **groupBySelect** | Dropdown | Enum | No | Groups revenue figures by period, for example by day |
 | **generateReportBtn** | Action Button | Event | Yes | Admin-only query aggregating paid orders and payment records |
 
 ### 4.4.3 Screen Flow
@@ -2405,7 +2340,44 @@ The screen flow diagrams below show the navigation between screens for guests an
 
 #### Navigation Rules and Access Guards
 
-- **1. Public Entry (Guest):** Any unauthenticated visitor enters via HomePage (/), can browse ProductCatalogPage (/products), inspect ProductPage (/products/:id), run Visual Try-On, and view personalized recommendations without logging in.
+- **1. Public Entry (Guest):** Any unauthenticated visitor enters via HomePage (/), can browse ProductCatalogPage (/products), inspect ProductPage (/products/:id), and view personalized recommendations without logging in.
 - **2. Authentication Guard (Customer Routes):** Attempting to access ShoppingCartPage (/cart), CheckoutPage (/checkout), ProfilePage (/profile), OrderTrackingPage (/orders), or ProductReviewPage (/orders/:id/review) while unauthenticated redirects to LoginPage (/login) and returns to the target screen after login.
 - **3. Role-Based Portal Guard (Staff & Admin Routes):** Staff accounts are directed upon login to the Operations Portal with access restricted to ProductManagementPage (/manage/products), InventoryManagementPage (/manage/inventory), and OrderManagementPage (/manage/orders). Admin accounts inherit all Staff views plus exclusive access to PromotionManagementPage (/manage/promotions) and SalesReportPage (/manage/reports). Staff and Admin users can also open ProfilePage and the Logout Confirmation Modal from the portal account menu.
 - **4. Session Termination:** Confirming logout in the Logout Confirmation Modal invalidates the active session in the user_session table and immediately redirects the user to LoginPage.
+
+# 5. Conclusion and Future Work
+
+## 5.1 Conclusion
+
+This report has presented the planning, analysis and design of the Online Clothing Shop Management System, a web platform that replaces the manual and fragmented processes still used by many small and medium-sized clothing shops. The system brings product management, inventory, online ordering, payment, order tracking, reviews, promotions and sales reporting together in one place, and serves three groups of users: customers, staff and administrators.
+
+Starting from the business needs and the feasibility analysis, the team identified 15 use cases: 10 for guests and customers (U1-U9 and U11) and 5 for staff and administrators (A1-A5). Each use case was described in detail and modelled with activity and sequence diagrams, and the non-functional requirements were defined for performance, operation, security and cultural aspects. In the design phase, the system was organized according to the Model-View-Controller architecture and specified as 18 Model classes, 16 View classes and 12 Controller classes, a relational database of 16 tables, and 16 user interface screens with their navigation rules and access guards.
+
+Beyond the standard e-commerce functions, the system includes a feature that sets it apart from ordinary online shops: personalized product recommendations based on browsing and purchase history. Together with promotions and sales dashboards, this feature helps the shop attract younger customers and make decisions based on data.
+
+Several challenges were addressed during analysis and design. Keeping inventory accurate required stock to be reserved in a single transaction when an order is created, so that two customers cannot buy the last item at the same time. Customer data and payments had to be protected: passwords are hashed, card details are never stored and payments go through PCI-DSS compliant gateways. Role-based access control separates what customers, staff and administrators can do. Finally, the team checked that every message in the sequence diagrams corresponds to a method of the designed classes, so that the analysis and design models stay consistent.
+
+In conclusion, the analysis and design documented in this report give a complete and consistent basis for implementing the system. The resulting platform is expected to reduce manual errors, improve the shopping experience and give shop owners better control over their business.
+
+## 5.2 Future Work
+
+The current design focuses on the core operations of a single online clothing shop. There is still room to make the system more capable and more useful to both customers and shop owners:
+
+- **Smarter Recommendations:** Replace the rule-based approach with machine learning models such as collaborative filtering, and recommend complete outfits instead of single products.
+- **Wishlist and Loyalty Program:** Add a wishlist, reward points and membership tiers to encourage repeat purchases.
+- **Shipping and Payment Integration:** Connect directly to shipping providers to calculate fees and track parcels automatically, and support more payment methods such as e-wallets and buy-now-pay-later.
+- **Customer Support Chatbot:** Provide a chatbot or live chat to answer questions about products, sizes and orders at any time.
+- **Advanced Analytics:** Forecast demand and suggest restocking, analyze customer segments, and measure the effectiveness of each promotion.
+- **Mobile Application and Omnichannel Sales:** Develop a mobile app with push notifications, and synchronize inventory with physical stores and online marketplaces.
+
+These improvements would help the platform grow together with the business and keep it competitive in the online fashion market.
+
+# References
+
+1. Dennis, A., Wixom, B. H., & Roth, R. M. Systems Analysis and Design, 8th Edition. Wiley.
+2. O’Docherty, M. Object-Oriented Analysis and Design: Understanding System Development with UML 2.0. Wiley, 2005.
+3. Object Management Group. Unified Modeling Language (UML) Specification, Version 2.5.1, 2017.
+4. Government of Vietnam. Decree No. 13/2023/ND-CP of April 17, 2023 on the protection of personal data.
+5. Government of Vietnam. Decree No. 52/2013/ND-CP on e-commerce, amended by Decree No. 85/2021/ND-CP.
+6. PCI Security Standards Council. Payment Card Industry Data Security Standard (PCI DSS), Version 4.0, 2022.
+7. World Wide Web Consortium (W3C). Web Content Accessibility Guidelines (WCAG) 2.1, 2018.
