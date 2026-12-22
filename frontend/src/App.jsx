@@ -5,9 +5,9 @@ import OperationsLayout from './layouts/OperationsLayout.jsx';
 import StorefrontLayout from './layouts/StorefrontLayout.jsx';
 import HomePage from './pages/HomePage.jsx';
 import NotFoundPage from './pages/NotFoundPage.jsx';
-import PlaceholderPage from './pages/PlaceholderPage.jsx';
 import ProductCatalogPage from './pages/ProductCatalogPage.jsx';
 import ProductPage from './pages/ProductPage.jsx';
+import ProductReviewPage from './pages/ProductReviewPage.jsx';
 import ProfilePage from './pages/ProfilePage.jsx';
 import ShoppingCartPage from './pages/ShoppingCartPage.jsx';
 import CheckoutPage from './pages/CheckoutPage.jsx';
@@ -18,14 +18,13 @@ import RegisterPage from './pages/auth/RegisterPage.jsx';
 import InventoryManagementPage from './pages/manage/InventoryManagementPage.jsx';
 import OrderManagementPage from './pages/manage/OrderManagementPage.jsx';
 import ProductManagementPage from './pages/manage/ProductManagementPage.jsx';
+import PromotionManagementPage from './pages/manage/PromotionManagementPage.jsx';
+import SalesReportPage from './pages/manage/SalesReportPage.jsx';
 import { GuestOnlyRoute, RequireAuth, RequireRole } from './routes/guards.jsx';
 
 /**
  * 16 màn hình (docs/design/component-tree.md) và guard theo docs/design/rbac-matrix.md.
- * Màn hình chưa làm đang dùng <PlaceholderPage>: người phụ trách chỉ cần thay `element` của route đó.
  */
-const todo = (title, useCase, owner, route) => <PlaceholderPage title={title} useCase={useCase} owner={owner} route={route} />;
-
 function ManageIndex() {
   const { currentUser } = useAuth();
   return <Navigate to={ROLE_HOME[currentUser.role]} replace />;
@@ -55,7 +54,7 @@ export default function App() {
           <Route path="/checkout" element={<CheckoutPage />} />
           <Route path="/orders" element={<OrderTrackingPage />} />
           <Route path="/payment/result" element={<PaymentResultPage />} />
-          <Route path="/orders/:id/review" element={todo('Đánh giá sản phẩm', 'U9 · ProductReviewPage', 'Lê Hoàng Việt', '/orders/:id/review')} />
+          <Route path="/orders/:id/review" element={<ProductReviewPage />} />
         </Route>
 
         <Route path="*" element={<NotFoundPage />} />
@@ -68,8 +67,8 @@ export default function App() {
           <Route path="products" element={<ProductManagementPage />} />
           <Route path="inventory" element={<InventoryManagementPage />} />
           <Route element={<RequireRole roles={['ADMIN']} />}>
-            <Route path="promotions" element={todo('Khuyến mãi', 'A4 · PromotionManagementPage', 'Lê Hoàng Việt', '/manage/promotions')} />
-            <Route path="reports" element={todo('Báo cáo bán hàng', 'A5 · SalesReportPage', 'Lê Hoàng Việt', '/manage/reports')} />
+            <Route path="promotions" element={<PromotionManagementPage />} />
+            <Route path="reports" element={<SalesReportPage />} />
           </Route>
           <Route path="*" element={<NotFoundPage />} />
         </Route>

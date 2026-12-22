@@ -229,7 +229,7 @@
 | TC-A4-08 | Lỗi | High | `SALE10` có đơn tối thiểu 200.000 ₫; giỏ của `customer1` 150.000 ₫ | Áp `SALE10` ở Checkout | — | 400 `PROMO_MIN_ORDER` kèm `minOrderValue = 200000`, `subtotal = 150000`; không giảm giá | |
 | TC-A4-09 | Lỗi | High | `OLD10` có `endDate` hôm qua, `NEW10` có `startDate` ngày mai, cả hai đang bật | Customer lần lượt áp `OLD10` rồi `NEW10` | — | `OLD10`: 400 `PROMO_EXPIRED`. `NEW10`: 400 `PROMO_NOT_STARTED`. Bảng quản lý hiện `EXPIRED` và `SCHEDULED` tương ứng | |
 | TC-A4-10 | Chính | Medium | `SALE10` (10%) đang chạy, không có đơn tối thiểu | Giỏ 3 sản phẩm giá 111.111 ₫ (tổng 333.333 ₫), áp `SALE10`, đặt hàng | — | `discountAmount = 33.333` (làm tròn xuống, không phải 33.334); đơn lưu `discount_amount = 33.333`; phí vận chuyển không bị giảm | |
-| TC-A4-11 | Chính | Medium | `JEAN50K` đang áp dụng cho sản phẩm Quần jean | 1. `admin1` bấm Sửa `JEAN50K`, bỏ hết sản phẩm trong ProductMultiSelect, bấm Lưu<br>2. Customer có giỏ chỉ gồm Áo thun áp `JEAN50K` | — | Bước 1: 200, `productIds = []`. Bước 2: áp thành công (mã áp cho mọi sản phẩm nên không còn `PROMO_NOT_APPLICABLE`) | |
+| TC-A4-11 | Chính | Medium | `JEAN50K` đang áp dụng cho sản phẩm Quần jean | 1. `admin1` bấm Sửa `JEAN50K`, chọn "Tất cả sản phẩm", bấm Lưu<br>2. Customer có giỏ chỉ gồm Áo thun áp `JEAN50K` | — | Bước 1: 200, `productIds = []`. Bước 2: áp thành công (mã áp cho mọi sản phẩm nên không còn `PROMO_NOT_APPLICABLE`) | |
 
 ## A5: View sales reports
 
