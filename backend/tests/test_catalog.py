@@ -54,6 +54,21 @@ def test_search_vietnamese_ngram_and_filters(db_client):
     assert all(100000 <= p["basePrice"] <= 500000 for p in body["data"])
 
 
+def test_exact_product_name_ranks_first_before_pagination(db_client):
+    name = "Áo sơ mi trắng công sở"
+    params = {"q": name, "limit": 12}
+    first = db_client.get(PRODUCTS, params=params)
+    second = db_client.get(PRODUCTS, params={**params, "page": 2})
+
+    assert first.status_code == second.status_code == 200
+    first_page, second_page = first.json(), second.json()
+    assert first_page["data"][0]["name"] == name
+    assert first_page["total"] == second_page["total"] > params["limit"]
+    first_ids = {product["productId"] for product in first_page["data"]}
+    second_ids = {product["productId"] for product in second_page["data"]}
+    assert first_ids.isdisjoint(second_ids)
+
+
 def test_search_invalid_price_range_returns_400(db_client):
     """TC-U5-02."""
     res = db_client.get(PRODUCTS, params={"minPrice": 500000, "maxPrice": 100000})
