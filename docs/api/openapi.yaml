@@ -1206,6 +1206,10 @@ paths:
       tags:
       - Orders
       summary: Cập nhật mã vận đơn và thông tin theo dõi shipment
+      description: |
+        Chỉ cập nhật shipment đã tồn tại của đơn SHIPPING hoặc DELIVERED. Bỏ qua trường không gửi.
+        Null xóa carrier, trackingNumber hoặc estimatedDelivery; deliveryStatus null giữ trạng thái hiện tại.
+        DELIVERED đồng bộ trạng thái đơn và ghi thời điểm giao lần đầu. Đơn đã giao không thể quay lại trạng thái giao khác.
       operationId: updateShipmentTracking
       x-roles:
       - STAFF
@@ -1238,6 +1242,7 @@ paths:
                   - IN_TRANSIT
                   - DELIVERY_FAILED
                   - DELIVERED
+                  - null
                 estimatedDelivery:
                   type:
                   - string
@@ -1250,12 +1255,16 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Shipment'
+        '400':
+          description: Dữ liệu vận đơn không hợp lệ
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
 
   # ===== Reviews (U9) · Lê Hoàng Việt =====
   # Bản nháp do leader soạn (CP1), Lê Hoàng Việt kiểm tra và nhận lại.

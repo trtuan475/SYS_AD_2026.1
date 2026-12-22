@@ -63,12 +63,18 @@ def search_products(
 ) -> tuple[list[dict], int]:
     where: list[str] = []
     params: list[object] = []
+    order_by = "p.product_id DESC"
+    ranking_params: tuple[str, ...] = ()
 
     if not include_inactive:
         where.append("p.status = 'ACTIVE'")
     if q:
-        where.append("MATCH(p.name, p.description) AGAINST(%s IN NATURAL LANGUAGE MODE)")
-        params.append(q)
+        exact_name = "p.name = %s"
+        relevance = "MATCH(p.name, p.description) AGAINST(%s IN NATURAL LANGUAGE MODE)"
+        where.append(f"({exact_name} OR {relevance})")
+        params.extend((q, q))
+        order_by = f"({exact_name}) DESC, {relevance} DESC, p.product_id DESC"
+        ranking_params = (q, q)
     if category_id is not None:
         where.append("p.category_id = %s")
         params.append(category_id)
@@ -106,9 +112,9 @@ def search_products(
             f"FROM product p "
             f"JOIN category c ON c.category_id = p.category_id "
             f"{where_sql} "
-            f"ORDER BY p.product_id DESC "
+            f"ORDER BY {order_by} "
             f"LIMIT %s OFFSET %s",
-            tuple([*params, limit, offset]),
+            (*params, *ranking_params, limit, offset),
         )
         rows = cur.fetchall()
 

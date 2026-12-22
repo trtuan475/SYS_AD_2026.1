@@ -56,6 +56,13 @@ class OrderStatusUpdate(CamelModel):
     tracking_number: str | None = Field(default=None, max_length=150)
 
 
+class ShipmentUpdate(CamelModel):
+    carrier: str | None = Field(default=None, max_length=100)
+    tracking_number: str | None = Field(default=None, max_length=150)
+    delivery_status: Literal["SHIPPED", "IN_TRANSIT", "DELIVERY_FAILED", "DELIVERED"] | None = None
+    estimated_delivery: datetime | None = None
+
+
 class PaymentRetry(CamelModel):
     payment_method: Literal["VNPAY", "MOMO"]
 
