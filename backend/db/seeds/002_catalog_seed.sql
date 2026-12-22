@@ -1,7 +1,7 @@
 -- Seed: 002_catalog_seed.sql
 -- Module: Catalog & Inventory (U5, A1, A2)
 -- Author: Tran Ngoc Tuan
--- Idempotent seed: 5 categories, 30 products, 60 variants, 60 inventory rows.
+-- Idempotent seed: 5 categories, 30 products, 61 variants, 61 inventory rows.
 
 INSERT INTO category (category_id, name, description, status) VALUES
   (1, 'Áo thun', 'Áo thun nam nữ cotton thoáng mát', 'ACTIVE'),
@@ -108,3 +108,16 @@ AS new
 ON DUPLICATE KEY UPDATE
   quantity = new.quantity,
   reserved_quantity = new.reserved_quantity;
+
+-- TC-A2-04: Áo khoác blazer dáng suông, size S, màu Be chỉ còn 1 món khả dụng.
+-- Dùng khóa (product_id, size, color) để chạy lại seed mà không đụng ID đã cấp.
+INSERT INTO product_variant (product_id, size, color, price)
+VALUES (30, 'S', 'Be', 899000)
+AS new
+ON DUPLICATE KEY UPDATE price = new.price;
+
+INSERT INTO inventory (variant_id, quantity, reserved_quantity)
+SELECT variant_id, 1, 0
+FROM product_variant
+WHERE product_id = 30 AND size = 'S' AND color = 'Be'
+ON DUPLICATE KEY UPDATE quantity = 1, reserved_quantity = 0;
