@@ -59,8 +59,8 @@ export default function App() {
         <Route path="/manage" element={<OperationsLayout />}>
           <Route index element={<ManageIndex />} />
           <Route path="orders" element={todo('Đơn hàng', 'A3 · OrderManagementPage', 'Nguyễn Thế Châu', '/manage/orders')} />
-          <Route path="products" element={todo('Sản phẩm', 'A1 · ProductManagementPage', 'Trần Ngọc Tuấn', '/manage/products')} />
-          <Route path="inventory" element={todo('Tồn kho', 'A2 · InventoryManagementPage', 'Trần Ngọc Tuấn', '/manage/inventory')} />
+          <Route path="products" element={<ProductManagementPage />} />
+          <Route path="inventory" element={<InventoryManagementPage />} />
           <Route element={<RequireRole roles={['ADMIN']} />}>
             <Route path="promotions" element={todo('Khuyến mãi', 'A4 · PromotionManagementPage', 'Lê Hoàng Việt', '/manage/promotions')} />
             <Route path="reports" element={todo('Báo cáo bán hàng', 'A5 · SalesReportPage', 'Lê Hoàng Việt', '/manage/reports')} />
