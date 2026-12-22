@@ -6,7 +6,7 @@
 |---|---|---|---|
 | 1 | Tran Quoc Tuan | Leader, Architect | Authentication and user module (U1–U4) with role-based access control; recommendations and activity tracking (U11); architecture, database integration, repository, Docker and CI; testing, end-to-end scripts and non-functional requirements. |
 | 2 | Tran Ngoc Tuan | Developer | Catalog and inventory module (U5, A1, A2): categories, products, variants, stock, search and filtering; UI design system and Vietnamese/English localization. |
-| 3 | Nguyen The Chau | Developer | Cart, order, payment and shipping module (U6–U8, A3): shopping cart, checkout with stock reservation, VNPay/MoMo sandbox integration and order tracking. |
+| 3 | Nguyen The Chau | Developer | Cart, order, payment and shipping module (U6–U8, A3): shopping cart, checkout with stock reservation, VNPay/MoMo integration, run locally with simulated VNPay payments, and order tracking. |
 | 4 | Le Hoang Viet | Developer | Promotion, review and report module (U9, A4, A5): discount codes, product reviews and sales reports; report consolidation, conclusion and future work, presentation slides. |
 
 # 1. Introduction
@@ -188,7 +188,7 @@ The project is carried out by a team of four members. Work is divided by functio
 |---|---|---|
 | Tran Quoc Tuan | Team Leader, System Architect; QA | Authentication and user module (U1-U4): user, user_session, role-based access control and route guards. Personalized recommendation (U11) and customer activity tracking. Repository, Docker, CI, overall ERD, integration and deployment. Test plan, end-to-end tests and verification of the non-functional requirements. |
 | Tran Ngoc Tuan | Developer: Catalog and Inventory | Product catalog and inventory module (U5, A1, A2): category, product, product variant, inventory, search and filter. Shared UI design system and Vietnamese/English localization. |
-| Nguyen The Chau | Developer: Order and Payment | Cart, order, payment and shipping module (U6-U8, A3): shopping cart, order placement with stock reservation, VNPay/MoMo sandbox integration, order tracking and notifications. |
+| Nguyen The Chau | Developer: Order and Payment | Cart, order, payment and shipping module (U6-U8, A3): shopping cart, order placement with stock reservation, VNPay/MoMo integration with simulated VNPay payments in the local demo, order tracking and notifications. |
 | Le Hoang Viet | Developer: Promotion and Reporting; Documentation | Promotion, review and report module (U9, A4, A5): discount codes, product reviews and sales dashboard. Compiles the documentation and the final report. |
 
 Responsibilities are organized according to the phases of the development life cycle:
@@ -204,11 +204,11 @@ Responsibilities are organized according to the phases of the development life c
 - Every member implements the back-end API and the screens of the module they own, following the MVC architecture in Section 4.1.
 - **Tran Quoc Tuan** - Integrates the modules daily, resolves conflicts and reviews pull requests.
 - **Tran Ngoc Tuan** - Builds the shared UI components so that all 16 screens have a consistent look and responsive layout.
-- **Nguyen The Chau** - Integrates third-party services: payment gateways and email notifications.
+- **Nguyen The Chau** - Integrates third-party services: the VNPay and MoMo payment gateways.
 
 **Testing and Deployment Phase:**
 
-- **Tran Quoc Tuan** - Runs the test plan, checks the non-functional requirements (response time, security), deploys the system with Docker and sets up daily database backups.
+- **Tran Quoc Tuan** - Runs the test plan, checks the non-functional requirements (response time, security), runs the system locally with Docker and sets up daily database backups.
 - **Tran Ngoc Tuan and Nguyen The Chau** - Test search performance and the payment flows, including failed payments and concurrent purchases of the last item in stock.
 - **Le Hoang Viet** - Finalizes the report, references and presentation slides.
 
@@ -360,10 +360,10 @@ This use case diagram serves as an overview of the interactions between the syst
 |  | 2 | System | Requests shipping address, contact details, and payment method |
 |  | 3 | Customer | Confirms the order information and submits the order |
 |  | 4 | System | Validates stock, calculates the final total, and creates a pending order |
-|  | 5 | System | Sends the payment request to the external payment system |
-|  | 6 | External Payment System | Processes the payment and returns the transaction result |
-|  | 7 | System | Updates the payment and order status based on the result |
-|  | 8 | System | Displays the order confirmation or a payment failure message |
+|  | 5 | System | Returns the payment URL and redirects the customer to the payment page |
+|  | 6 | External Payment System | Processes the payment and sends a signed IPN callback to the system |
+|  | 7 | System | Verifies the callback; on success confirms the order, commits the stock and removes the purchased items from the cart |
+|  | 8 | System | Queries the payment status and displays the order confirmation or a payment failure message |
 | **Postconditions** | A confirmed order is recorded with its payment status; failed payments are reported and the customer can retry when supported |  |  |
 
 #### U8: Track order
@@ -654,7 +654,7 @@ Besides the functional requirements described by the use cases, the Online Cloth
 
 **Performance Requirements:**
 
-- The system should support at least 1,000 concurrent users under normal operation and scale on cloud infrastructure to handle traffic peaks during promotional campaigns and seasonal sales without significant performance degradation.
+- The system should support at least 1,000 concurrent users under normal operation and handle traffic peaks during promotional campaigns and seasonal sales without significant performance degradation; cloud scaling is left for a future deployment.
 - Product listing, search, and filtering results should be returned within 2 seconds for 95% of requests under normal load.
 - Inventory quantities and product availability must be updated in real time after each order, payment result, or stock adjustment, so that customers do not see outdated stock information.
 - Order submission and payment status updates should be processed within 5 seconds, excluding the processing time of the external payment system.
@@ -664,7 +664,7 @@ Besides the functional requirements described by the use cases, the Online Cloth
 
 - The online shop must be available 24/7 with at least 99.5% monthly uptime; planned maintenance should be scheduled during low-traffic hours and announced to users in advance.
 - The interface must be responsive and provide a consistent shopping experience on desktop computers, tablets, and mobile devices, and must support the latest versions of common browsers (Chrome, Safari, Firefox, and Edge).
-- The system must integrate with third-party services through their APIs, including payment gateways (e.g., VNPay, MoMo, Stripe), shipping and tracking providers, and email/SMS notification services.
+- The system must integrate with the VNPay and MoMo payment gateways through their APIs; the local demo uses simulated VNPay payments. Carrier names and tracking numbers are entered by staff.
 - Product prices, inventory quantities, order information, and payment statuses must remain accurate and consistent across the system; stock must be reserved within a single transaction when an order is created to prevent overselling.
 - System components should be containerized with Docker to ensure consistent deployment, and the database must be backed up automatically every day so that data can be restored after a failure.
 - Staff and administrators should be able to perform routine tasks, such as updating products, adjusting stock, and processing orders, without specialized IT knowledge.
@@ -964,7 +964,7 @@ Methods:
 | saveCartItem() | item | Success/Failure | public | Adds a selected variant to the cart (U6). |
 | saveCartChanges() | item | Success/Failure | public | Saves a changed quantity or removes an item (U6). |
 | calculateCartTotal() | customer_id | decimal | public | Recalculates the cart subtotal (U6). |
-| clearCart() | customer_id | Success/Failure | public | Empties the cart after a successful order (U7). |
+| removePurchasedItems() | user_id, items | Success/Failure | public | Removes only the paid quantities from the cart after a verified payment (U7). |
 
 #### 4.2.1.11 Class M_CartItem
 
@@ -1042,7 +1042,7 @@ Methods:
 
 #### 4.2.1.14 Class M_Payment
 
-**Description:** Stores the payment of an order processed by the external payment system (VNPay, MoMo or Stripe).
+**Description:** Stores the payment of an order processed by the external payment system (VNPay or MoMo).
 
 Attributes:
 
@@ -1050,7 +1050,7 @@ Attributes:
 |---|---|---|---|
 | payment_id | string | private | Unique identifier of the payment. |
 | order_id | string | private | Order being paid. |
-| gateway | string | private | Payment gateway used: VNPAY, MOMO or STRIPE. |
+| gateway | string | private | Payment gateway used: VNPAY or MOMO. |
 | amount | decimal | private | Amount sent for payment. |
 | payment_status | string | private | PENDING, SUCCESS or FAILED. |
 | transaction_ref | string | private | Transaction reference returned by the gateway. |
@@ -1345,7 +1345,7 @@ Attributes:
 | recipientField | string | private | Input field for the recipient name. |
 | shippingAddressField | string | private | Input field for the delivery address. |
 | contactField | string | private | Input field for the contact phone number. |
-| paymentMethodSelector | string | private | Choice of VNPay, MoMo or Stripe. |
+| paymentMethodSelector | string | private | Choice of VNPay or MoMo. |
 | promoCodeField | string | private | Optional promotion code. |
 | policyLinks | list | private | Links to the Terms of Service, Privacy Policy and Return and Refund policies. |
 | placeOrderButton | button | private | Button that submits the order. |
@@ -1656,7 +1656,7 @@ Methods:
 |---|---|---|---|---|
 | validateCart() | user_id | Success/Failure | public | Retrieves the cart and checks stock before checkout; rejects checkout if the cart is invalid or an item is out of stock. |
 | placeOrder() | order_data | order_id | public | Creates a pending order through M_Order, applying a valid promotion when supplied, and reserves the ordered stock. |
-| processPayment() | order_id, amount | payment_status | public | Sends the payment request to the external payment gateway, records the result through M_Payment and confirms the order on success; on failure the order stays unpaid and the customer can retry. |
+| processPayment() | order_id | payment_url | public | Records a pending payment and returns the gateway payment URL. The order is confirmed only when the signed IPN callback is verified; if payment fails the order stays pending and the customer can retry. |
 | getCustomerOrders() | user_id | Order list | public | Retrieves the customer's orders and their current statuses. |
 | trackOrder() | order_id, user_id | Order status and tracking details | public | Checks that the order belongs to the customer, then returns its status and shipment details; otherwise returns a tracking error. |
 | getOrderList() | none | Order list | public | Retrieves all orders with payment and fulfillment statuses for staff and administrators. |
@@ -1917,7 +1917,7 @@ The following tables describe the fields of each table. Identifiers are generate
 |---|---|---|---|---|
 | 1 | payment_id | BIGINT | No | Primary Key | Unique identifier of the payment. |
 | 2 | order_id | BIGINT | No | Foreign Key | References orders.order_id. |
-| 3 | gateway | VARCHAR(20) | No | CHECK | VNPAY, MOMO or STRIPE. |
+| 3 | gateway | VARCHAR(20) | No | CHECK | VNPAY or MOMO. |
 | 4 | amount | DECIMAL(12,2) | No | CHECK >= 0 | Amount sent for payment. |
 | 5 | payment_status | VARCHAR(20) | No | CHECK | PENDING, SUCCESS or FAILED. |
 | 6 | transaction_ref | VARCHAR(150) | Yes | Unique when present | Reference returned by the gateway. |
@@ -2355,7 +2355,7 @@ Starting from the business needs and the feasibility analysis, the team identifi
 
 Beyond the standard e-commerce functions, the system includes a feature that sets it apart from ordinary online shops: personalized product recommendations based on browsing and purchase history. Together with promotions and sales dashboards, this feature helps the shop attract younger customers and make decisions based on data.
 
-Several challenges were addressed during analysis and design. Keeping inventory accurate required stock to be reserved in a single transaction when an order is created, so that two customers cannot buy the last item at the same time. Customer data and payments had to be protected: passwords are hashed, card details are never stored and payments go through PCI-DSS compliant gateways. Role-based access control separates what customers, staff and administrators can do. Finally, the team checked that every message in the sequence diagrams corresponds to a method of the designed classes, so that the analysis and design models stay consistent.
+Several challenges were addressed during analysis and design. Keeping inventory accurate required stock to be reserved in a single transaction when an order is created, so that two customers cannot buy the last item at the same time. Customer data and payments had to be protected: passwords are hashed, card details are never stored and payments go through PCI-DSS compliant gateways. Role-based access control separates what customers, staff and administrators can do. Finally, the order and payment design was updated to follow the source code. The delivered system is a local demo with simulated VNPay payments and is not deployed to a production server.
 
 In conclusion, the analysis and design documented in this report give a complete and consistent basis for implementing the system. The resulting platform is expected to reduce manual errors, improve the shopping experience and give shop owners better control over their business.
 
