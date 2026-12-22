@@ -39,15 +39,17 @@ function SearchBar({ onDone, testId }) {
 
 /** Layout cửa hàng: Header (danh mục, tìm kiếm, giỏ hàng, tài khoản), nội dung, Footer. */
 export default function StorefrontLayout() {
-  const isCatalog = Boolean(useMatch('/products'));
+  const catalogMatch = useMatch('/products');
+  const productMatch = useMatch('/products/:id');
+  const localized = Boolean(catalogMatch || productMatch);
   return (
-    <CatalogLocaleProvider enabled={isCatalog}>
-      <StorefrontContent isCatalog={isCatalog} />
+    <CatalogLocaleProvider enabled={localized}>
+      <StorefrontContent localized={localized} />
     </CatalogLocaleProvider>
   );
 }
 
-function StorefrontContent({ isCatalog }) {
+function StorefrontContent({ localized }) {
   const { language, setLanguage, t } = useLocale();
   const { currentUser } = useAuth();
   const [categories, setCategories] = useState([]);
@@ -110,7 +112,7 @@ function StorefrontContent({ isCatalog }) {
         <div className="store-header__mobile-search container">
           <SearchBar />
         </div>
-        {isCatalog && (
+        {localized && (
           <div className="container store-header__locale">
             <div className="catalog-language" role="group" aria-label={t('store.language')}>
               {['vi', 'en'].map((code) => (

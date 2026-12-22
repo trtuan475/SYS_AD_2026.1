@@ -4,11 +4,11 @@ import vi from './vi.json';
 
 const STORAGE_KEY = 'aura-wear.language';
 
-function translate(messages, key, values = {}) {
-  return (messages[key] ?? vi[key] ?? key).replace(/\{(\w+)\}/g, (token, name) => String(values[name] ?? token));
+function translate(messages, key, values = {}, fallback = key) {
+  return (messages[key] ?? vi[key] ?? fallback).replace(/\{(\w+)\}/g, (token, name) => String(values[name] ?? token));
 }
 
-const LocaleContext = createContext({ language: 'vi', t: (key, values) => translate(vi, key, values) });
+const LocaleContext = createContext({ language: 'vi', t: (key, values, fallback) => translate(vi, key, values, fallback) });
 
 export function useLocale() {
   return useContext(LocaleContext);
@@ -34,7 +34,7 @@ export function CatalogLocaleProvider({ enabled, children }) {
   }
 
   return (
-    <LocaleContext.Provider value={{ language, setLanguage, t: (key, values) => translate(language === 'en' ? en : vi, key, values) }}>
+    <LocaleContext.Provider value={{ language, setLanguage, t: (key, values, fallback) => translate(language === 'en' ? en : vi, key, values, fallback) }}>
       {children}
     </LocaleContext.Provider>
   );
