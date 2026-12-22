@@ -9,6 +9,7 @@ import ProductReviewList from '../components/ProductReviewList.jsx';
 import RecommendationSection from '../components/RecommendationSection.jsx';
 import Badge from '../components/ui/Badge.jsx';
 import Modal from '../components/ui/Modal.jsx';
+import { useI18n } from '../i18n/I18nContext.jsx';
 import { formatVND } from '../utils/format.js';
 import './pages.css';
 import './catalog.css';
@@ -16,6 +17,7 @@ import './catalog.css';
 const COLOR_TEST_IDS = { trắng: 'white', đen: 'black', xám: 'gray', be: 'beige' };
 
 export default function ProductPage() {
+  const { t } = useI18n();
   const { id } = useParams();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
@@ -49,14 +51,14 @@ export default function ProductPage() {
     return () => controller.abort();
   }, [id]);
 
-  if (state.id !== id) return <LoadingScreen label="Đang tải sản phẩm…" />;
+  if (state.id !== id) return <LoadingScreen label={t('product.loading')} />;
   if (state.error === 'NOT_FOUND' || !state.product) {
     return (
       <div className="page-center">
-        <div className="eyebrow">Lỗi 404</div>
-        <h1 className="page-title">Không tìm thấy sản phẩm</h1>
+        <div className="eyebrow">{t('product.notFoundEyebrow')}</div>
+        <h1 className="page-title">{t('product.notFoundTitle')}</h1>
         <Link to="/products" className="btn">
-          Quay lại cửa hàng
+          {t('product.backToShop')}
         </Link>
       </div>
     );
@@ -85,7 +87,7 @@ export default function ProductPage() {
       return;
     }
     if (currentUser.role !== 'CUSTOMER') {
-      toast.error('Chỉ tài khoản khách hàng mới có thể mua hàng');
+      toast.error(t('product.customerOnly'));
       return;
     }
     if (!selectedVariant || maxQty < 1 || adding) return;
@@ -96,9 +98,9 @@ export default function ProductPage() {
         method: 'POST',
         body: { variantId: selectedVariant.variantId, quantity },
       });
-      toast.success('Đã thêm vào giỏ hàng');
+      toast.success(t('product.addedToCart'));
     } catch (err) {
-      toast.error(err.message || 'Không thêm được vào giỏ hàng');
+      toast.error(err.message || t('product.addToCartError'));
     } finally {
       setAdding(false);
     }
@@ -109,7 +111,7 @@ export default function ProductPage() {
   return (
     <div className="container">
       <nav className="crumbs" aria-label="Breadcrumb">
-        <Link to="/">Trang chủ</Link>
+        <Link to="/">{t('product.home')}</Link>
         <span aria-hidden="true">/</span>
         <Link to={`/products?categoryId=${product.categoryId}`}>{product.categoryName}</Link>
         <span aria-hidden="true">/</span>
@@ -133,6 +135,8 @@ export default function ProductPage() {
                 <button
                   key={src}
                   type="button"
+                  aria-label={t('product.viewImage', { index: idx + 1 })}
+                  aria-current={idx === activeImg ? 'true' : undefined}
                   className={`pdp-thumb${idx === activeImg ? ' pdp-thumb--active' : ''}`}
                   onClick={() => setActiveImg(idx)}
                 >
@@ -147,7 +151,7 @@ export default function ProductPage() {
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8 }}>
             <span className="eyebrow">{product.categoryName}</span>
             <Badge status={maxQty > 0 ? 'IN_STOCK' : 'OUT_OF_STOCK'}>
-              {maxQty > 0 ? `Còn ${maxQty} sản phẩm` : 'Hết hàng'}
+              {maxQty > 0 ? t('product.inStockCount', { count: maxQty }) : t('common.outOfStock')}
             </Badge>
           </div>
           <h1 className="page-title" style={{ fontSize: 38 }}>
@@ -162,7 +166,7 @@ export default function ProductPage() {
           )}
 
           <div className="pdp-section">
-            <div className="filter-group__title">Màu sắc: {selectedColor}</div>
+            <div className="filter-group__title">{t('product.colorLabel', { value: selectedColor })}</div>
             <div className="pill-group">
               {colors.map((c) => {
                 const slug = COLOR_TEST_IDS[c.toLowerCase()];
@@ -170,6 +174,7 @@ export default function ProductPage() {
                   <button
                     key={c}
                     type="button"
+                    aria-pressed={selectedColor === c}
                     data-testid={slug ? `product-color-${slug}` : undefined}
                     className={`pill${selectedColor === c ? ' pill--active' : ''}`}
                     onClick={() => onSelectColor(c)}
@@ -184,7 +189,7 @@ export default function ProductPage() {
           <div className="pdp-section">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
               <div className="filter-group__title" style={{ margin: 0 }}>
-                Kích cỡ: {selectedSize}
+                {t('product.sizeLabel', { value: selectedSize })}
               </div>
               <button
                 type="button"
@@ -192,7 +197,7 @@ export default function ProductPage() {
                 style={{ border: 0, background: 'none', padding: 0, fontSize: 13 }}
                 onClick={() => setShowSizeChart(true)}
               >
-                Bảng size
+                {t('product.sizeChart')}
               </button>
             </div>
             <div className="pill-group">
@@ -200,6 +205,7 @@ export default function ProductPage() {
                 <button
                   key={v.variantId}
                   type="button"
+                  aria-pressed={selectedSize === v.size}
                   data-testid={`product-size-${v.size.toLowerCase()}`}
                   disabled={v.availableQuantity === 0}
                   className={`pill${selectedSize === v.size ? ' pill--active' : ''}`}
@@ -215,20 +221,20 @@ export default function ProductPage() {
           </div>
 
           <div className="pdp-section">
-            <div className="filter-group__title">Số lượng</div>
+            <div className="filter-group__title">{t('product.quantity')}</div>
             <div className="pdp-qty">
               <button
                 type="button"
-                aria-label="Giảm số lượng"
+                aria-label={t('product.decreaseQty')}
                 disabled={quantity <= 1 || maxQty === 0}
                 onClick={() => setQuantity((q) => Math.max(1, q - 1))}
               >
                 −
               </button>
-              <span>{maxQty === 0 ? 0 : quantity}</span>
+              <span aria-live="polite">{maxQty === 0 ? 0 : quantity}</span>
               <button
                 type="button"
-                aria-label="Tăng số lượng"
+                aria-label={t('product.increaseQty')}
                 disabled={quantity >= maxQty || maxQty === 0}
                 onClick={() => setQuantity((q) => Math.min(maxQty, q + 1))}
               >
@@ -245,10 +251,15 @@ export default function ProductPage() {
               disabled={maxQty === 0 || adding}
               onClick={onAddToCart}
             >
-              <Icon name="bag" size={17} /> {adding ? 'Đang thêm…' : 'Thêm vào giỏ hàng'}
+              <Icon name="bag" size={17} /> {adding ? t('product.adding') : t('product.addToCart')}
             </button>
-            <button type="button" className="btn btn--secondary" onClick={() => setShowTryOn((v) => !v)}>
-              <Icon name="hanger" size={17} /> {showTryOn ? 'Ẩn thử đồ ảo' : 'Thử đồ ảo'}
+            <button
+              type="button"
+              className="btn btn--secondary"
+              aria-expanded={showTryOn}
+              onClick={() => setShowTryOn((v) => !v)}
+            >
+              <Icon name="hanger" size={17} /> {showTryOn ? t('product.hideTryOn') : t('product.tryOn')}
             </button>
           </div>
 
@@ -258,7 +269,7 @@ export default function ProductPage() {
                 U10 · Visual Try-On
               </div>
               <p className="muted" style={{ margin: 0, fontSize: 13 }}>
-                Khu vực nhúng <code>VisualTryOnPanel</code> (Phan Hoàng Quân, CP4).
+                {t('product.tryOnPlaceholder')}
               </p>
             </div>
           )}
@@ -269,13 +280,13 @@ export default function ProductPage() {
       <RecommendationSection productId={product.productId} />
 
       {showSizeChart && (
-        <Modal title="Bảng quy đổi kích cỡ" onClose={() => setShowSizeChart(false)}>
+        <Modal title={t('product.sizeChartTitle')} onClose={() => setShowSizeChart(false)}>
           <table className="data-table">
             <thead>
               <tr>
                 <th>Size</th>
-                <th>Chiều cao (cm)</th>
-                <th>Cân nặng (kg)</th>
+                <th>{t('product.heightCm')}</th>
+                <th>{t('product.weightKg')}</th>
               </tr>
             </thead>
             <tbody>

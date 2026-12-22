@@ -110,3 +110,23 @@ def test_upload_product_image(db_client):
     bad = db_client.post(UPLOAD, files={"image": ("virus.png", EXE, "image/png")})
     assert bad.status_code == 400
     assert bad.json()["error"]["code"] == "INVALID_FILE_TYPE"
+
+
+def test_search_ranks_by_relevance(db_client):
+    res_shirt = db_client.get(PRODUCTS, params={"q": "Áo sơ mi trắng công sở"})
+    assert res_shirt.status_code == 200
+    assert res_shirt.json()["data"][0]["productId"] == 7
+
+    res_cotton = db_client.get(PRODUCTS, params={"q": "cotton cơ bản"})
+    assert res_cotton.status_code == 200
+    assert res_cotton.json()["data"][0]["productId"] == 1
+
+
+def test_seed_has_single_stock_variant_for_race_test(db_client):
+    res = db_client.get(f"{PRODUCTS}/30")
+    assert res.status_code == 200
+    variants = {v["variantId"]: v for v in res.json()["variants"]}
+    assert 61 in variants
+    assert variants[61]["quantity"] == 1
+    assert variants[61]["reservedQuantity"] == 0
+    assert variants[61]["availableQuantity"] == 1

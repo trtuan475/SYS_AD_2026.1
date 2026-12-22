@@ -4,9 +4,12 @@ import { api } from '../api/client.js';
 import { useAuth } from '../auth/AuthContext.jsx';
 import AccountMenu from '../components/AccountMenu.jsx';
 import Icon from '../components/Icon.jsx';
+import LangSwitch from '../components/LangSwitch.jsx';
+import { useI18n } from '../i18n/I18nContext.jsx';
 import './layouts.css';
 
 function SearchBar({ onDone, testId }) {
+  const { t } = useI18n();
   const [params] = useSearchParams();
   const [q, setQ] = useState(params.get('q') ?? '');
   const navigate = useNavigate();
@@ -28,18 +31,17 @@ function SearchBar({ onDone, testId }) {
         value={q}
         maxLength={100}
         onChange={(e) => setQ(e.target.value)}
-        placeholder="Tìm áo khoác, quần jean…"
-        aria-label="Tìm kiếm sản phẩm"
+        placeholder={t('common.searchPlaceholder')}
+        aria-label={t('common.searchAria')}
       />
     </form>
   );
 }
 
-/** Layout cửa hàng: Header (danh mục, tìm kiếm, giỏ hàng, tài khoản), nội dung, Footer. */
 export default function StorefrontLayout() {
   const { currentUser } = useAuth();
+  const { t } = useI18n();
   const [categories, setCategories] = useState([]);
-  // Menu mobile chỉ mở cho đúng trang lúc bấm; đổi trang là tự đóng.
   const [drawerAt, setDrawerAt] = useState(null);
   const location = useLocation();
   const showCart = !currentUser || currentUser.role === 'CUSTOMER';
@@ -62,34 +64,35 @@ export default function StorefrontLayout() {
   return (
     <div className="store">
       <a href="#main" className="skip-link">
-        Bỏ qua tới nội dung
+        {t('common.skipToContent')}
       </a>
-      <div className="promo-bar">Miễn phí giao hàng cho đơn từ 500.000 ₫ · Đổi trả trong 30 ngày</div>
+      <div className="promo-bar">{t('common.promoBar')}</div>
       <header className="store-header">
         <div className="store-header__row container">
           <button
             type="button"
             className="icon-btn store-header__burger"
-            aria-label={drawer ? 'Đóng menu' : 'Mở menu'}
+            aria-label={drawer ? t('common.closeMenu') : t('common.openMenu')}
             aria-expanded={drawer}
             aria-controls="store-drawer"
             onClick={() => setDrawer((d) => !d)}
           >
             <Icon name={drawer ? 'x' : 'menu'} size={22} />
           </button>
-          <nav className="store-header__nav" aria-label="Danh mục">
+          <nav className="store-header__nav" aria-label={t('common.categoriesNav')}>
             {catLinks}
           </nav>
-          <Link to="/" className="logo" aria-label="AURA WEAR, trang chủ">
+          <Link to="/" className="logo" aria-label={t('common.homeAria')}>
             AURA WEAR
           </Link>
           <div className="store-header__tools">
             <div className="store-header__search">
               <SearchBar testId="catalog-search" />
             </div>
+            <LangSwitch />
             <AccountMenu compact />
             {showCart && (
-              <Link to="/cart" className="icon-btn" aria-label="Giỏ hàng">
+              <Link to="/cart" className="icon-btn" aria-label={t('common.cart')}>
                 <Icon name="bag" size={20} />
               </Link>
             )}
@@ -99,7 +102,7 @@ export default function StorefrontLayout() {
           <SearchBar />
         </div>
         {drawer && (
-          <nav id="store-drawer" className="store-drawer container" aria-label="Danh mục">
+          <nav id="store-drawer" className="store-drawer container" aria-label={t('common.categoriesNav')}>
             {catLinks}
           </nav>
         )}
@@ -111,12 +114,12 @@ export default function StorefrontLayout() {
         <div className="container store-footer__grid">
           <div>
             <div className="logo logo--footer">AURA WEAR</div>
-            <p>Thời trang tối giản, may tại Việt Nam. Miễn phí giao hàng cho đơn từ 500.000 ₫, đổi trả trong 30 ngày.</p>
+            <p>{t('common.footerDesc')}</p>
           </div>
           <div>
-            <h2>Mua sắm</h2>
+            <h2>{t('common.footerShop')}</h2>
             <p>
-              <Link to="/products">Tất cả sản phẩm</Link>
+              <Link to="/products">{t('common.footerAllProducts')}</Link>
               <br />
               {categories.slice(0, 3).map((c) => (
                 <span key={c.categoryId}>
@@ -127,17 +130,17 @@ export default function StorefrontLayout() {
             </p>
           </div>
           <div>
-            <h2>Hỗ trợ</h2>
+            <h2>{t('common.footerSupport')}</h2>
             <p>
-              Chính sách đổi trả
+              {t('common.footerReturns')}
               <br />
-              Điều khoản sử dụng
+              {t('common.footerTerms')}
               <br />
-              Chính sách bảo mật
+              {t('common.footerPrivacy')}
             </p>
           </div>
           <div>
-            <h2>Liên hệ</h2>
+            <h2>{t('common.footerContact')}</h2>
             <p>
               1900 6868
               <br />

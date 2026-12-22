@@ -90,6 +90,18 @@ def search_products(
 
     where_sql = f"WHERE {' AND '.join(where)}" if where else ""
 
+    select_extra = ""
+    select_params: list[object] = []
+    order_sql = "ORDER BY p.product_id DESC"
+    if q:
+        escaped_q = q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+        select_extra = (
+            ", (p.name LIKE %s) AS name_match, "
+            "MATCH(p.name, p.description) AGAINST(%s IN NATURAL LANGUAGE MODE) AS relevance "
+        )
+        select_params.extend([f"%{escaped_q}%", q])
+        order_sql = "ORDER BY name_match DESC, relevance DESC, p.product_id DESC"
+
     with conn.cursor() as cur:
         cur.execute(f"SELECT COUNT(*) AS total FROM product p {where_sql}", tuple(params))
         total = int(cur.fetchone()["total"])
@@ -102,13 +114,14 @@ def search_products(
             f"  SELECT 1 FROM product_variant pv "
             f"  JOIN inventory i ON i.variant_id = pv.variant_id "
             f"  WHERE pv.product_id = p.product_id AND (i.quantity - i.reserved_quantity) > 0"
-            f") AS in_stock "
+            f") AS in_stock"
+            f"{select_extra} "
             f"FROM product p "
             f"JOIN category c ON c.category_id = p.category_id "
             f"{where_sql} "
-            f"ORDER BY p.product_id DESC "
+            f"{order_sql} "
             f"LIMIT %s OFFSET %s",
-            tuple([*params, limit, offset]),
+            tuple([*select_params, *params, limit, offset]),
         )
         rows = cur.fetchall()
 
