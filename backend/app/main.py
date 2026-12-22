@@ -1,6 +1,7 @@
 """Điểm vào backend: `uvicorn app.main:app --reload --port 4000`."""
 
 import logging
+import mimetypes
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -49,6 +50,7 @@ def create_app() -> FastAPI:
     register_error_handlers(app)
     app.include_router(api_router, prefix="/api/v1")
     # Ảnh upload: lưu file vào upload_dir/<loại>/<tên ngẫu nhiên>, lưu DB đường dẫn "/uploads/<loại>/<tên>"
+    mimetypes.add_type("image/webp", ".webp")
     app.mount("/uploads", StaticFiles(directory=upload_dir), name="uploads")
     return app
 

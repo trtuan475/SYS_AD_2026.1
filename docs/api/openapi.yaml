@@ -34,8 +34,6 @@ tags:
     description: A4 · Lê Hoàng Việt
   - name: Reports
     description: A5 · Lê Hoàng Việt
-  - name: TryOn
-    description: U10 · Trần Quốc Tuấn
   - name: Recommendations
     description: U11 · Trần Quốc Tuấn
   - name: Payments
@@ -1605,66 +1603,6 @@ paths:
               schema: { $ref: '#/components/schemas/ErrorResponse' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
-
-  # ===== Try-On (U10) · Trần Quốc Tuấn =====
-  # Bản nháp do leader soạn (CP1). Cách sinh ảnh preview chốt khi làm U10 (CP4);
-  # Tạm hoãn U10. Xem xét triển khai sau khi các tính năng còn lại hoàn thành.
-  /try-on:
-    post:
-      tags: [TryOn]
-      summary: Tạo ảnh thử đồ (U10, C_TryOnController.startTryOn)
-      description: |
-        Nhận ảnh người dùng (.jpg, .png, tối đa 5 MB) và sản phẩm, trả ảnh preview trong
-        tối đa 10 giây (NFR 3.5). Ảnh gốc và ảnh preview **không được lưu** ở server hay DB:
-        xử lý trong bộ nhớ hoặc thư mục tạm, xoá ngay sau khi trả kết quả (`clearSessionData`).
-        Chỉ ghi một dòng `try_on_session` (sản phẩm, trạng thái, user nếu đã đăng nhập).
-      x-roles: [GUEST, CUSTOMER, STAFF, ADMIN]
-      requestBody:
-        required: true
-        content:
-          multipart/form-data:
-            schema:
-              type: object
-              required: [productId, image]
-              properties:
-                productId: { type: integer, minimum: 1 }
-                variantId: { type: integer, minimum: 1, description: Màu đang chọn, nếu có }
-                image: { type: string, format: binary }
-      responses:
-        '200':
-          description: Ảnh preview
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [sessionId, status, previewImage]
-                properties:
-                  sessionId: { type: integer }
-                  status: { type: string, enum: [COMPLETED] }
-                  previewImage:
-                    type: string
-                    description: Ảnh PNG dạng data URL (base64); không có đường dẫn lưu trên server
-        '400':
-          description: Ảnh sai loại hoặc không xử lý được (INVALID_IMAGE), lớn hơn 5 MB (IMAGE_TOO_LARGE)
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/ErrorResponse' }
-        '404': { $ref: '#/components/responses/NotFound' }
-        '429':
-          description: Gửi quá nhiều yêu cầu (TOO_MANY_REQUESTS), giới hạn chốt ở CP4
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/ErrorResponse' }
-        '502':
-          description: Không tạo được ảnh (TRYON_FAILED); session ghi FAILED
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/ErrorResponse' }
-        '504':
-          description: Quá 10 giây (TRYON_TIMEOUT); session ghi FAILED
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/ErrorResponse' }
 
   # ===== Recommendations, Activity (U11) · Trần Quốc Tuấn =====
   # Bản nháp do leader soạn (CP1). Công thức gợi ý: docs/design/module-contracts.md (D).
