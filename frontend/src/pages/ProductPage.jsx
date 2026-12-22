@@ -1,0 +1,290 @@
+import { useEffect, useState } from 'react';
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
+import { toast } from 'sonner';
+import { api } from '../api/client.js';
+import { useAuth } from '../auth/AuthContext.jsx';
+import Icon from '../components/Icon.jsx';
+import LoadingScreen from '../components/LoadingScreen.jsx';
+import RecommendationSection from '../components/RecommendationSection.jsx';
+import Badge from '../components/ui/Badge.jsx';
+import Modal from '../components/ui/Modal.jsx';
+import { formatVND } from '../utils/format.js';
+import './pages.css';
+import './catalog.css';
+
+const COLOR_TEST_IDS = { trắng: 'white', đen: 'black', xám: 'gray', be: 'beige' };
+
+export default function ProductPage() {
+  const { id } = useParams();
+  const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const { currentUser } = useAuth();
+
+  const [state, setState] = useState({ id: null, product: null, error: null });
+  const [activeImg, setActiveImg] = useState(0);
+  const [selectedColor, setSelectedColor] = useState('');
+  const [selectedSize, setSelectedSize] = useState('');
+  const [quantity, setQuantity] = useState(1);
+  const [adding, setAdding] = useState(false);
+  const [showSizeChart, setShowSizeChart] = useState(false);
+  const [showTryOn, setShowTryOn] = useState(searchParams.get('tryOn') === '1');
+
+  useEffect(() => {
+    const controller = new AbortController();
+    api(`/products/${id}`, { signal: controller.signal })
+      .then((product) => {
+        setState({ id, product, error: null });
+        setActiveImg(0);
+        const first = product.variants?.find((v) => v.availableQuantity > 0) ?? product.variants?.[0];
+        setSelectedColor(first?.color ?? '');
+        setSelectedSize(first?.size ?? '');
+        setQuantity(1);
+      })
+      .catch((err) => {
+        if (err.name === 'AbortError') return;
+        setState({ id, product: null, error: err.status === 404 ? 'NOT_FOUND' : err.message });
+      });
+    return () => controller.abort();
+  }, [id]);
+
+  if (state.id !== id) return <LoadingScreen label="Đang tải sản phẩm…" />;
+  if (state.error === 'NOT_FOUND' || !state.product) {
+    return (
+      <div className="page-center">
+        <div className="eyebrow">Lỗi 404</div>
+        <h1 className="page-title">Không tìm thấy sản phẩm</h1>
+        <Link to="/products" className="btn">
+          Quay lại cửa hàng
+        </Link>
+      </div>
+    );
+  }
+
+  const { product } = state;
+  const variants = product.variants ?? [];
+  const colors = [...new Set(variants.map((v) => v.color))];
+  const sizesForColor = variants.filter((v) => v.color === selectedColor);
+  const selectedVariant = sizesForColor.find((v) => v.size === selectedSize) ?? sizesForColor[0] ?? null;
+  const maxQty = selectedVariant?.availableQuantity ?? 0;
+
+  function onSelectColor(color) {
+    setSelectedColor(color);
+    const matching = variants.filter((v) => v.color === color);
+    const nextVar = matching.find((v) => v.size === selectedSize && v.availableQuantity > 0)
+      ?? matching.find((v) => v.availableQuantity > 0)
+      ?? matching[0];
+    setSelectedSize(nextVar?.size ?? '');
+    setQuantity(1);
+  }
+
+  async function onAddToCart() {
+    if (!currentUser) {
+      navigate(`/login?redirect=${encodeURIComponent(location.pathname + location.search)}`);
+      return;
+    }
+    if (currentUser.role !== 'CUSTOMER') {
+      toast.error('Chỉ tài khoản khách hàng mới có thể mua hàng');
+      return;
+    }
+    if (!selectedVariant || maxQty < 1 || adding) return;
+
+    setAdding(true);
+    try {
+      await api('/cart/items', {
+        method: 'POST',
+        body: { variantId: selectedVariant.variantId, quantity },
+      });
+      toast.success('Đã thêm vào giỏ hàng');
+    } catch (err) {
+      toast.error(err.message || 'Không thêm được vào giỏ hàng');
+    } finally {
+      setAdding(false);
+    }
+  }
+
+  const images = product.images?.length ? product.images : [];
+
+  return (
+    <div className="container">
+      <nav className="crumbs" aria-label="Breadcrumb">
+        <Link to="/">Trang chủ</Link>
+        <span aria-hidden="true">/</span>
+        <Link to={`/products?categoryId=${product.categoryId}`}>{product.categoryName}</Link>
+        <span aria-hidden="true">/</span>
+        <span aria-current="page">{product.name}</span>
+      </nav>
+
+      <div className="pdp-grid">
+        <div>
+          <div className="pdp-main-img">
+            {images[activeImg] ? (
+              <img src={images[activeImg]} alt={product.name} />
+            ) : (
+              <span className="serif muted" style={{ fontSize: 22 }}>
+                {product.categoryName}
+              </span>
+            )}
+          </div>
+          {images.length > 1 && (
+            <div className="pdp-thumbs">
+              {images.map((src, idx) => (
+                <button
+                  key={src}
+                  type="button"
+                  className={`pdp-thumb${idx === activeImg ? ' pdp-thumb--active' : ''}`}
+                  onClick={() => setActiveImg(idx)}
+                >
+                  <img src={src} alt={`${product.name} ${idx + 1}`} />
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8 }}>
+            <span className="eyebrow">{product.categoryName}</span>
+            <Badge status={maxQty > 0 ? 'IN_STOCK' : 'OUT_OF_STOCK'}>
+              {maxQty > 0 ? `Còn ${maxQty} sản phẩm` : 'Hết hàng'}
+            </Badge>
+          </div>
+          <h1 className="page-title" style={{ fontSize: 38 }}>
+            {product.name}
+          </h1>
+          <div className="pdp-price">{formatVND(selectedVariant?.price ?? product.basePrice)}</div>
+
+          {product.description && (
+            <p className="muted" style={{ margin: '0 0 24px', lineHeight: 1.7 }}>
+              {product.description}
+            </p>
+          )}
+
+          <div className="pdp-section">
+            <div className="filter-group__title">Màu sắc: {selectedColor}</div>
+            <div className="pill-group">
+              {colors.map((c) => {
+                const slug = COLOR_TEST_IDS[c.toLowerCase()];
+                return (
+                  <button
+                    key={c}
+                    type="button"
+                    data-testid={slug ? `product-color-${slug}` : undefined}
+                    className={`pill${selectedColor === c ? ' pill--active' : ''}`}
+                    onClick={() => onSelectColor(c)}
+                  >
+                    {c}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="pdp-section">
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+              <div className="filter-group__title" style={{ margin: 0 }}>
+                Kích cỡ: {selectedSize}
+              </div>
+              <button
+                type="button"
+                className="uline muted"
+                style={{ border: 0, background: 'none', padding: 0, fontSize: 13 }}
+                onClick={() => setShowSizeChart(true)}
+              >
+                Bảng size
+              </button>
+            </div>
+            <div className="pill-group">
+              {sizesForColor.map((v) => (
+                <button
+                  key={v.variantId}
+                  type="button"
+                  data-testid={`product-size-${v.size.toLowerCase()}`}
+                  disabled={v.availableQuantity === 0}
+                  className={`pill${selectedSize === v.size ? ' pill--active' : ''}`}
+                  onClick={() => {
+                    setSelectedSize(v.size);
+                    setQuantity(1);
+                  }}
+                >
+                  {v.size}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="pdp-section">
+            <div className="filter-group__title">Số lượng</div>
+            <div className="pdp-qty">
+              <button
+                type="button"
+                aria-label="Giảm số lượng"
+                disabled={quantity <= 1 || maxQty === 0}
+                onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+              >
+                −
+              </button>
+              <span>{maxQty === 0 ? 0 : quantity}</span>
+              <button
+                type="button"
+                aria-label="Tăng số lượng"
+                disabled={quantity >= maxQty || maxQty === 0}
+                onClick={() => setQuantity((q) => Math.min(maxQty, q + 1))}
+              >
+                +
+              </button>
+            </div>
+          </div>
+
+          <div className="pdp-actions">
+            <button
+              type="button"
+              className="btn"
+              data-testid="product-add-to-cart"
+              disabled={maxQty === 0 || adding}
+              onClick={onAddToCart}
+            >
+              <Icon name="bag" size={17} /> {adding ? 'Đang thêm…' : 'Thêm vào giỏ hàng'}
+            </button>
+            <button type="button" className="btn btn--secondary" onClick={() => setShowTryOn((v) => !v)}>
+              <Icon name="hanger" size={17} /> {showTryOn ? 'Ẩn thử đồ ảo' : 'Thử đồ ảo'}
+            </button>
+          </div>
+
+          {showTryOn && (
+            <div className="panel" style={{ padding: 18, marginTop: 20 }}>
+              <div className="eyebrow" style={{ marginBottom: 6 }}>
+                U10 · Visual Try-On
+              </div>
+              <p className="muted" style={{ margin: 0, fontSize: 13 }}>
+                Khu vực nhúng <code>VisualTryOnPanel</code> (Phan Hoàng Quân, CP4).
+              </p>
+            </div>
+          )}
+        </div>
+      </div>
+
+      <RecommendationSection productId={product.productId} />
+
+      {showSizeChart && (
+        <Modal title="Bảng quy đổi kích cỡ" onClose={() => setShowSizeChart(false)}>
+          <table className="data-table">
+            <thead>
+              <tr>
+                <th>Size</th>
+                <th>Chiều cao (cm)</th>
+                <th>Cân nặng (kg)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td>S</td><td>155 – 163</td><td>45 – 54</td></tr>
+              <tr><td>M</td><td>163 – 170</td><td>55 – 64</td></tr>
+              <tr><td>L</td><td>170 – 177</td><td>65 – 74</td></tr>
+              <tr><td>XL</td><td>177 – 184</td><td>75 – 85</td></tr>
+            </tbody>
+          </table>
+        </Modal>
+      )}
+    </div>
+  );
+}
