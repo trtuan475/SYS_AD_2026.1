@@ -11,8 +11,24 @@ const dateTimeFormat = new Intl.DateTimeFormat('vi-VN', {
   timeZone: 'Asia/Ho_Chi_Minh',
 });
 
-export function formatDateTime(value) {
-  return value ? dateTimeFormat.format(parseApiDate(value)) : '—';
+const enDateTimeFormat = new Intl.DateTimeFormat('en-GB', {
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+  timeZone: 'Asia/Ho_Chi_Minh',
+});
+
+export function formatDateTime(value, language = 'vi') {
+  if (!value) return '—';
+  const date = parseApiDate(value);
+  if (language !== 'en') return dateTimeFormat.format(date);
+  const { year, month, day, hour, minute } = Object.fromEntries(
+    enDateTimeFormat.formatToParts(date).map(({ type, value }) => [type, value]),
+  );
+  return `${year}-${month}-${day} ${hour}:${minute}`;
 }
 
 /** Giá trị API → giá trị của <input type="datetime-local"> theo giờ Việt Nam. */

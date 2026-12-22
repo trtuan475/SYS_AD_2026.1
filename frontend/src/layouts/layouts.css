@@ -175,6 +175,29 @@
 .store-header__search {
   width: 210px;
 }
+.store-header__locale {
+  display: flex;
+  justify-content: flex-end;
+  padding-bottom: 8px;
+}
+.catalog-language {
+  display: inline-flex;
+  border: 1px solid var(--color-line);
+  border-radius: 6px;
+}
+.catalog-language button {
+  min-width: 44px;
+  min-height: 32px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--color-ink);
+  font-size: 12px;
+}
+.catalog-language button[aria-pressed='true'] {
+  background: var(--color-ink);
+  color: var(--color-bg);
+}
 .store-header__mobile-search,
 .store-drawer {
   display: none;

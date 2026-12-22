@@ -4,6 +4,7 @@ import { api } from '../api/client.js';
 import ProductCard, { ProductCardSkeleton } from '../components/ProductCard.jsx';
 import EmptyState from '../components/ui/EmptyState.jsx';
 import Pagination from '../components/ui/Pagination.jsx';
+import { useLocale } from '../locales/CatalogLocale.jsx';
 import './pages.css';
 import './catalog.css';
 
@@ -11,10 +12,11 @@ const SIZES = ['S', 'M', 'L', 'XL', '30', '32'];
 const COLORS = ['Trắng', 'Đen', 'Xám', 'Be', 'Xanh đậm', 'Xanh nhạt', 'Xanh navy', 'Nâu'];
 
 export default function ProductCatalogPage() {
+  const { t } = useLocale();
   const [params, setParams] = useSearchParams();
   const [categories, setCategories] = useState([]);
   const [result, setResult] = useState(null);
-  const [error, setError] = useState(null);
+  const [error, setError] = useState(false);
   const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
 
   const q = params.get('q') ?? '';
@@ -26,7 +28,7 @@ export default function ProductCatalogPage() {
   const page = Math.max(1, Number(params.get('page') ?? 1) || 1);
 
   const [priceDraft, setPriceDraft] = useState({ min: minPrice, max: maxPrice });
-  const [priceError, setPriceError] = useState(null);
+  const [priceError, setPriceError] = useState(false);
 
   useEffect(() => {
     api('/categories')
@@ -50,12 +52,12 @@ export default function ProductCatalogPage() {
 
     api(`/products?${qs}`, { signal: controller.signal })
       .then((res) => {
-        setError(null);
+        setError(false);
         setResult({ key: queryKey, ...res });
       })
       .catch((err) => {
         if (err.name === 'AbortError') return;
-        setError(err.message || 'Không tải được danh sách sản phẩm');
+        setError(true);
         setResult({ key: queryKey, data: [], total: 0, page, limit: 12 });
       });
 
@@ -79,16 +81,16 @@ export default function ProductCatalogPage() {
     const min = priceDraft.min.trim();
     const max = priceDraft.max.trim();
     if (min && max && Number(min) > Number(max)) {
-      setPriceError('Giá tối thiểu phải nhỏ hơn hoặc bằng giá tối đa');
+      setPriceError(true);
       return;
     }
-    setPriceError(null);
+    setPriceError(false);
     updateParam({ minPrice: min, maxPrice: max });
   }
 
   function clearAll() {
     setPriceDraft({ min: '', max: '' });
-    setPriceError(null);
+    setPriceError(false);
     setParams(new URLSearchParams());
   }
 
@@ -98,17 +100,17 @@ export default function ProductCatalogPage() {
     <div className="container">
       <div className="catalog-head">
         <div>
-          <div className="eyebrow">Cửa hàng</div>
-          <h1 className="page-title">{q ? `Kết quả cho “${q}”` : 'Tất cả sản phẩm'}</h1>
+          <div className="eyebrow">{t('catalog.shop')}</div>
+          <h1 className="page-title">{q ? t('catalog.results', { query: q }) : t('catalog.allProducts')}</h1>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          {!loading && <span className="muted">{result?.total ?? 0} sản phẩm</span>}
+          {!loading && <span className="muted">{result?.total === 1 ? t('catalog.oneProduct') : t('catalog.count', { count: result?.total ?? 0 })}</span>}
           <button
             type="button"
             className="btn btn--secondary btn--sm catalog-mobile-filter"
             onClick={() => setMobileFilterOpen((o) => !o)}
           >
-            {mobileFilterOpen ? 'Ẩn bộ lọc' : 'Bộ lọc'}
+            {t(mobileFilterOpen ? 'catalog.hideFilters' : 'catalog.filters')}
           </button>
         </div>
       </div>
@@ -117,14 +119,14 @@ export default function ProductCatalogPage() {
         <aside className={`catalog-sidebar${mobileFilterOpen ? ' catalog-sidebar--open' : ''}`}>
           <div className="panel filter-box">
             <div>
-              <div className="filter-group__title">Danh mục</div>
+              <div className="filter-group__title">{t('catalog.categories')}</div>
               <div className="pill-group">
                 <button
                   type="button"
                   className={`pill${!categoryId ? ' pill--active' : ''}`}
                   onClick={() => updateParam({ categoryId: '' })}
                 >
-                  Tất cả
+                  {t('catalog.all')}
                 </button>
                 {categories.map((c) => (
                   <button
@@ -140,7 +142,7 @@ export default function ProductCatalogPage() {
             </div>
 
             <div>
-              <div className="filter-group__title">Kích cỡ</div>
+              <div className="filter-group__title">{t('catalog.size')}</div>
               <div className="pill-group">
                 {SIZES.map((s) => (
                   <button
@@ -156,7 +158,7 @@ export default function ProductCatalogPage() {
             </div>
 
             <div>
-              <div className="filter-group__title">Màu sắc</div>
+              <div className="filter-group__title">{t('catalog.color')}</div>
               <div className="pill-group">
                 {COLORS.map((c) => (
                   <button
@@ -165,21 +167,22 @@ export default function ProductCatalogPage() {
                     className={`pill${color === c ? ' pill--active' : ''}`}
                     onClick={() => updateParam({ color: color === c ? '' : c })}
                   >
-                    {c}
+                    {t(`color.${c}`)}
                   </button>
                 ))}
               </div>
             </div>
 
             <form onSubmit={applyPrice}>
-              <div className="filter-group__title">Khoảng giá (VND)</div>
+              <div className="filter-group__title">{t('catalog.price')}</div>
               <div className="price-row">
                 <input
                   type="number"
                   min={0}
                   className="input"
                   style={{ height: 36, padding: '0 10px' }}
-                  placeholder="Từ"
+                  placeholder={t('catalog.from')}
+                  aria-label={t('catalog.minPrice')}
                   value={priceDraft.min}
                   onChange={(e) => setPriceDraft((p) => ({ ...p, min: e.target.value }))}
                 />
@@ -188,24 +191,25 @@ export default function ProductCatalogPage() {
                   min={0}
                   className="input"
                   style={{ height: 36, padding: '0 10px' }}
-                  placeholder="Đến"
+                  placeholder={t('catalog.to')}
+                  aria-label={t('catalog.maxPrice')}
                   value={priceDraft.max}
                   onChange={(e) => setPriceDraft((p) => ({ ...p, max: e.target.value }))}
                 />
               </div>
               {priceError && (
                 <div className="hint hint--error" style={{ marginTop: 6 }}>
-                  {priceError}
+                  {t('catalog.invalidPrice')}
                 </div>
               )}
               <button type="submit" className="btn btn--secondary btn--sm btn--block" style={{ marginTop: 10 }}>
-                Áp dụng giá
+                {t('catalog.applyPrice')}
               </button>
             </form>
 
             {hasFilters && (
               <button type="button" className="btn btn--secondary btn--sm btn--block" onClick={clearAll}>
-                Xoá toàn bộ bộ lọc
+                {t('catalog.clearAll')}
               </button>
             )}
           </div>
@@ -214,7 +218,7 @@ export default function ProductCatalogPage() {
         <div>
           {error && (
             <div className="form-error" role="alert" style={{ marginBottom: 16 }}>
-              {error}
+              {t('catalog.loadError')}
             </div>
           )}
           {loading ? (
@@ -239,12 +243,12 @@ export default function ProductCatalogPage() {
             </>
           ) : (
             <EmptyState
-              title="Không tìm thấy sản phẩm phù hợp"
-              description="Thử đổi từ khoá tìm kiếm hoặc nới rộng bộ lọc danh mục, kích cỡ, khoảng giá."
+              title={t('catalog.empty')}
+              description={t('catalog.emptyHint')}
               action={
                 hasFilters && (
                   <button type="button" className="btn btn--secondary" onClick={clearAll}>
-                    Xoá bộ lọc
+                    {t('catalog.clear')}
                   </button>
                 )
               }

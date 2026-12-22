@@ -1,6 +1,7 @@
 import { useEffect, useId, useState } from 'react';
 import { Link } from 'react-router';
 import { api } from '../api/client.js';
+import { useLocale } from '../locales/CatalogLocale.jsx';
 import ProductCard, { ProductCardSkeleton } from './ProductCard.jsx';
 import '../pages/pages.css';
 
@@ -14,6 +15,7 @@ export default function RecommendationSection({ productId } = {}) {
 }
 
 function Recommendations({ productId }) {
+  const { t } = useLocale();
   const headingId = useId();
   const [recommendations, setRecommendations] = useState(null);
   const limit = productId === undefined ? 8 : 4;
@@ -62,19 +64,19 @@ function Recommendations({ productId }) {
   const items = recommendations?.items;
   if (items?.length === 0) return null;
 
-  let title = 'Gợi ý cho bạn';
-  if (productId !== undefined) title = 'Có thể bạn cũng thích';
-  else if (recommendations?.source === 'BEST_SELLERS') title = 'Sản phẩm bán chạy';
+  let title = t('recommend.forYou');
+  if (productId !== undefined) title = t('recommend.related');
+  else if (recommendations?.source === 'BEST_SELLERS') title = t('recommend.bestSellers');
   return (
     <section className="container home-section" aria-labelledby={headingId}>
       <div className="home-section__head">
         <div>
           <h2 id={headingId} className="home-section__title">{title}</h2>
           {recommendations?.source === 'PERSONALIZED' && productId === undefined && (
-            <p className="muted">Chọn theo những món bạn đã xem và đã mua</p>
+            <p className="muted">{t('recommend.history')}</p>
           )}
         </div>
-        <Link to="/products" className="uline">Xem tất cả</Link>
+        <Link to="/products" className="uline">{t('recommend.viewAll')}</Link>
       </div>
       <div className="product-grid" aria-busy={items === undefined}>
         {items === undefined

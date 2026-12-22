@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { ROLE_HOME, useAuth } from '../auth/AuthContext.jsx';
+import { useLocale } from '../locales/CatalogLocale.jsx';
 import Icon from './Icon.jsx';
 import LogoutConfirmDialog from './LogoutConfirmDialog.jsx';
 
@@ -23,6 +24,7 @@ export function Avatar({ user, size = 32 }) {
 
 /** Menu tài khoản ở Header và OpsTopbar (component-tree.md, "Khung dùng chung"). */
 export default function AccountMenu({ compact = false }) {
+  const { t } = useLocale();
   const { currentUser } = useAuth();
   const [open, setOpen] = useState(false);
   const [confirming, setConfirming] = useState(false);
@@ -43,10 +45,10 @@ export default function AccountMenu({ compact = false }) {
   if (!currentUser) {
     return (
       <div className="account-guest">
-        <Link to="/login">Đăng nhập</Link>
+        <Link to="/login">{t('account.login')}</Link>
         {!compact && (
           <Link to="/register" className="muted">
-            Đăng ký
+            {t('account.register')}
           </Link>
         )}
       </div>
@@ -62,7 +64,7 @@ export default function AccountMenu({ compact = false }) {
         className="account-menu__trigger"
         aria-haspopup="menu"
         aria-expanded={open}
-        aria-label={`Tài khoản ${currentUser.fullName || currentUser.username}`}
+        aria-label={t('account.menu', { name: currentUser.fullName || currentUser.username })}
         onClick={() => setOpen((o) => !o)}
       >
         <Avatar user={currentUser} size={30} />
@@ -78,16 +80,16 @@ export default function AccountMenu({ compact = false }) {
             </div>
           </div>
           <Link role="menuitem" to="/profile" onClick={close}>
-            <Icon name="user" size={16} /> Hồ sơ
+            <Icon name="user" size={16} /> {t('account.profile')}
           </Link>
           {isCustomer && (
             <Link role="menuitem" to="/orders" onClick={close}>
-              <Icon name="package" size={16} /> Đơn hàng
+              <Icon name="package" size={16} /> {t('account.orders')}
             </Link>
           )}
           {!isCustomer && (
             <Link role="menuitem" to={ROLE_HOME[currentUser.role]} onClick={close}>
-              <Icon name="grid" size={16} /> Trang quản lý
+              <Icon name="grid" size={16} /> {t('account.manage')}
             </Link>
           )}
           <button
@@ -98,7 +100,7 @@ export default function AccountMenu({ compact = false }) {
               setConfirming(true);
             }}
           >
-            <Icon name="logout" size={16} /> Đăng xuất
+            <Icon name="logout" size={16} /> {t('account.logout')}
           </button>
         </div>
       )}
