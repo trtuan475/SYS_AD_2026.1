@@ -20,9 +20,23 @@ def _available_variant(conn):
     return int(row["variant_id"])
 
 
+def _add_activity_count(conn, variant_id):
+    with conn.cursor() as cur:
+        cur.execute(
+            "SELECT COUNT(*) AS total FROM customer_activity a "
+            "JOIN user u ON u.user_id = a.user_id "
+            "JOIN product_variant v ON v.product_id = a.product_id "
+            "WHERE u.username = 'customer1' AND v.variant_id = %s "
+            "AND a.activity_type = 'ADD_TO_CART' AND a.visitor_id IS NULL",
+            (variant_id,),
+        )
+        return cur.fetchone()["total"]
+
+
 def test_u6_cart_api_returns_camel_case_and_mutates_cart(db_client, db_conn):
     login_as(db_client, "CUSTOMER")
     variant_id = _available_variant(db_conn)
+    activities_before = _add_activity_count(db_conn, variant_id)
 
     response = db_client.post("/api/v1/cart/items", json={"variantId": variant_id, "quantity": 1})
     assert response.status_code == 201, response.text
@@ -31,6 +45,7 @@ def test_u6_cart_api_returns_camel_case_and_mutates_cart(db_client, db_conn):
     assert body["items"]
     item = next(item for item in body["items"] if item["variantId"] == variant_id)
     assert "cartItemId" in item and "unitPrice" in item and "lineTotal" in item
+    assert _add_activity_count(db_conn, variant_id) == activities_before + 1
 
     response = db_client.patch(
         f"/api/v1/cart/items/{item['cartItemId']}",
@@ -42,6 +57,7 @@ def test_u6_cart_api_returns_camel_case_and_mutates_cart(db_client, db_conn):
     response = db_client.delete(f"/api/v1/cart/items/{item['cartItemId']}")
     assert response.status_code == 200, response.text
     assert all(x["cartItemId"] != item["cartItemId"] for x in response.json()["items"])
+    assert _add_activity_count(db_conn, variant_id) == activities_before + 1
 
 
 def test_u7_payment_status_api_returns_openapi_fields(db_client, db_conn):
