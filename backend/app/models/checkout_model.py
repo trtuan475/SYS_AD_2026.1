@@ -75,7 +75,7 @@ def variant_for_cart(conn: Connection, variant_id: int, lock: bool = False) -> d
         return cur.fetchone()
 
 
-def add_cart_item(conn: Connection, user_id: int, variant_id: int, quantity: int) -> None:
+def add_cart_item(conn: Connection, user_id: int, variant_id: int, quantity: int) -> int:
     cart_id = get_or_create_cart(conn, user_id)
     v = variant_for_cart(conn, variant_id, True)
     if not v or v["status"] != "ACTIVE":
@@ -98,7 +98,7 @@ def add_cart_item(conn: Connection, user_id: int, variant_id: int, quantity: int
                 "INSERT INTO cart_item(cart_id,variant_id,quantity,unit_price) VALUES(%s,%s,%s,%s)",
                 (cart_id, variant_id, quantity, v["price"]),
             )
-    cart_detail(conn, user_id)
+    return int(v["product_id"])
 
 
 def update_cart_item(conn: Connection, user_id: int, item_id: int, quantity: int) -> None:
