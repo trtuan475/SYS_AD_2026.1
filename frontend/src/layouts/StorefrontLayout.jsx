@@ -4,6 +4,7 @@ import { api } from '../api/client.js';
 import { useAuth } from '../auth/AuthContext.jsx';
 import AccountMenu from '../components/AccountMenu.jsx';
 import Icon from '../components/Icon.jsx';
+import LanguageSwitcher from '../locales/LanguageSwitcher.jsx';
 import { CatalogLocaleProvider, useLocale } from '../locales/CatalogLocale.jsx';
 import './layouts.css';
 
@@ -50,7 +51,7 @@ export default function StorefrontLayout() {
 }
 
 function StorefrontContent({ localized }) {
-  const { language, setLanguage, t } = useLocale();
+  const { language, t } = useLocale();
   const { currentUser } = useAuth();
   const [categories, setCategories] = useState([]);
   // Menu mobile chỉ mở cho đúng trang lúc bấm; đổi trang là tự đóng.
@@ -114,19 +115,7 @@ function StorefrontContent({ localized }) {
         </div>
         {localized && (
           <div className="container store-header__locale">
-            <div className="catalog-language" role="group" aria-label={t('store.language')}>
-              {['vi', 'en'].map((code) => (
-                <button
-                  key={code}
-                  type="button"
-                  lang={code}
-                  aria-pressed={language === code}
-                  onClick={() => setLanguage(code)}
-                >
-                  {code.toUpperCase()}
-                </button>
-              ))}
-            </div>
+            <LanguageSwitcher />
           </div>
         )}
         {drawer && (
