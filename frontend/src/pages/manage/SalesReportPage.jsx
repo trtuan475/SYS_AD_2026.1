@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router';
+import { useLocation, useSearchParams } from 'react-router';
 import { api } from '../../api/client.js';
 import EmptyState from '../../components/ui/EmptyState.jsx';
 import { vnDate } from '../../utils/datetime.js';
@@ -103,41 +103,16 @@ function Report({ report }) {
   );
 }
 
-/** A5 · Báo cáo bán hàng (Admin). Bộ lọc nằm trên URL; biểu đồ làm ở CP4. */
-export default function SalesReportPage() {
-  const [params, setParams] = useSearchParams();
-  const applied = {
-    type: TYPES[params.get('type')] ? params.get('type') : 'REVENUE_SUMMARY',
-    startDate: params.get('startDate') ?? vnDate(-6),
-    endDate: params.get('endDate') ?? vnDate(),
-    groupBy: params.get('groupBy') === 'MONTH' ? 'MONTH' : 'DAY',
-  };
-  const query = new URLSearchParams(applied).toString();
+function ReportFilters({ applied, onApply }) {
   const [form, setForm] = useState(applied);
   const [formError, setFormError] = useState('');
-  const [run, setRun] = useState(0);
-  const [result, setResult] = useState({ key: null, report: null, error: '' });
-  const key = `${query}#${run}`;
-  const loading = result.key !== key;
-
-  useEffect(() => {
-    const controller = new AbortController();
-    const current = `${query}#${run}`;
-    api(`/admin/reports/sales?${query}`, { signal: controller.signal })
-      .then((report) => setResult({ key: current, report, error: '' }))
-      .catch((err) => {
-        if (err.name !== 'AbortError') setResult({ key: current, report: null, error: err.message });
-      });
-    return () => controller.abort();
-  }, [query, run]);
 
   function submit(event) {
     event.preventDefault();
     const found = rangeError(form);
     setFormError(found);
     if (found) return;
-    setParams(form);
-    setRun((n) => n + 1);
+    onApply(form);
   }
 
   const bind = (name) => ({
@@ -185,6 +160,45 @@ export default function SalesReportPage() {
           {formError}
         </div>
       )}
+    </>
+  );
+}
+
+/** A5 · Báo cáo bán hàng (Admin). Bộ lọc nằm trên URL; biểu đồ làm ở CP4. */
+export default function SalesReportPage() {
+  const { key: locationKey } = useLocation();
+  const [params, setParams] = useSearchParams();
+  const applied = {
+    type: TYPES[params.get('type')] ? params.get('type') : 'REVENUE_SUMMARY',
+    startDate: params.get('startDate') ?? vnDate(-6),
+    endDate: params.get('endDate') ?? vnDate(),
+    groupBy: params.get('groupBy') === 'MONTH' ? 'MONTH' : 'DAY',
+  };
+  const query = new URLSearchParams(applied).toString();
+  const [run, setRun] = useState(0);
+  const [result, setResult] = useState({ key: null, report: null, error: '' });
+  const key = `${query}#${run}`;
+  const loading = result.key !== key;
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const current = `${query}#${run}`;
+    api(`/admin/reports/sales?${query}`, { signal: controller.signal })
+      .then((report) => setResult({ key: current, report, error: '' }))
+      .catch((err) => {
+        if (err.name !== 'AbortError') setResult({ key: current, report: null, error: err.message });
+      });
+    return () => controller.abort();
+  }, [query, run]);
+
+  function applyFilters(filters) {
+    setParams(filters);
+    setRun((n) => n + 1);
+  }
+
+  return (
+    <>
+      <ReportFilters key={locationKey} applied={applied} onApply={applyFilters} />
       {loading && <p className="muted">Đang tải báo cáo…</p>}
       {!loading && result.error && (
         <div className="form-error" role="alert">
